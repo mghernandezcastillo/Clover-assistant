@@ -67,25 +67,25 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'spoken', text: '?\n' },
     {
       kind: 'instruction',
-      text: 'Habla despacio con frases cortas. Escucha antes de responder. No expliques el motivo de la llamada a otra persona. Nunca digas que eres enfermero(a) a menos que estés autorizado(a).',
+      text: 'Hable despacio. Use oraciones cortas. Escuche antes de responder. No diga que es enfermero a menos que sea enfermero y esté autorizado a identificarse de esa manera. No explique el motivo de la llamada a otra persona.',
     },
   ],
   'n1-someone-else': [
     {
       kind: 'instruction',
-      text: 'No expliques el motivo de la llamada ni información de salud a otra persona.\n',
+      text: 'No explique el motivo de la llamada a otra persona.\n',
     },
-    { kind: 'branch', text: '[Si no es el miembro] ' },
-    { kind: 'spoken', text: '¿Se encuentra disponible ' },
+    { kind: 'branch', text: '[Si la respuesta es negativa] ' },
+    { kind: 'spoken', text: '¿' },
     { kind: 'variable', text: '<Preferred Name>', varKey: '<Preferred Name>' },
-    { kind: 'spoken', text: '?' },
+    { kind: 'spoken', text: ' está disponible?' },
   ],
   'n1-third-party-consent': [
     {
       kind: 'instruction',
-      text: 'NO compartas detalles médicos antes de que el miembro dé su permiso verbal. Pide escuchar brevemente al miembro en la línea o en altavoz.\n',
+      text: 'No explique el motivo de la llamada a otra persona antes de que el miembro dé su permiso verbal. Pida escuchar brevemente al miembro en la línea o en altavoz.\n',
     },
-    { kind: 'branch', text: '[A quien contestó] ' },
+    { kind: 'branch', text: '[A quien respondió] ' },
     {
       kind: 'spoken',
       text: 'Antes de compartir cualquier detalle, ¿podría escuchar brevemente a ',
@@ -95,19 +95,19 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
       kind: 'spoken',
       text: ' para que confirme su nombre y nos dé su permiso verbal para que usted atienda esta llamada en su nombre?\n\n',
     },
-    { kind: 'branch', text: '[Al Miembro] ' },
+    { kind: 'branch', text: '[Al miembro] ' },
     { kind: 'spoken', text: 'Hola, ' },
     { kind: 'variable', text: '<Preferred Name>', varKey: '<Preferred Name>' },
     { kind: 'spoken', text: '. Mi nombre es ' },
     { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
     {
       kind: 'spoken',
-      text: ', y le llamo de la oficina del Dr. Mark Spektor, director médico de Clover Health, su plan de salud Medicare Advantage. Esta llamada puede ser grabada con fines de calidad y capacitación.\n\n¿Cuento con su permiso verbal para hablar con ',
+      text: ' y llamo del consultorio del Dr. Mark Spektor, el director médico de Clover Health, su plan de salud de Medicare Advantage. Esta llamada puede ser grabada con fines de calidad y capacitación.\n\n¿Cuento con su permiso verbal para hablar con ',
     },
     { kind: 'variable', text: '<Authorized Rep>', varKey: '<Authorized Rep>' },
     {
       kind: 'spoken',
-      text: ' y agendar su Visita de Cuidado de Clover en su nombre el día de hoy?',
+      text: ' y programar su Clover Care Visit en su nombre hoy?',
     },
   ],
   'n1-member': [
@@ -117,311 +117,294 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
     {
       kind: 'spoken',
-      text: ', y le llamo de la oficina del Dr. Mark Spektor, director médico de Clover Health, su plan de salud Medicare Advantage.\n',
+      text: ' y llamo del consultorio del Dr. Mark Spektor, el director médico de Clover Health, su plan de salud de Medicare Advantage.\n',
     },
-    { kind: 'branch', text: '[Si sabemos desde cuándo es miembro] ' },
+    { kind: 'branch', text: '[Si sabemos cuándo se inscribió en Clover] ' },
     { kind: 'spoken', text: 'Gracias por ser miembro de Clover desde ' },
     { kind: 'variable', text: '<Year>', varKey: '<Year>' },
     {
       kind: 'spoken',
-      text: '.\n\nEsta llamada puede ser grabada con fines de calidad y capacitación. ¿Es un buen momento para hablar?',
+      text: '.\n\nEsta llamada puede ser grabada con fines de calidad y capacitación. ¿Ahora es un buen momento para hablar?',
     },
   ],
   'n1-callback': [
-    { kind: 'branch', text: '[Si no es buen momento] ' },
-    { kind: 'spoken', text: '¿En qué horario sería un buen momento para volver a llamarle?' },
+    { kind: 'branch', text: '[Si la respuesta es negativa] ' },
+    { kind: 'spoken', text: '¿Cuándo sería un buen momento para volver a llamar?' },
   ],
   'n2-pitch': [
     {
       kind: 'spoken',
-      text: 'Le llamo para ver si le gustaría agendar su visita de bienestar sin costo, que forma parte de sus beneficios de Clover.\n\nUn proveedor de atención de Clover pasará aproximadamente 30 minutos con usted para revisar sus medicamentos, responder sus preguntas y ayudarle con cualquier cuidado o apoyo que necesite. Llevamos la atención hasta usted, así que no necesita desplazarse.\n\nEsta visita es una excelente oportunidad para revisar su salud en general y permitir que nuestros proveedores le ayuden en lo que necesite.\n\nNo tiene ningún costo para usted, y los miembros que completen una visita elegible pueden ganar una recompensa de $150. ¿Le gustaría que le ayude a encontrar un horario que le convenga?',
+      text: 'Me estoy comunicando para ver si desea programar su visita de bienestar sin cargo que forma parte de sus beneficios de Clover.\n\nUn proveedor de atención de Clover pasará unos 30 minutos con usted en la comodidad de su propio hogar, para que no tenga que viajar. Puede revisar sus medicamentos, responder sus preguntas y ayudarlo con cualquier atención o apoyo que usted pueda necesitar.\n\nLa visita es una gran oportunidad para controlar su salud general y permitir que nuestros proveedores lo ayuden con cualquier necesidad que pueda tener.\n\nNo tiene costo para usted y los miembros que realicen una visita elegible pueden obtener una recompensa de $150. ¿Le gustaría que lo ayudara a buscar un horario que le convenga?',
     },
   ],
   'n3-fork': [
-    { kind: 'branch', text: '[Interesado] ' },
+    { kind: 'branch', text: '[Si está interesado] ' },
     {
       kind: 'spoken',
-      text: 'Excelente. Puedo ayudarle a revisar los horarios disponibles. Antes de abrir su información y agendar la visita, necesito asegurarme de estar hablando con la persona correcta.\n\n',
+      text: 'Genial. Puedo ayudarlo a ver los horarios de visitas disponibles. Antes de abrir su información y programar la visita, debo asegurarme de que estoy hablando con la persona correcta.\n\n',
     },
-    { kind: 'branch', text: '[Dudoso / No interesado] ' },
+    { kind: 'branch', text: '[Si no está seguro/no está interesado] ' },
     {
       kind: 'spoken',
-      text: 'Está bien, lo entiendo. ¿Puedo preguntarle qué parte no le parece útil o qué le dificultaría hacer la visita?\n',
+      text: 'Está bien. ¿Puedo preguntar qué no le parece útil o qué podría dificultar la visita?\n',
     },
     {
       kind: 'instruction',
-      text: 'Escucha cuál es la preocupación real. No repitas inmediatamente el discurso inicial.',
+      text: 'Escuche la inquietud real. No repita el tono original de inmediato.',
     },
   ],
   'n3-interested': [
-    { kind: 'branch', text: '[Interesado] ' },
+    { kind: 'branch', text: '[Si está interesado] ' },
     {
       kind: 'spoken',
-      text: 'Excelente. Puedo ayudarle a revisar los horarios disponibles. Antes de abrir su información y agendar la visita, necesito asegurarme de estar hablando con la persona correcta.',
+      text: 'Genial. Puedo ayudarlo a ver los horarios de visitas disponibles. Antes de abrir su información y programar la visita, debo asegurarme de que estoy hablando con la persona correcta.',
     },
   ],
   'n3-unsure': [
-    { kind: 'branch', text: '[Dudoso / No interesado] ' },
+    { kind: 'branch', text: '[Si no está seguro/no está interesado] ' },
     {
       kind: 'spoken',
-      text: 'Está bien, lo entiendo. ¿Puedo preguntarle qué parte no le parece útil o qué le dificultaría hacer la visita?\n',
+      text: 'Está bien. ¿Puedo preguntar qué no le parece útil o qué podría dificultar la visita?\n',
     },
     {
       kind: 'instruction',
-      text: 'Escucha cuál es la preocupación real. No repitas inmediatamente el discurso inicial.',
+      text: 'Escuche la inquietud real. No repita el tono original de inmediato.',
     },
   ],
   'n4-concern': [
     {
       kind: 'spoken',
-      text: '¿Podría contarme un poco más sobre qué le genera duda?\n\n',
+      text: '¿Puede decirme un poco más sobre lo que lo hace dudar?\n\n',
     },
     {
       kind: 'instruction',
-      text: 'Reconoce la preocupación, haz una pregunta útil, ofrece una solución relevante (usa el panel de Objeciones/FAQs) y pregunta una sola vez si esa solución le funcionaría.\n\n',
+      text: 'Reconozca la inquietud, formule una pregunta útil, ofrezca una solución relevante y pregunte una vez si esa solución funcionaría. Consulte la sección Preguntas frecuentes en la parte posterior para obtener respuestas.\n\n',
     },
-    { kind: 'spoken', text: '¿Le gustaría que revisemos los horarios disponibles?\n' },
+    { kind: 'spoken', text: '¿Le gustaría que consultara los horarios disponibles?\n' },
     { kind: 'branch', text: '[Sí] ' },
     {
       kind: 'spoken',
-      text: 'Excelente. Antes de agendarla, necesito verificar que estoy hablando con la persona correcta.',
+      text: 'Genial. Antes de programar la visita, necesito verificar que estoy hablando con la persona correcta.',
     },
   ],
   'n4-decline': [
     { kind: 'branch', text: '[No] ' },
     {
       kind: 'spoken',
-      text: 'Entiendo perfectamente. Gracias por tomarse el tiempo de hablar conmigo. Si cambia de opinión, puede llamar al 1-888-778-1478 (TTY 711) o al número que aparece en la parte trasera de su tarjeta de miembro de Clover, de lunes a viernes de 8:00 am a 6:00 pm hora del Este.',
+      text: 'Comprendo. Gracias por tomarse el tiempo de hablar conmigo. Si cambia de opinión, puede llamar al 1-888-778-1478 (TTY 711) o al número que figura en el reverso de su tarjeta de id. de miembro de Clover, de lunes a viernes, de 8 a. m. a 6 p. m., hora del Este.',
     },
   ],
   'n5-verify': [
     {
       kind: 'spoken',
-      text: 'Para poder agendar su visita y proteger su privacidad, ¿podría por favor verificar su dirección y fecha de nacimiento, O los últimos 4 dígitos de su número de identificación de miembro de Clover Health que aparece en su tarjeta?\n\n',
+      text: 'Para programar la visita y proteger su privacidad, ¿puede verificar su domicilio y fecha de nacimiento, O los últimos 4 dígitos de su número de id. del miembro de Clover Health de su tarjeta de id. de Clover?\n\n',
     },
     {
       kind: 'instruction',
-      text: 'Requiere 3 puntos de identificación: CPID, Dirección, Nombre completo, Fecha de nacimiento o Teléfono. No menciones visitas previas, doctores ni condiciones médicas hasta completar la verificación. Nunca le dictes los datos para que solo confirme.',
+      text: 'Solicite 3 puntos de identificación del miembro: identificación del plan de Clover (CPID), domicilio, nombre completo, fecha de nacimiento y número de teléfono. No mencione las visitas previas, los médicos, las afecciones de salud u otra información personal hasta que se complete la verificación. No informe al miembro las respuestas y pídale que esté de acuerdo.',
     },
   ],
   'n5-worried': [
-    { kind: 'branch', text: '[Preocupado por verificación] ' },
+    { kind: 'branch', text: '[El miembro está preocupado por la verificación.] ' },
     {
       kind: 'spoken',
-      text: 'Entiendo perfectamente. Siempre es muy inteligente ser cuidadoso. Nunca le pediré su número de Seguro Social, información bancaria ni número de tarjeta de crédito. Usamos estas preguntas únicamente para proteger su información y asegurarnos de agendar a la persona correcta.\n\nSi prefiere llamar usted directamente a Clover, puede marcar el número que aparece detrás de su tarjeta de miembro de Clover y preguntar por una Visita de Cuidado de Clover (Clover Care Visit). ¿Le gustaría continuar ahora o prefiere llamarnos después?',
+      text: 'Comprendo. Siempre es conveniente tener cuidado.\n\nNunca pediré su número de Seguro Social, información bancaria o número de tarjeta de crédito. Usamos estas preguntas para proteger su información y asegurarnos de programar a la persona correcta.\n\nSi prefiere llamar a Clover usted mismo, puede llamar al número que figura en el reverso de su tarjeta de id. de miembro de Clover y preguntar por una Clover Care Visit. ¿Le gustaría continuar ahora o prefiere llamarnos?',
     },
   ],
   'n5-refused': [
-    { kind: 'branch', text: '[No desea verificar] ' },
+    { kind: 'branch', text: '[El miembro no verifica su identidad.] ' },
     {
       kind: 'spoken',
-      text: 'Está bien, lo comprendo. No podemos revisar su información ni agendar la visita sin verificar su identidad. Puede llamar al número en la parte trasera de su tarjeta de miembro de Clover y preguntar por una Visita de Cuidado de Clover. Gracias por su tiempo.\n',
+      text: 'Está bien. No podemos discutir su información ni programar la visita sin verificar quién es usted. Puede llamar al número que figura en el reverso de su tarjeta de id. de miembro de Clover y preguntar por una Clover Care Visit. Gracias por su tiempo.\n',
     },
-    { kind: 'instruction', text: 'Finalizar la llamada cortésmente.' },
+    { kind: 'instruction', text: 'Finalice la llamada.' },
   ],
   'n5-verified': [
-    { kind: 'branch', text: '[Verificado] ' },
-    { kind: 'spoken', text: 'Muchas gracias.\n\n' },
-    { kind: 'note', text: 'Generador opcional de confianza (post-verificación)\n' },
+    { kind: 'branch', text: '[El miembro verifica su identidad.] ' },
+    { kind: 'spoken', text: 'Gracias.\n\n' },
+    {
+      kind: 'note',
+      text: 'Herramienta opcional para generar la confianza tras la verificación\n',
+    },
     {
       kind: 'instruction',
-      text: 'Úsalo solo si está aprobado. No menciones el nombre de sus doctores salvo una razón clínica clara.\n',
+      text: 'Utilícela solo si está aprobada. No nombre a los médicos del miembro a menos que exista un motivo claro relacionado con la atención para hacerlo.\n',
     },
-    { kind: 'spoken', text: 'Muchas gracias. Y gracias por ser miembro de Clover desde ' },
+    { kind: 'spoken', text: 'Gracias. Y gracias por ser miembro de Clover desde ' },
     { kind: 'variable', text: '<Year>', varKey: '<Year>' },
     { kind: 'spoken', text: '.\n' },
-    { kind: 'branch', text: '[CCV previa] ' },
-    { kind: 'spoken', text: 'Veo que tuvo una Visita de Cuidado de Clover en ' },
+    { kind: 'branch', text: '[CCV anterior] ' },
+    { kind: 'spoken', text: 'Veo que tuvo una Clover Care Visit en ' },
     { kind: 'variable', text: '<Month/Year>', varKey: '<Month/Year>' },
-    { kind: 'spoken', text: '. Esta visita será muy similar.' },
+    { kind: 'spoken', text: '. Esta visita será similar.' },
   ],
   'n6-select': [
     {
       kind: 'instruction',
-      text: 'Comienza siempre con el tipo de visita que Clover recomienda para este miembro o campaña. No pidas al principio que elija entre todos los tipos. No prometas una modalidad hasta confirmar elegibilidad y disponibilidad.',
+      text: 'Comience con el tipo de visita que Clover recomienda para el miembro o la campaña. No comience pidiéndole al miembro que elija entre todos los tipos disponibles. No prometa una opción hasta que se confirme la elegibilidad y disponibilidad.',
     },
   ],
   'n6-virtual': [
     {
       kind: 'spoken',
-      text: 'La opción de visita que recomendamos para usted es una visita por video. Puede completar toda la visita desde cualquier lugar usando un teléfono inteligente, tableta o computadora, sin necesidad de viajar a ningún lugar. ¿Usted o alguien en su hogar tiene un dispositivo que pueda usar? También puede usar el dispositivo de un familiar, cuidador o amigo si no tiene uno propio.\n\n',
+      text: 'La opción de visita que le recomendamos es una visita por video. Puede realizar toda la visita desde su hogar con un teléfono inteligente, una tableta o una computadora. No necesita viajar a ningún lugar. ¿Usted o alguien de la familia tiene un dispositivo que pueda usar?\n\n',
     },
-    { kind: 'branch', text: '[Si responde que sí] ' },
+    { kind: 'branch', text: '[Si la respuesta es afirmativa] ' },
     {
       kind: 'spoken',
-      text: 'Puedo revisar los próximos horarios disponibles para usted. ¿Normalmente le conviene más en la mañana o en la tarde?\n\n',
+      text: 'Puedo consultar los próximos horarios disponibles para usted. ¿Por lo general, es mejor por la mañana o por la tarde?\n\n',
     },
-    { kind: 'branch', text: '[No quiere visita virtual] ' },
+    { kind: 'branch', text: '[No desea una visita virtual.] ' },
     {
       kind: 'spoken',
-      text: 'Entiendo. ¿Puedo preguntarle qué parte de una visita por video no le funcionaría? ¿Es el uso de la tecnología, no tener un dispositivo o preferir tener a alguien ahí con usted?\n',
-    },
-    {
-      kind: 'note',
-      text: 'Nota: Un amigo o familiar (hijo, hija, nieto, nieta o vecino) puede ayudar con la tecnología.',
+      text: 'Comprendo. ¿Puedo preguntarle qué es lo que no le convence de una visita por video? ¿Es el uso de la tecnología, el hecho de no tener un dispositivo o que desea que haya alguien con usted?',
     },
   ],
   'n6-ipad-nj-ga': [
-    { kind: 'branch', text: '[Solo Nueva Jersey y Georgia - sin dispositivo] ' },
+    { kind: 'branch', text: '[Solo en New Jersey y Georgia: si no tiene un dispositivo] ' },
     {
       kind: 'spoken',
-      text: 'No hay problema. También ofrecemos un servicio donde alguien le lleva un iPad previamente desinfectado y le conecta con la enfermera especializada (nurse practitioner). Después de la visita pasan a recoger el dispositivo. ¿Le parece bien esta opción?\n\n',
+      text: 'No hay problema. También ofrecemos un servicio en el que alguien le entrega un iPad que ha sido desinfectado y lo conecta con el enfermero profesional. Recogerán el dispositivo después de la visita. ¿Esto le parece bien?\n\n',
     },
     {
       kind: 'instruction',
-      text: 'Si el miembro no puede hacer la visita virtual ni con entrega de tableta, pasa a Video on Wheels.',
+      text: 'Si el miembro no puede realizar una visita virtual, incluso con la entrega a domicilio del dispositivo, pase al servicio de Video on Wheels.',
     },
   ],
   'n6-vow': [
     {
       kind: 'spoken',
-      text: 'La opción que le recomendamos es una visita de Video on Wheels. Para esta visita, un asistente médico irá a su casa y también puede conectarle por video con otro proveedor de atención médica mientras está en su hogar. No necesita su propio dispositivo ni tiene que desplazarse.\n\nPuedo revisar los próximos horarios disponibles. ¿Por lo general prefiere en la mañana o en la tarde?\n\n',
+      text: 'La opción de visita que recomendamos es una visita con Video on Wheels. Para esta visita, un asistente médico irá a su hogar y también puede ponerse en contacto con otro proveedor de atención a través de un video mientras está en su casa. No necesita su propio dispositivo y no necesita viajar.\n\nPuedo consultar los próximos horarios disponibles para usted. ¿Por lo general, es mejor por la mañana o por la tarde?\n\n',
     },
-    { kind: 'branch', text: '[No desea Video on Wheels] ' },
+    { kind: 'branch', text: '[No desea el servicio de Video on Wheels.] ' },
     {
       kind: 'spoken',
-      text: 'Comprendo. ¿Puedo preguntarle qué de este tipo de visita no le funcionaría?\n',
+      text: 'Comprendo. ¿Puedo preguntarle qué es lo que no le convence de este tipo de visita?\n',
     },
     {
       kind: 'instruction',
-      text: 'Escucha si la preocupación es recibir a alguien en casa, mascotas, privacidad, horario o querer un proveedor completamente en persona. Problema con el video → ofrece In-Home. Problema con visitas en casa → ofrece Virtual.',
+      text: 'Escuche las inquietudes relacionadas con tener a alguien en el hogar, las mascotas, la privacidad, el horario o el deseo de ver a un proveedor de manera presencial. Si estas inquietudes no se pueden resolver, ofrezca la alternativa más relevante, siempre y cuando exista la disponibilidad — si el miembro tiene inquietudes con la parte virtual, ofrezca un servicio domiciliario. Si el miembro tiene inquietudes respecto a personas ingresando a su hogar, ofrezca un servicio virtual.',
     },
   ],
   'n6-inhome': [
     {
       kind: 'spoken',
-      text: 'La opción de visita que recomendamos para usted es una visita en persona. Un miembro de nuestro equipo de salud irá hasta donde usted esté. Puede completar la visita en un lugar cómodo para usted y no necesita viajar.\n\nPuedo revisar los próximos horarios disponibles. ¿Normalmente prefiere en la mañana o en la tarde?\n\n',
+      text: 'La opción de visita que le recomendamos es una visita domiciliaria. Un miembro del equipo de atención irá a su hogar. Puede realizar la visita en un lugar que le resulte cómodo y no necesita viajar.\n\nPuedo consultar los próximos horarios disponibles para usted. ¿Por lo general, es mejor por la mañana o por la tarde?\n\n',
     },
-    { kind: 'branch', text: '[No quiere visitas en su casa] ' },
+    { kind: 'branch', text: '[No desea a alguien en su hogar.] ' },
     {
       kind: 'spoken',
-      text: 'Entiendo. ¿Puedo preguntarle qué dificulta tener una visita en persona?\n',
+      text: 'Comprendo. ¿Puedo preguntarle qué es lo que le resulta difícil de una visita domiciliaria?\n',
     },
     {
       kind: 'instruction',
-      text: 'Evalúa si la preocupación se puede manejar. Si no, ofrece una visita virtual. Si es tema de horario, ofrece otra fecha u hora. No presiones al miembro a explicarse.',
+      text: 'Compruebe si la inquietud se puede gestionar. Si no es así, ofrezca la opción de una visita virtual. Si la inquietud está relacionada con el horario, ofrezca otra fecha u hora. No presione al miembro para que le explique.',
     },
   ],
   'n7-schedule-virtual': [
     {
       kind: 'spoken',
-      text: '¿Qué suele ser más fácil para usted: en la mañana o en la tarde?\n',
+      text: '¿Cuándo suele ser más fácil para usted: por la mañana o por la tarde?\n',
     },
     {
       kind: 'instruction',
-      text: 'Ofrece dos citas específicas (bloques Lun–Vie o fin de semana si hay disponibilidad) después de que responda.\n',
+      text: 'Ofrezca dos citas específicas después de que el miembro responda.\n',
     },
-    { kind: 'spoken', text: 'Tengo disponible ' },
+    { kind: 'spoken', text: 'Tengo ' },
     { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
     { kind: 'spoken', text: ' o ' },
     { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 2>' },
-    { kind: 'spoken', text: '. ¿Cuál le funciona mejor?\n' },
-    {
-      kind: 'instruction',
-      text: 'Aviso discreto de agenda en vivo (opcional): "Como nuestro calendario se actualiza en tiempo real, apenas elija una opción se la reservo de inmediato."\n',
-    },
-    { kind: 'branch', text: '[Ninguna sirve] ' },
-    { kind: 'spoken', text: 'No hay problema. ¿Qué día de la semana suele funcionarle mejor?\n\n' },
-    { kind: 'note', text: 'Adicional para visita virtual:\n' },
+    { kind: 'spoken', text: '. ¿Cuál funciona mejor para usted?\n' },
+    { kind: 'branch', text: '[Ninguna funciona.] ' },
+    { kind: 'spoken', text: 'Ningún problema. ¿Qué día de la semana suele funcionar mejor?\n\n' },
+    { kind: 'note', text: 'Información adicional sobre la cita virtual:\n' },
     {
       kind: 'spoken',
-      text: 'Le enviaremos un enlace por mensaje de texto o correo electrónico. ¿Cuál prefiere?\n¿Qué número de teléfono o dirección de correo electrónico debemos usar?\n',
+      text: 'Le enviaremos un enlace por mensaje de texto o correo electrónico. ¿Cuál preferiría?\n¿Qué número de teléfono o dirección de correo electrónico debemos utilizar?\n',
     },
     {
       kind: 'instruction',
-      text: 'Indica al miembro que el equipo de salud puede ayudarle si surge algún problema de conexión.',
+      text: 'Informe al miembro que el equipo de atención puede ayudarlo con los problemas de conexión.',
     },
   ],
   'n7-schedule-delivery': [
     {
       kind: 'spoken',
-      text: '¿Qué suele ser más fácil para usted: en la mañana o en la tarde?\n',
+      text: '¿Cuándo suele ser más fácil para usted: por la mañana o por la tarde?\n',
     },
     {
       kind: 'instruction',
-      text: 'Ofrece dos citas específicas (bloques Lun–Vie o fin de semana si hay disponibilidad) después de que responda.\n',
+      text: 'Ofrezca dos citas específicas después de que el miembro responda.\n',
     },
-    { kind: 'spoken', text: 'Tengo disponible ' },
+    { kind: 'spoken', text: 'Tengo ' },
     { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
     { kind: 'spoken', text: ' o ' },
     { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 2>' },
-    { kind: 'spoken', text: '. ¿Cuál le funciona mejor?\n' },
-    {
-      kind: 'instruction',
-      text: 'Aviso discreto de agenda en vivo (opcional): "Como nuestro calendario se actualiza en tiempo real, apenas elija una opción se la reservo de inmediato."\n',
-    },
-    { kind: 'branch', text: '[Ninguna sirve] ' },
-    { kind: 'spoken', text: 'No hay problema. ¿Qué día de la semana suele funcionarle mejor?\n\n' },
-    { kind: 'note', text: 'Adicional para entrega de tableta:\n' },
+    { kind: 'spoken', text: '. ¿Cuál funciona mejor para usted?\n' },
+    { kind: 'branch', text: '[Ninguna funciona.] ' },
+    { kind: 'spoken', text: 'Ningún problema. ¿Qué día de la semana suele funcionar mejor?\n\n' },
+    { kind: 'note', text: 'Información adicional sobre la entrega a domicilio del dispositivo\n' },
     {
       kind: 'spoken',
-      text: 'Un miembro de nuestro equipo llevará una tableta y le ayudará a conectarse. El proveedor de atención médica se unirá a la visita por video.',
+      text: 'Un miembro de nuestro equipo le llevará una tableta y le ayudará a conectarse. El proveedor de atención se unirá a la visita por video.',
     },
   ],
   'n7-schedule-vow': [
     {
       kind: 'spoken',
-      text: '¿Qué suele ser más fácil para usted: en la mañana o en la tarde?\n',
+      text: '¿Cuándo suele ser más fácil para usted: por la mañana o por la tarde?\n',
     },
     {
       kind: 'instruction',
-      text: 'Ofrece dos citas específicas (bloques Lun–Vie o fin de semana si hay disponibilidad) después de que responda.\n',
+      text: 'Ofrezca dos citas específicas después de que el miembro responda.\n',
     },
-    { kind: 'spoken', text: 'Tengo disponible ' },
+    { kind: 'spoken', text: 'Tengo ' },
     { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
     { kind: 'spoken', text: ' o ' },
     { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 2>' },
-    { kind: 'spoken', text: '. ¿Cuál le funciona mejor?\n' },
-    {
-      kind: 'instruction',
-      text: 'Aviso discreto de agenda en vivo (opcional): "Como nuestro calendario se actualiza en tiempo real, apenas elija una opción se la reservo de inmediato."\n',
-    },
-    { kind: 'branch', text: '[Ninguna sirve] ' },
-    { kind: 'spoken', text: 'No hay problema. ¿Qué día de la semana suele funcionarle mejor?' },
+    { kind: 'spoken', text: '. ¿Cuál funciona mejor para usted?\n' },
+    { kind: 'branch', text: '[Ninguna funciona.] ' },
+    { kind: 'spoken', text: 'Ningún problema. ¿Qué día de la semana suele funcionar mejor?' },
   ],
   'n7-schedule-inhome': [
     {
       kind: 'spoken',
-      text: '¿Qué suele ser más fácil para usted: en la mañana o en la tarde?\n',
+      text: '¿Cuándo suele ser más fácil para usted: por la mañana o por la tarde?\n',
     },
     {
       kind: 'instruction',
-      text: 'Ofrece dos citas específicas (bloques Lun–Vie o fin de semana si hay disponibilidad) después de que responda.\n',
+      text: 'Ofrezca dos citas específicas después de que el miembro responda.\n',
     },
-    { kind: 'spoken', text: 'Tengo disponible ' },
+    { kind: 'spoken', text: 'Tengo ' },
     { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
     { kind: 'spoken', text: ' o ' },
     { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 2>' },
-    { kind: 'spoken', text: '. ¿Cuál le funciona mejor?\n' },
+    { kind: 'spoken', text: '. ¿Cuál funciona mejor para usted?\n' },
+    { kind: 'branch', text: '[Ninguna funciona.] ' },
+    { kind: 'spoken', text: 'Ningún problema. ¿Qué día de la semana suele funcionar mejor?\n\n' },
     {
       kind: 'instruction',
-      text: 'Aviso discreto de agenda en vivo (opcional): "Como nuestro calendario se actualiza en tiempo real, apenas elija una opción se la reservo de inmediato."\n',
-    },
-    { kind: 'branch', text: '[Ninguna sirve] ' },
-    { kind: 'spoken', text: 'No hay problema. ¿Qué día de la semana suele funcionarle mejor?\n\n' },
-    {
-      kind: 'instruction',
-      text: 'El Consentimiento de Telesalud aplica SOLO a Virtual y Video on Wheels — pasa directo al Paso 8 para In-Home.',
+      text: 'Declaración de consentimiento: solo para visitas virtuales y con Video on Wheels — pase directo al Paso 8 para visitas domiciliarias.',
     },
   ],
   'n7-consent-verbatim': [
     {
       kind: 'spoken',
-      text: 'LEER LITERALMENTE: Todos los miembros de Clover Health tienen acceso a nuestro programa Clover Care Visit. Durante la Visita de Cuidado de Clover, una enfermera especializada (Nurse Practitioner) revisará y hablará con usted sobre su historial médico, con base en la información disponible.\n\nSu Visita de Cuidado de Clover se realizará mediante telesalud o telemedicina, lo que significa que utilizarán llamadas telefónicas o videollamadas para apoyar su atención clínica. Aunque la telesalud tiene muchos beneficios, incluida la facilidad de acceso a la atención médica, existen algunos riesgos potenciales.\n\nPara ayudar a prevenir una vulneración de la privacidad de su información médica personal, por favor trate de elegir un lugar privado. Esto reducirá el riesgo de problemas de privacidad si no hay personas cerca que puedan escucharle.\n\n¿Autoriza a Clover Health a compartir su información médica con sus médicos, según corresponda, para coordinar su atención?',
+      text: 'SE DEBE LEER TEXTUALMENTE: Todos los miembros de Clover Health tienen acceso a nuestro Programa Clover Care Visit. Durante la Clover Care Visit, un enfermero profesional revisará y analizará sus antecedentes médicos en función de la información disponible.\n\nLa Clover Care Visit se realizará mediante telesalud o telemedicina, lo que significa que se utilizarán llamadas telefónicas o por video para apoyar la atención clínica. Si bien hay muchos beneficios con la telesalud, incluida la facilidad de acceso a la atención médica, existen algunos riesgos potenciales.\n\nPara ayudar a prevenir una violación de la privacidad de la información médica personal, trate de elegir un lugar privado. Esto reducirá el riesgo de inquietudes sobre la privacidad si no hay personas cercanas que puedan oírlo.\n\n¿Autoriza a Clover Health a compartir su información médica con sus médicos, según corresponda, para coordinar su atención?',
     },
   ],
   'n7-consent-retry': [
     { kind: 'branch', text: '[No] ' },
     {
       kind: 'spoken',
-      text: 'Entiendo. Sí necesitamos su permiso para poder agendar este tipo de visita. ¿Autoriza a Clover Health a compartir su información médica con sus médicos, según corresponda, para coordinar su atención?',
+      text: 'Comprendo. Necesitamos su permiso para programar este tipo de visita. ¿Autoriza a Clover Health a compartir su información médica con sus médicos, según corresponda, para coordinar su atención?',
     },
   ],
   'n7-consent-denied': [
-    { kind: 'branch', text: '[Si sigue diciendo No] ' },
+    { kind: 'branch', text: '[Si la respuesta sigue siendo no] ' },
     {
       kind: 'spoken',
-      text: 'Entiendo. Lamentablemente, no podemos agendar este tipo de visita sin este permiso. Si cambia de opinión, por favor vuelva a llamarnos al 1-888-778-1478 (TTY 711) o al número en la parte trasera de su tarjeta de miembro de Clover, de lunes a viernes de 8:00 am a 6:00 pm hora del Este. Gracias por elegir Clover Health.',
+      text: 'Comprendo. Desafortunadamente, no podemos programar este tipo de visita sin este permiso. Si cambia de opinión, llámenos al 1-888-778-1478 (TTY 711) o al número que figura en el reverso de su tarjeta de id. de miembro de Clover, de lunes a viernes, de 8 a. m. a 6 p. m., hora del Este. Gracias por elegir a Clover Health.',
     },
   ],
   'n7-slot-taken': [
@@ -429,21 +412,21 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'variable', text: '<Preferred Name>', varKey: '<Preferred Name>' },
     {
       kind: 'spoken',
-      text: '. Como nuestro calendario se actualiza en tiempo real para todo el equipo, otro representante acaba de tomar ese horario exacto hace unos segundos.\n\nApartemos de inmediato el espacio más cercano para no perderlo. Ahora mismo tengo disponible ',
+      text: '. Como nuestro calendario se actualiza en tiempo real para todo el equipo, otro representante acaba de tomar ese horario exacto hace unos segundos.\n\nApartemos de inmediato el espacio más cercano para no perderlo. Tengo ',
     },
     { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
     { kind: 'spoken', text: ' o ' },
     { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 2>' },
-    { kind: 'spoken', text: '. ¿Cuál de estos horarios le conviene más?\n' },
+    { kind: 'spoken', text: '. ¿Cuál funciona mejor para usted?\n' },
     {
       kind: 'instruction',
-      text: 'Elige y confirma abajo el nuevo horario. Si ya dio su consentimiento verbatim (o es In-Home), regresarás directo al Paso 8 sin repetir el consentimiento.',
+      text: 'Elija y confirme abajo el nuevo horario. Si ya dio su consentimiento textual (o es visita domiciliaria), regresará directo al Paso 8 sin repetir el consentimiento.',
     },
   ],
   'n8-recap-virtual': [
-    { kind: 'spoken', text: 'Excelente. Su Visita de Cuidado de Clover ha quedado agendada.\n• Fecha: ' },
+    { kind: 'spoken', text: 'Genial. Su Clover Care Visit está programada.\n• Fecha: ' },
     { kind: 'variable', text: '<Day of week, Date>', varKey: '<Day of week, Date>' },
-    { kind: 'spoken', text: '\n• Horario: ' },
+    { kind: 'spoken', text: '\n• Hora: ' },
     { kind: 'variable', text: '<Time or Time Window>', varKey: '<Time or Time Window>' },
     { kind: 'spoken', text: '\n• Tipo de visita: ' },
     {
@@ -459,18 +442,18 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     },
     {
       kind: 'spoken',
-      text: '\n\nLa visita durará aproximadamente 30 minutos. Por favor tenga a mano sus frascos de medicamentos o una lista actualizada de sus medicinas, y anote cualquier pregunta que quiera hacer.\n\n',
+      text: '\n\nLa visita durará unos 30 minutos. Tenga a mano los frascos de medicamentos o una lista actualizada de medicamentos. También anote cualquier pregunta que desee hacer.\n\n',
     },
-    { kind: 'note', text: 'Para una visita por video:\n' },
+    { kind: 'note', text: 'Para una visita por video\n' },
     {
       kind: 'spoken',
-      text: 'Por favor cargue su teléfono o tableta antes de la visita. Nuestra enfermera le llamará unos 15 minutos antes para indicarle cuándo unirse a la videollamada.',
+      text: 'Cargue su teléfono o tableta antes de la visita. Nuestro enfermero lo llamará unos 15 minutos antes para informarle cuándo unirse a la visita por video.',
     },
   ],
   'n8-recap-inhome': [
-    { kind: 'spoken', text: 'Excelente. Su Visita de Cuidado de Clover ha quedado agendada.\n• Fecha: ' },
+    { kind: 'spoken', text: 'Genial. Su Clover Care Visit está programada.\n• Fecha: ' },
     { kind: 'variable', text: '<Day of week, Date>', varKey: '<Day of week, Date>' },
-    { kind: 'spoken', text: '\n• Horario: ' },
+    { kind: 'spoken', text: '\n• Hora: ' },
     { kind: 'variable', text: '<Time or Time Window>', varKey: '<Time or Time Window>' },
     { kind: 'spoken', text: '\n• Tipo de visita: ' },
     {
@@ -486,28 +469,31 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     },
     {
       kind: 'spoken',
-      text: '\n\nLa visita durará aproximadamente 30 minutos. Por favor tenga a mano sus frascos de medicamentos o una lista actualizada de sus medicinas, y anote cualquier pregunta que quiera hacer.\n\n',
+      text: '\n\nLa visita durará unos 30 minutos. Tenga a mano los frascos de medicamentos o una lista actualizada de medicamentos. También anote cualquier pregunta que desee hacer.\n\n',
     },
-    { kind: 'note', text: 'Para una visita a domicilio (In-Home) o Video on Wheels:\n' },
+    { kind: 'note', text: 'Para una visita domiciliaria o con Video on Wheels\n' },
     {
       kind: 'spoken',
-      text: 'Un profesional médico de nuestro equipo le llamará antes de llegar. Si tiene mascotas, por favor manténgalas en otra habitación o en un área segura durante la visita.',
+      text: 'Un profesional médico de nuestro equipo de atención llamará antes de llegar. Si tiene mascotas, manténgalas en otra habitación o en un área segura durante la visita.',
     },
   ],
   'n8-close': [
     {
       kind: 'spoken',
-      text: 'Recibirá una llamada de recordatorio el día anterior a su cita. Si necesita cambiar su cita, llame al 1-888-778-1478 (TTY 711) o al número que aparece en la parte trasera de su tarjeta de Clover.\n\nSolo para asegurarme de que expliqué todo con claridad, ¿podría repetirme el día y el tipo de visita que agendamos?\n',
+      text: 'Recibirá una llamada recordatoria un día antes de su cita.\n\nSi necesita cambiar la cita, llame al 1-888-778-1478 (TTY 711) o al número que figura en el reverso de su tarjeta de id. de Clover.\n\nSolo para asegurarme de que lo expliqué todo con claridad, ¿puede decirme el día y el tipo de visita que programamos?\n',
     },
-    { kind: 'instruction', text: 'Corrige cualquier malentendido y confirma nuevamente.\n\n' },
-    { kind: 'spoken', text: 'Muchas gracias por tomarse el tiempo de agendar su visita, ' },
+    { kind: 'instruction', text: 'Corrija cualquier malentendido y confirme nuevamente.\n\n' },
+    { kind: 'spoken', text: 'Gracias por tomarse el tiempo de programar su visita, ' },
     { kind: 'variable', text: '<Preferred Name>', varKey: '<Preferred Name>' },
     {
       kind: 'spoken',
-      text: '. Esperamos conversar pronto con usted. Antes de terminar, ¿hay algo más en lo que Clover pueda ayudarle hoy?\n',
+      text: '. Esperamos hablar con usted. Antes de que terminemos, ¿hay algo más con lo que necesite ayuda de Clover?\n',
     },
-    { kind: 'instruction', text: 'Responde la pregunta u ofrece una transferencia asistida aprobada.\n' },
-    { kind: 'spoken', text: 'Gracias por ser miembro de Clover. Que tenga un excelente día.' },
+    {
+      kind: 'instruction',
+      text: 'Responda la pregunta u ofrezca una transferencia amable aprobada.\n',
+    },
+    { kind: 'spoken', text: 'Gracias por ser miembro de Clover. Que tenga un buen día.' },
   ],
   'n-voicemail': [
     { kind: 'spoken', text: 'Hola. Este mensaje es para ' },
@@ -516,7 +502,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
     {
       kind: 'spoken',
-      text: ', y le llamo de Clover Health sobre un beneficio sin costo disponible para los miembros de Clover. Estos servicios podrían hacerle elegible para recibir hasta $150 en recompensas.\n\nPor favor devuélvanos la llamada cuando le sea más conveniente al 1-888-778-1478 (TTY 711). Estamos disponibles de lunes a viernes de 8:00 am a 6:00 pm hora del Este. También puede llamar al número detrás de su tarjeta de miembro de Clover y preguntar por una Visita de Cuidado de Clover. ¡Que tenga un maravilloso día!',
+      text: ' y llamo de Clover Health sobre un beneficio gratuito disponible para los miembros de Clover. A través de estos servicios, puede ser elegible para recibir hasta $150 en recompensas.\n\nDevuélvanos la llamada a la mayor brevedad posible al 1-888-778-1478 (TTY 711). Nuestro horario de atención es de lunes a viernes, de 8 a. m. a 6 p. m., hora del Este. También puede llamar al número que figura en el reverso de su tarjeta de id. de miembro de Clover y preguntar por una Clover Care Visit. ¡Que tenga un día maravilloso!',
     },
   ],
 };
@@ -529,174 +515,177 @@ export interface SpanishFaqTranslation {
 
 export const SPANISH_FAQ_TRANSLATIONS: Record<string, SpanishFaqTranslation> = {
   'faq-what-is-ccv': {
-    questionEs: '¿Qué es una Visita de Cuidado de Clover (Clover Care Visit)?',
+    questionEs: '¿Qué es una Clover Care Visit?',
     answerEs:
-      'Es una revisión adicional de salud ofrecida por Clover. Puede hacer preguntas, revisar sus medicamentos y hablar sobre cualquier cuidado o apoyo que pueda necesitar.',
+      'Es un control de salud adicional ofrecido por Clover. Puede hacer preguntas, revisar los medicamentos y hablar sobre cualquier atención o apoyo que pueda necesitar.',
   },
   'faq-how-know-provider': {
     questionEs: '¿Cómo sabré que la persona que viene es un proveedor de Clover?',
     answerEs:
-      'El proveedor de atención médica llevará ropa identificada de Clover y portará su credencial oficial de identificación de Clover.',
+      'El proveedor de atención médica llevará la indumentaria de Clover y llevará consigo una id. de Clover.',
   },
   'faq-why-have-visit': {
-    questionEs: '¿Por qué debería tener esta visita?',
+    questionEs: '¿Por qué debería realizar esta visita?',
     answerEs:
-      'La visita le da más tiempo para hablar sobre su salud. Puede ayudarle a entender sus medicamentos, resolver dudas y encontrar el cuidado o apoyo que necesite.',
+      'La visita le da más tiempo para hablar sobre su salud. Puede ayudarle a entender los medicamentos, obtener respuestas a preguntas y buscar la atención o el apoyo que pueda necesitar.',
   },
   'faq-replace-doctor': {
-    questionEs: '¿Esta visita reemplaza a mi médico regular?',
+    questionEs: '¿La visita reemplaza a mi médico habitual?',
     answerEs:
-      'No. Debe seguir viendo a su médico regular. La Visita de Cuidado de Clover es una revisión adicional que apoya la atención que ya recibe.',
+      'No. Debe acudir al médico habitual. La Clover Care Visit es un control adicional que apoya la atención que ya recibe.',
   },
   'faq-feel-fine': {
     questionEs: 'Me siento bien. ¿Por qué la necesito?',
     answerEs:
-      'Me alegra mucho saber que se siente bien. Aun así, la visita es un excelente momento para revisar sus medicamentos, hacer preguntas y asegurarse de aprovechar todos los beneficios de Clover disponibles para usted.',
+      'Me alegra que se sienta bien. La visita sigue siendo un buen momento para revisar los medicamentos, hacer preguntas y asegurarse de que utiliza los beneficios de Clover disponibles para usted.',
   },
   'faq-already-doctor': {
-    questionEs: 'Ya veo a mi médico regularmente. ¿Por qué debería hacer esto?',
+    questionEs: 'Ya veo a mi médico con regularidad. ¿Por qué debería realizar esta visita?',
     answerEs:
-      'Eso es excelente, y debe continuar viendo a su médico. Esta visita le ofrece tiempo adicional para revisar su salud y sus medicamentos, y la información útil puede compartirse con su médico cuando corresponda.',
+      'Eso es bueno y debe continuar consultando a su médico. Esta visita le da tiempo adicional para revisar su salud y sus medicamentos. La información útil de la visita también se puede compartir con su médico cuando corresponda.',
   },
   'faq-where-happen': {
-    questionEs: '¿Dónde se realiza la visita?',
+    questionEs: '¿Dónde ocurre la visita?',
     answerEs:
-      'Puede completar la visita desde el lugar que le resulte más conveniente. Según el tipo de visita, el proveedor puede ir hasta donde usted esté o conectarse por video. No necesita viajar a un consultorio.',
+      'Puede realizar la visita desde la comodidad de su hogar. Según el tipo de visita, el proveedor puede acudir a su hogar o reunirse con usted por video. No necesita viajar a un consultorio.',
   },
   'faq-how-long': {
     questionEs: '¿Cuánto dura la visita?',
-    answerEs: 'La visita suele durar aproximadamente 30 minutos.',
+    answerEs: 'Por lo general, la visita dura unos 30 minutos.',
   },
   'faq-is-cost': {
     questionEs: '¿Tiene algún costo?',
-    answerEs: 'No. No tiene ningún costo para usted.',
+    answerEs: 'No. No hay costo para usted.',
   },
   'faq-who-meet': {
     questionEs: '¿Con quién me reuniré?',
     answerEs:
-      'La respuesta depende del tipo de visita agendada. Virtual: se reunirá con una enfermera especializada (Nurse Practitioner) de nuestro equipo. Video on Wheels: un asistente médico de nuestro equipo irá hasta donde usted esté y también le ayudará a conectarse con una enfermera especializada. En casa (In-Home): una enfermera especializada y un asistente médico de nuestro equipo irán hasta donde usted esté.',
-    instructionEs: 'Usa únicamente la descripción aprobada del personal según la modalidad.',
+      'La respuesta depende del tipo de visita programada. Virtual: se reunirá con un enfermero profesional de nuestro equipo de atención. Video on Wheels: un asistente médico de nuestro equipo de atención irá a su hogar y también lo ayudará a ponerse en contacto con un enfermero profesional. Domiciliaria: un enfermero profesional y un asistente médico de nuestro equipo de atención irá a su hogar.',
+    instructionEs: 'Utilice para la visita solo la descripción aprobada por el personal.',
   },
   'faq-why-recommend-type': {
-    questionEs: '¿Por qué recomiendan este tipo de visita?',
+    questionEs: '¿Por qué recomienda este tipo de visita?',
     answerEs:
-      'Con base en las opciones de visita disponibles para usted, esta es la opción que Clover recomienda. Le permite completar la visita desde el lugar que le resulte más conveniente, sin viajar. Si no le funciona, puedo verificar si hay otra opción disponible.',
+      'Según las opciones de visita disponibles para usted, esta es la opción que Clover recomienda. Le permite realizar la visita en su casa sin viajar. Si esta opción no le resulta conveniente, puedo verificar si hay alguna otra disponible.',
   },
   'faq-how-video-work': {
     questionEs: '¿Cómo funciona una visita por video?',
     answerEs:
-      'Le enviamos un enlace por mensaje de texto o correo electrónico. A la hora de su cita, abre el enlace desde su teléfono inteligente, tableta o computadora, y el proveedor se unirá por video.',
+      'Le enviamos un enlace por mensaje de texto o correo electrónico. A la hora de la cita, abre el enlace en su teléfono inteligente, tableta o computadora. El proveedor de atención se reunirá con usted por video.',
   },
   'faq-not-know-video': {
-    questionEs: '¿Qué pasa si no sé usar videollamadas?',
+    questionEs: '¿Qué sucede si no sé cómo unirme por video?',
     answerEs:
-      'No hay problema. Podemos explicarle paso a paso qué hacer. También podríamos enviar a alguien con una tableta para ayudarle a conectarse, o puede pedir ayuda a un amigo o familiar.',
+      'Está bien. Podemos explicarle qué hacer. También podemos enviar a alguien con una tableta para que lo ayude a conectarse.',
   },
   'faq-no-device': {
-    questionEs: '¿Qué pasa si no tengo teléfono inteligente, tableta ni computadora?',
+    questionEs: '¿Qué sucede si no tengo un teléfono inteligente, una tableta o una computadora?',
     answerEs:
-      'Es posible que podamos entregarle una tableta para la visita. Permítame revisar qué opciones están disponibles para usted.',
+      'Es posible que podamos ofrecer el servicio de Video on Wheels o entregar una tableta para la visita. Permítame verificar lo que está disponible para usted.',
   },
   'faq-what-is-vow': {
     questionEs: '¿Qué es Video on Wheels?',
     answerEs:
-      'Un asistente médico acude a su hogar con una tableta y le ayuda a conectarse por video con el proveedor de salud. No necesita su propio dispositivo ni tiene que desplazarse.',
+      'Un asistente médico va a su casa con una tableta y lo ayuda a conectarse con el proveedor de atención por video. No necesita su propio dispositivo y no necesita viajar.',
+    instructionEs:
+      'Tachado en el guion oficial (8 de sept. de 2026) — verifique disponibilidad en su campaña antes de ofrecerlo.',
   },
   'faq-why-not-in-person': {
-    questionEs: '¿Por qué no puede venir el proveedor en persona?',
+    questionEs: '¿Por qué el proveedor no puede venir en persona?',
     answerEs:
-      'El tipo de visita recomendado depende de la disponibilidad de proveedores y de los servicios ofrecidos en su área. Si la opción recomendada no le funciona, puedo revisar si existe otra disponible.',
+      'El tipo de visita recomendado se basa en la disponibilidad del proveedor y en los servicios ofrecidos en su área. Si la opción recomendada no funciona para usted, puedo verificar si hay otra opción disponible.',
   },
   'faq-no-one-in-home': {
-    questionEs: 'No quiero que venga nadie a mi casa.',
+    questionEs: 'No deseo a alguien en mi casa.',
     answerEs:
-      'Entiendo perfectamente. Una visita por video puede ser una mejor opción. Puede reunirse con el proveedor usando su propio teléfono, tableta o computadora, o podemos llevarle una tableta si no tiene una.',
+      'Comprendo. Una visita por video puede ser una mejor opción. Puede reunirse con el proveedor de atención a través de su propio teléfono, tableta o computadora.',
   },
   'faq-pets': {
     questionEs: 'Tengo un perro u otra mascota.',
     answerEs:
-      'Gracias por avisarnos. Por la seguridad de todos, las mascotas deben mantenerse en otra habitación o en un área segura durante una visita en persona. Si eso no es posible, podemos ver la opción de una visita por video.',
+      'Gracias por informarnos. Por la seguridad de todos, las mascotas deben estar en otra habitación o en un área segura durante una visita domiciliaria. Si eso no es posible, podemos analizar la opción de una visita por video.',
   },
   'faq-caregiver': {
-    questionEs: '¿Puede acompañarme mi cuidador o un familiar?',
+    questionEs: '¿Mi cuidador o familiar pueden unirse?',
     answerEs:
-      'Sí, si usted desea que participe y se cumplen los requisitos de privacidad de Clover. Por favor díganos a quién le gustaría incluir.',
+      'Sí, si quiere que se una y se cumplen los requisitos de privacidad de Clover. Indique a quién desea incluir.',
   },
   'faq-accessibility': {
-    questionEs: '¿Puedo recibir ayuda de idioma o accesibilidad?',
+    questionEs: '¿Puedo recibir ayuda lingüística o de accesibilidad?',
     answerEs:
-      'Sí. Podemos ayudarle a coordinar apoyo de idioma o accesibilidad. Dígame por favor qué haría la visita más cómoda para usted.',
+      'Sí. Podemos ayudar a organizar el apoyo lingüístico o de accesibilidad. Indique qué facilitaría la visita.',
   },
   'faq-why-verify': {
-    questionEs: '¿Por qué necesitan verificar mi información?',
+    questionEs: '¿Por qué necesita verificar mi información?',
     answerEs:
-      'Queremos proteger su privacidad. La verificación nos asegura que estamos hablando con la persona correcta antes de abrir su información o agendar atención médica.',
+      'Deseamos proteger su privacidad. La verificación nos ayuda a asegurarnos de que estamos hablando con la persona correcta antes de acceder a su información o programar la atención.',
   },
   'faq-really-clover': {
-    questionEs: '¿Cómo sé que esta llamada realmente es de Clover?',
+    questionEs: '¿Cómo sé que esta llamada es realmente de Clover?',
     answerEs:
-      'Siempre es muy inteligente tener precaución. Nunca le pediremos su número de Seguro Social, datos bancarios ni tarjeta de crédito. Puede llamar al número detrás de su tarjeta de miembro de Clover y preguntar por una Visita de Cuidado de Clover.',
+      'Siempre es conveniente tener cuidado. No le pediremos su número de Seguro Social, información bancaria o número de tarjeta de crédito. Puede llamar al número que figura en el reverso de su tarjeta de id. de miembro de Clover y consultar sobre la programación de una Clover Care Visit.',
   },
   'faq-prepare': {
-    questionEs: '¿Debo preparar algo antes de la visita?',
+    questionEs: '¿Tengo que preparar algo?',
     answerEs:
-      'Por favor tenga listos sus frascos de medicamentos o una lista actualizada de sus medicinas. También puede anotar cualquier pregunta o inquietud de salud que quiera comentar.',
+      'Tenga a mano los frascos de medicamentos o una lista actualizada de medicamentos. También puede anotar cualquier pregunta o inquietud de salud sobre la que desee hablar.',
   },
   'faq-what-happens': {
     questionEs: '¿Qué sucede durante la visita?',
     answerEs:
-      'El proveedor le preguntará cómo se siente, revisará su historial médico y sus medicamentos, y responderá sus dudas. Según el tipo de visita, el equipo también puede revisar signos vitales (como presión arterial, frecuencia cardíaca, pulso, temperatura, respiración u oxígeno), realizar revisión física (corazón, pulmones, garganta, oídos, reflejos, circulación) o pruebas adicionales si corresponden.',
-    instructionEs: 'Describe únicamente las pruebas o servicios incluidos en la modalidad agendada.',
+      'El proveedor de atención le preguntará cómo está, revisará sus antecedentes de salud y sus medicamentos, y responderá sus preguntas. Según el tipo de visita, el equipo también puede controlar cosas como la presión arterial.',
+    instructionEs: 'Solo describa las pruebas o los servicios incluidos en el tipo de visita programada.',
   },
   'faq-share-doctor': {
-    questionEs: '¿Compartirán la información con mi médico?',
+    questionEs: '¿Se compartirá información con mi médico?',
     answerEs:
-      'La información útil puede compartirse con su médico cuando corresponda para apoyar su atención. Para algunos tipos de visita, Clover debe pedirle primero su permiso. Compartimos un resumen posterior a la visita con su médico de cabecera (PCP).',
+      'Se puede compartir información útil con su médico cuando corresponda para apoyar su atención. Para algunos tipos de visitas, es posible que Clover deba solicitar primero su permiso.',
   },
   'faq-reward-receive': {
     questionEs: '¿Recibo una recompensa?',
     answerEs:
-      'Los miembros que completen una Visita de Cuidado de Clover elegible pueden ganar una recompensa de $150 una vez al año en su tarjeta LiveHealthycard.',
-    instructionEs: 'Usa solo lenguaje aprobado. Nunca describas la recompensa como dinero en efectivo ("cash").',
+      'Los miembros que realicen una Clover Care Visit elegible pueden obtener una recompensa de $150 una vez al año en la tarjeta de LiveHealthy.',
+    instructionEs:
+      'Utilice únicamente el texto aprobado de elegibilidad y recompensa. No describa la recompensa como dinero en efectivo.',
   },
   'faq-reward-when': {
     questionEs: '¿Cuándo recibiré la recompensa?',
     answerEs:
-      'Después de completar la visita, Clover debe recibir y verificar la información de la visita. Los proveedores tienen hasta 90 días después de la visita para enviar el reclamo.',
+      'Una vez finalizada la visita, Clover debe recibir y verificar la información de la visita. Los proveedores tienen hasta 90 días después de la visita para presentar el reclamo.',
   },
   'faq-reward-where': {
     questionEs: '¿Dónde puedo usar la recompensa?',
     answerEs:
-      'La recompensa se puede usar en artículos y servicios aprobados. La mayoría de los artículos califican, como alimentos y víveres (groceries). Aplican algunas restricciones, como alcohol, tabaco y armas de fuego.',
+      'La recompensa se puede utilizar para artículos y servicios aprobados. La mayoría de los artículos son elegibles, como los comestibles. Aplican algunas restricciones, como alcohol, tabaco y armas de fuego.',
   },
   'faq-reward-missing': {
     questionEs: '¿Por qué no he recibido mi recompensa?',
     answerEs:
-      'Puedo ayudarle a verificar el estado o conectarle con el equipo encargado de las recompensas.',
-    instructionEs: 'Sigue el proceso aprobado de escalación o quejas para recompensas.',
+      'Puedo ayudarlo a verificar el estado o comunicarlo con el equipo que gestiona las recompensas.',
+    instructionEs: 'Siga el proceso aprobado de escalación o quejas para recompensas.',
   },
   'faq-reward-already': {
-    questionEs: '¿Qué pasa si ya completé una visita este año?',
+    questionEs: '¿Qué sucede si ya realicé una visita este año?',
     answerEs:
-      'Permítame revisar su información después de completar la verificación. Los miembros pueden ganar solo una recompensa por año.',
+      'Permítame verificar su información una vez que completemos la verificación. Los miembros pueden obtener solo una recompensa al año.',
   },
   'faq-change-cancel': {
     questionEs: '¿Qué hago si necesito cambiar o cancelar la visita?',
     answerEs:
-      'Llámenos al 1-888-778-1478 (TTY 711). También puede llamar al número que figura detrás de su tarjeta de miembro de Clover.',
+      'Llámenos al 1-888-778-1478 (TTY 711). También puede llamar al número que figura en el reverso de su tarjeta de id. de miembro de Clover.',
   },
   'faq-miss-visit': {
-    questionEs: '¿Qué pasa si pierdo la visita?',
-    answerEs: 'Llame al 1-888-778-1478 (TTY 711) y le ayudaremos a encontrar otro horario.',
+    questionEs: '¿Qué sucede si falto a la visita?',
+    answerEs: 'Llame al 1-888-778-1478 (TTY 711) y lo ayudaremos a buscar otro horario.',
   },
   'faq-why-calling': {
     questionEs: '¿Por qué me llaman ahora?',
     answerEs:
-      'Queremos asegurarnos de que tenga la oportunidad de aprovechar este beneficio de Clover durante el año en curso.',
+      'Deseamos asegurarnos de que tenga la oportunidad de utilizar este beneficio de Clover durante el año en curso.',
   },
   'faq-have-to': {
-    questionEs: '¿Estoy obligado(a) a completar la visita?',
+    questionEs: '¿Tengo que realizar la visita?',
     answerEs:
-      'No. La decisión es totalmente suya. Nuestro trabajo es explicarle la visita, responder sus preguntas y ayudarle a agendarla si está interesado(a).',
+      'No. La decisión es suya. Nuestro trabajo es explicarle la visita, responder sus preguntas y ayudarlo a programarla si está interesado.',
   },
 };

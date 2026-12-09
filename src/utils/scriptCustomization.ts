@@ -133,6 +133,19 @@ export function applyCustomPhonesToText(
     }
     if (
       out.includes(
+        'Recibirá una llamada recordatoria un día antes de su cita.'
+      )
+    ) {
+      out = out
+        .split(
+          'Recibirá una llamada recordatoria un día antes de su cita.'
+        )
+        .join(
+          `Recibirá una llamada recordatoria un día antes desde el ${rem}. Le recomendamos guardar ese número en su teléfono.`
+        );
+    }
+    if (
+      out.includes(
         'Recibirá una llamada de recordatorio el día anterior a su cita.'
       )
     ) {
@@ -141,7 +154,7 @@ export function applyCustomPhonesToText(
           'Recibirá una llamada de recordatorio el día anterior a su cita.'
         )
         .join(
-          `Recibirá una llamada de recordatorio el día anterior desde el ${rem}. Le recomiendo guardar ese número en su teléfono.`
+          `Recibirá una llamada recordatoria un día antes desde el ${rem}. Le recomendamos guardar ese número en su teléfono.`
         );
     }
   }

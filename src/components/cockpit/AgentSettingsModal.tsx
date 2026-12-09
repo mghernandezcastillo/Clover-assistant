@@ -313,7 +313,7 @@ export function AgentSettingsModal({
                     >
                       {previewName}
                     </span>
-                    , y le llamo de la oficina del Dr. Mark Spektor…”
+                    {' '}y llamo del consultorio del Dr. Mark Spektor…”
                   </>
                 ) : (
                   <>
