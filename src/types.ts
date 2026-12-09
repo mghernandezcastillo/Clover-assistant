@@ -193,6 +193,14 @@ export type ConsentStatus = 'Pending' | 'Yes' | 'No' | 'N/A';
 
 export type LinkMethod = '' | 'Text' | 'Email';
 
+export type TimeBlockId = '' | 'morning' | 'afternoon' | 'evening' | 'custom';
+
+export interface SlotSelectionMeta {
+  dateIso: string;
+  block: TimeBlockId;
+  customTime: string;
+}
+
 export type MobileTextScale = 'compact' | 'normal' | 'large';
 
 export type MobileModule = 'script' | 'flow' | 'verify' | 'faqs' | 'crm';
@@ -201,6 +209,10 @@ export interface AgentPrefs {
   agentName: string;
   lang: Lang;
   mobileTextScale: MobileTextScale;
+  cloverCallbackPhone: string;
+  cloverReminderPhone: string;
+  cloverHours: string;
+  customScripts: Record<string, string>;
 }
 
 export interface LiveCallState {
@@ -213,6 +225,10 @@ export interface LiveCallState {
   visitType: VisitTypeOption;
   slotOption1: string;
   slotOption2: string;
+  slot1Meta: SlotSelectionMeta;
+  slot2Meta: SlotSelectionMeta;
+  confirmedMeta: SlotSelectionMeta;
+  includeWeekends: boolean;
   confirmedDate: string;
   confirmedTime: string;
   linkMethod: LinkMethod;

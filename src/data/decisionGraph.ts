@@ -895,8 +895,8 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 7: Schedule Virtual Visit & Link Method',
     titleEs: 'Paso 7: Agendar Visita Virtual y enlace',
     segments: [
-      { kind: 'spoken', text: 'Which is usually easier for you: morning or afternoon?\n' },
-      { kind: 'instruction', text: 'Offer two specific appointments after the member answers.\n' },
+      { kind: 'spoken', text: 'Which is usually easier for you: morning (8–12), afternoon (12–4), or evening (4–8)?\n' },
+      { kind: 'instruction', text: 'Offer two specific appointments (Mon–Fri blocks, or weekend if available) after the member answers.\n' },
       { kind: 'spoken', text: 'I have ' },
       { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
       { kind: 'spoken', text: ' or ' },
@@ -934,8 +934,8 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 7: Schedule Device Delivery Visit',
     titleEs: 'Paso 7: Agendar con entrega de tableta',
     segments: [
-      { kind: 'spoken', text: 'Which is usually easier for you: morning or afternoon?\n' },
-      { kind: 'instruction', text: 'Offer two specific appointments after the member answers.\n' },
+      { kind: 'spoken', text: 'Which is usually easier for you: morning (8–12), afternoon (12–4), or evening (4–8)?\n' },
+      { kind: 'instruction', text: 'Offer two specific appointments (Mon–Fri blocks, or weekend if available) after the member answers.\n' },
       { kind: 'spoken', text: 'I have ' },
       { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
       { kind: 'spoken', text: ' or ' },
@@ -972,8 +972,8 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 7: Schedule Video on Wheels Visit',
     titleEs: 'Paso 7: Agendar Video on Wheels',
     segments: [
-      { kind: 'spoken', text: 'Which is usually easier for you: morning or afternoon?\n' },
-      { kind: 'instruction', text: 'Offer two specific appointments after the member answers.\n' },
+      { kind: 'spoken', text: 'Which is usually easier for you: morning (8–12), afternoon (12–4), or evening (4–8)?\n' },
+      { kind: 'instruction', text: 'Offer two specific appointments (Mon–Fri blocks, or weekend if available) after the member answers.\n' },
       { kind: 'spoken', text: 'I have ' },
       { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
       { kind: 'spoken', text: ' or ' },
@@ -1005,8 +1005,8 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 7: Schedule In-Home Visit',
     titleEs: 'Paso 7: Agendar Visita In-Home',
     segments: [
-      { kind: 'spoken', text: 'Which is usually easier for you: morning or afternoon?\n' },
-      { kind: 'instruction', text: 'Offer two specific appointments after the member answers.\n' },
+      { kind: 'spoken', text: 'Which is usually easier for you: morning (8–12), afternoon (12–4), or evening (4–8)?\n' },
+      { kind: 'instruction', text: 'Offer two specific appointments (Mon–Fri blocks, or weekend if available) after the member answers.\n' },
       { kind: 'spoken', text: 'I have ' },
       { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
       { kind: 'spoken', text: ' or ' },

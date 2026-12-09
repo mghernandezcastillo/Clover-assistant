@@ -5,23 +5,24 @@ import {
   ChevronUp,
   Copy,
   Lock,
+  Pencil,
   RotateCcw,
   Search,
   Unlock,
 } from 'lucide-react';
 import { FAQ_ITEMS, STEP_4_CONCERNS } from '../../data/cloverScript';
-import { FaqCategory, Lang, LiveCallState } from '../../types';
+import { AgentPrefs, FaqCategory, Lang, LiveCallState } from '../../types';
 import {
   buildCrmSummary,
   copyTextToClipboard,
   VERIFY_POINT_LABELS,
 } from '../../utils/crmSummary';
+import { applyCustomPhonesToText } from '../../utils/scriptCustomization';
 
 export type RightDockTab = 'verify' | 'objections' | 'crm';
 
 interface RightQuickDockProps {
-  lang: Lang;
-  agentName: string;
+  prefs: AgentPrefs;
   call: LiveCallState;
   activeTab: RightDockTab;
   faqQuery: string;
@@ -31,12 +32,12 @@ interface RightQuickDockProps {
   onToggleVerifyPoint: (point: string) => void;
   onClearVerifyPoints: () => void;
   onUpdateCall: (patch: Partial<LiveCallState>) => void;
+  onOpenSettings: () => void;
   onNewCall: () => void;
 }
 
 export function RightQuickDock({
-  lang,
-  agentName,
+  prefs,
   call,
   activeTab,
   faqQuery,
@@ -46,12 +47,16 @@ export function RightQuickDock({
   onToggleVerifyPoint,
   onClearVerifyPoints,
   onUpdateCall,
+  onOpenSettings,
   onNewCall,
 }: RightQuickDockProps) {
   const [faqCategory, setFaqCategory] = useState<'all' | FaqCategory>('all');
   const [expandedFaqId, setExpandedFaqId] = useState<string | null>(FAQ_ITEMS[0].id);
   const [copiedCrm, setCopiedCrm] = useState(false);
   const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
+
+  const lang: Lang = prefs.lang;
+  const agentName = prefs.agentName;
 
   const filteredFaqs = useMemo(() => {
     const q = faqQuery.trim().toLowerCase();
@@ -189,9 +194,7 @@ export function RightQuickDock({
                     </span>
                     <span className="shrink-0 font-mono text-[10px]">
                       {checked
-                        ? lang === 'es'
-                          ? 'OK'
-                          : 'OK'
+                        ? 'OK'
                         : lang === 'es'
                           ? 'MARCAR'
                           : 'CHECK'}
@@ -248,11 +251,21 @@ export function RightQuickDock({
             </div>
           </div>
 
-          {/* Pinned Exact Numbers & Golden Rules */}
+          {/* Pinned Exact Numbers & Golden Rules (Editable via Settings) */}
           <div className="space-y-1.5 text-[11px] lg:space-y-2.5 lg:text-xs">
-            <h3 className="font-semibold text-[#E2ECE7]">
-              {lang === 'es' ? 'Números y reglas fijas' : 'Official Numbers & Rules'}
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-semibold text-[#E2ECE7]">
+                {lang === 'es' ? 'Números y reglas fijas' : 'Official Numbers & Rules'}
+              </h3>
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#34D399] hover:underline"
+              >
+                <Pencil className="h-3 w-3" />
+                <span>{lang === 'es' ? 'Editar' : 'Edit'}</span>
+              </button>
+            </div>
             <dl className="space-y-2 rounded-xl border border-[#212E29] bg-[#0E1412] p-2.5 lg:space-y-2.5 lg:p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -260,15 +273,15 @@ export function RightQuickDock({
                     Callback / Reschedule
                   </dt>
                   <dd className="font-mono font-semibold text-[#F3F7F5] tabular-nums">
-                    201-620-9983 (TTY 711)
+                    {prefs.cloverCallbackPhone} (TTY 711)
                   </dd>
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleCopyNumber('201-620-9983')}
+                  onClick={() => handleCopyNumber(prefs.cloverCallbackPhone)}
                   className="min-h-[32px] shrink-0 rounded-md border border-[#24332D] px-2.5 py-1 text-[11px] font-medium text-[#8FA49C] hover:text-[#F3F7F5] lg:min-h-0 lg:px-2 lg:text-[10px]"
                 >
-                  {copiedNumber === '201-620-9983' ? 'OK' : 'Copy'}
+                  {copiedNumber === prefs.cloverCallbackPhone ? 'OK' : 'Copy'}
                 </button>
               </div>
               <div className="flex items-center justify-between gap-2 border-t border-[#1D2823] pt-2">
@@ -277,15 +290,15 @@ export function RightQuickDock({
                     Day-Before Reminder
                   </dt>
                   <dd className="font-mono font-semibold text-[#F3F7F5] tabular-nums">
-                    1-888-254-7488
+                    {prefs.cloverReminderPhone}
                   </dd>
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleCopyNumber('1-888-254-7488')}
+                  onClick={() => handleCopyNumber(prefs.cloverReminderPhone)}
                   className="min-h-[32px] shrink-0 rounded-md border border-[#24332D] px-2.5 py-1 text-[11px] font-medium text-[#8FA49C] hover:text-[#F3F7F5] lg:min-h-0 lg:px-2 lg:text-[10px]"
                 >
-                  {copiedNumber === '1-888-254-7488' ? 'OK' : 'Copy'}
+                  {copiedNumber === prefs.cloverReminderPhone ? 'OK' : 'Copy'}
                 </button>
               </div>
               <div className="border-t border-[#1D2823] pt-2">
@@ -293,7 +306,7 @@ export function RightQuickDock({
                   Hours (Eastern)
                 </dt>
                 <dd className="font-mono text-[#D1DDD8] tabular-nums">
-                  Mon–Fri · 8:00 am – 6:00 pm ET
+                  {prefs.cloverHours}
                 </dd>
               </div>
               <div className="border-t border-[#1D2823] pt-2">
@@ -418,7 +431,7 @@ export function RightQuickDock({
                     {isOpen && (
                       <div className="mt-2 space-y-2 lg:mt-2.5">
                         <p className="rounded-lg border border-[#212E29] bg-[#0E1412] p-2.5 text-[12.5px] leading-relaxed text-[#F3F7F5] lg:p-3 lg:text-[13px]">
-                          {faq.answer}
+                          {applyCustomPhonesToText(faq.answer, prefs)}
                         </p>
 
                         {faq.instruction && (
@@ -430,7 +443,10 @@ export function RightQuickDock({
                         <div className="flex items-center justify-between gap-2 pt-0.5">
                           <p className="text-[11px] text-[#8FA49C]">
                             <strong className="text-[#34D399]">Tip: </strong>
-                            {lang === 'es' ? faq.coachingTipEs : faq.coachingTipEn}
+                            {applyCustomPhonesToText(
+                              lang === 'es' ? faq.coachingTipEs : faq.coachingTipEn,
+                              prefs
+                            )}
                           </p>
                           <button
                             type="button"

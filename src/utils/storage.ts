@@ -3,10 +3,18 @@ import { AgentPrefs, LiveCallState } from '../types';
 const PREFS_KEY = 'clover_ccv_live_prefs_v1';
 const LEGACY_KEY = 'clover_ccv_trainer_v1';
 
+export const OFFICIAL_CLOVER_CALLBACK_PHONE = '201-620-9983';
+export const OFFICIAL_CLOVER_REMINDER_PHONE = '1-888-254-7488';
+export const OFFICIAL_CLOVER_HOURS = 'Mon–Fri · 8:00 am – 6:00 pm ET';
+
 export const DEFAULT_AGENT_PREFS: AgentPrefs = {
   agentName: '',
   lang: 'es',
   mobileTextScale: 'compact',
+  cloverCallbackPhone: OFFICIAL_CLOVER_CALLBACK_PHONE,
+  cloverReminderPhone: OFFICIAL_CLOVER_REMINDER_PHONE,
+  cloverHours: OFFICIAL_CLOVER_HOURS,
+  customScripts: {},
 };
 
 export function createInitialCallState(): LiveCallState {
@@ -20,6 +28,10 @@ export function createInitialCallState(): LiveCallState {
     visitType: '',
     slotOption1: '',
     slotOption2: '',
+    slot1Meta: { dateIso: '', block: '', customTime: '' },
+    slot2Meta: { dateIso: '', block: '', customTime: '' },
+    confirmedMeta: { dateIso: '', block: '', customTime: '' },
+    includeWeekends: false,
     confirmedDate: '',
     confirmedTime: '',
     linkMethod: '',
@@ -53,10 +65,33 @@ export function loadAgentPrefs(): AgentPrefs {
       parsed.mobileTextScale === 'large'
         ? parsed.mobileTextScale
         : 'compact';
+    const customScripts: Record<string, string> = {};
+    if (parsed.customScripts && typeof parsed.customScripts === 'object') {
+      for (const [k, v] of Object.entries(parsed.customScripts)) {
+        if (typeof v === 'string' && v.trim().length > 0) {
+          customScripts[k] = v;
+        }
+      }
+    }
     return {
       agentName: typeof parsed.agentName === 'string' ? parsed.agentName : '',
       lang: parsed.lang === 'en' ? 'en' : 'es',
       mobileTextScale: validScale,
+      cloverCallbackPhone:
+        typeof parsed.cloverCallbackPhone === 'string' &&
+        parsed.cloverCallbackPhone.trim()
+          ? parsed.cloverCallbackPhone
+          : OFFICIAL_CLOVER_CALLBACK_PHONE,
+      cloverReminderPhone:
+        typeof parsed.cloverReminderPhone === 'string' &&
+        parsed.cloverReminderPhone.trim()
+          ? parsed.cloverReminderPhone
+          : OFFICIAL_CLOVER_REMINDER_PHONE,
+      cloverHours:
+        typeof parsed.cloverHours === 'string' && parsed.cloverHours.trim()
+          ? parsed.cloverHours
+          : OFFICIAL_CLOVER_HOURS,
+      customScripts,
     };
   } catch {
     return DEFAULT_AGENT_PREFS;

@@ -3,12 +3,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
+  Calendar,
   CalendarClock,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   Lock,
+  Pencil,
   PhoneForwarded,
   RotateCcw,
   Type,
@@ -17,11 +19,10 @@ import {
 } from 'lucide-react';
 import { DecisionChoice, DecisionNode } from '../../data/decisionGraph';
 import {
+  AgentPrefs,
   CallOutcome,
   Lang,
-  LinkMethod,
   LiveCallState,
-  MobileTextScale,
   ScriptSegment,
 } from '../../types';
 import {
@@ -30,16 +31,24 @@ import {
   getOutcomeLabel,
   VERIFY_POINT_LABELS,
 } from '../../utils/crmSummary';
+import {
+  applyCustomPhonesToText,
+  resolveNodeSegments,
+  serializeSegmentsToEditableText,
+} from '../../utils/scriptCustomization';
+import { FastSchedulePicker } from './FastSchedulePicker';
+import { PriorCcvPickerModal } from './PriorCcvPickerModal';
+import { ScriptEditorModal } from './ScriptEditorModal';
 
 interface LiveCallStageProps {
-  lang: Lang;
-  agentName: string;
-  mobileTextScale: MobileTextScale;
+  prefs: AgentPrefs;
   call: LiveCallState;
   node: DecisionNode;
   canGoBack: boolean;
   memberInputRef: RefObject<HTMLInputElement | null>;
   onCycleMobileTextScale: () => void;
+  onSaveCustomScript: (nodeId: string, text: string) => void;
+  onResetCustomScript: (nodeId: string) => void;
   onUpdateCall: (patch: Partial<LiveCallState>) => void;
   onToggleVerifyPoint: (point: string) => void;
   onChoose: (choice: DecisionChoice) => void;
@@ -67,14 +76,14 @@ const SHORT_VERIFY_LABELS: Record<string, { es: string; en: string }> = {
 };
 
 export function LiveCallStage({
-  lang,
-  agentName,
-  mobileTextScale,
+  prefs,
   call,
   node,
   canGoBack,
   memberInputRef,
   onCycleMobileTextScale,
+  onSaveCustomScript,
+  onResetCustomScript,
   onUpdateCall,
   onToggleVerifyPoint,
   onChoose,
@@ -85,16 +94,47 @@ export function LiveCallStage({
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [ruleExpandedMobile, setRuleExpandedMobile] = useState(false);
   const [scheduleDrawerOpen, setScheduleDrawerOpen] = useState(false);
+  const [priorCcvPickerOpen, setPriorCcvPickerOpen] = useState(false);
+  const [scriptEditorOpen, setScriptEditorOpen] = useState(false);
   const [mobileStep9Tab, setMobileStep9Tab] = useState<'summary' | 'edit'>('summary');
+
+  const lang: Lang = prefs.lang;
+  const agentName = prefs.agentName;
+  const mobileTextScale = prefs.mobileTextScale;
 
   // Reset transient mobile panels when navigating between steps
   useEffect(() => {
     setRuleExpandedMobile(false);
     setScheduleDrawerOpen(false);
+    setPriorCcvPickerOpen(false);
+    setScriptEditorOpen(false);
     if (node.id === 'n9-acw') {
       setMobileStep9Tab('summary');
     }
   }, [node.id]);
+
+  const isScriptCustomized = Boolean(prefs.customScripts[node.id]?.trim());
+
+  const resolvedSegments = useMemo(
+    () => resolveNodeSegments(node.id, node.segments, prefs),
+    [node.id, node.segments, prefs]
+  );
+
+  const editableInitialText = useMemo(() => {
+    if (prefs.customScripts[node.id]?.trim()) {
+      return prefs.customScripts[node.id];
+    }
+    return serializeSegmentsToEditableText(node.segments, prefs);
+  }, [node.id, node.segments, prefs]);
+
+  const complianceText = useMemo(
+    () =>
+      applyCustomPhonesToText(
+        lang === 'es' ? node.complianceEs : node.complianceEn,
+        prefs
+      ),
+    [lang, node.complianceEs, node.complianceEn, prefs]
+  );
 
   const crmSummaryText = useMemo(
     () => buildCrmSummary(call, agentName),
@@ -102,8 +142,8 @@ export function LiveCallStage({
   );
 
   const scriptCharCount = useMemo(
-    () => node.segments.reduce((acc, seg) => acc + seg.text.length, 0),
-    [node.segments]
+    () => resolvedSegments.reduce((acc, seg) => acc + seg.text.length, 0),
+    [resolvedSegments]
   );
 
   const mobileTeleprompterClass = useMemo(() => {
@@ -214,20 +254,6 @@ export function LiveCallStage({
     return { text: seg.text, isFilled: false };
   };
 
-  const applyOfferedSlot = (slotValue: string) => {
-    const trimmed = slotValue.trim();
-    if (!trimmed) return;
-    const separatorMatch = trimmed.match(/^(.+?)(?:\s+at\s+|\s*[·|-]\s+|\s*,\s*)(.+)$/i);
-    if (separatorMatch) {
-      onUpdateCall({
-        confirmedDate: separatorMatch[1].trim(),
-        confirmedTime: separatorMatch[2].trim(),
-      });
-    } else {
-      onUpdateCall({ confirmedDate: trimmed });
-    }
-  };
-
   const isSchedulingStep =
     node.id === 'n7-schedule-virtual' ||
     node.id === 'n7-schedule-delivery' ||
@@ -240,197 +266,28 @@ export function LiveCallStage({
   const isPhiUnlocked = call.verifiedPoints.length >= 3;
 
   const filledScheduleSummary = useMemo(() => {
-    const parts = [
+    const confirmedParts = [
       call.confirmedDate.trim(),
       call.confirmedTime.trim(),
       call.confirmedContact.trim(),
     ].filter(Boolean);
-    return parts.join(' · ');
-  }, [call.confirmedDate, call.confirmedTime, call.confirmedContact]);
-
-  const renderSchedulingForm = (isMobileModal: boolean) => (
-    <div
-      className={
-        isMobileModal
-          ? 'space-y-2.5 text-xs'
-          : 'rounded-xl border border-[#212E29] bg-[#0F1513] p-4 space-y-3.5 text-xs'
-      }
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-[#E2ECE7]">
-          {lang === 'es'
-            ? isMobileModal
-              ? 'Datos de la cita (rellenan Paso 7 y 8)'
-              : 'Datos de cita en vivo (rellenan el guion y el Paso 8)'
-            : isMobileModal
-              ? 'Appointment details (fills Step 7 & 8)'
-              : 'Live appointment details (auto-fills script & Step 8)'}
-        </span>
-        {call.visitType && (
-          <span className="font-mono text-[11px] text-[#34D399] truncate">
-            {call.visitType}
-          </span>
-        )}
-      </div>
-
-      {/* Optional 2 offered slots */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:gap-2.5">
-        <div>
-          <div className="flex items-center justify-between">
-            <label className="text-[11px] text-[#8FA49C]">
-              {lang === 'es' ? 'Opción 1 ofrecida' : 'Offered Slot 1'}
-            </label>
-            {call.slotOption1.trim() && (
-              <button
-                type="button"
-                onClick={() => applyOfferedSlot(call.slotOption1)}
-                className="text-[11px] font-medium text-[#34D399] hover:underline"
-              >
-                {lang === 'es' ? 'Confirmar esta' : 'Use this slot'}
-              </button>
-            )}
-          </div>
-          <input
-            type="text"
-            value={call.slotOption1}
-            onChange={(e) => onUpdateCall({ slotOption1: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder="Tue, May 12 at 10:00 AM"
-            className="mt-1 w-full rounded-md border border-[#24332D] bg-[#0B0F0E] px-2.5 py-1.5 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between">
-            <label className="text-[11px] text-[#8FA49C]">
-              {lang === 'es' ? 'Opción 2 ofrecida' : 'Offered Slot 2'}
-            </label>
-            {call.slotOption2.trim() && (
-              <button
-                type="button"
-                onClick={() => applyOfferedSlot(call.slotOption2)}
-                className="text-[11px] font-medium text-[#34D399] hover:underline"
-              >
-                {lang === 'es' ? 'Confirmar esta' : 'Use this slot'}
-              </button>
-            )}
-          </div>
-          <input
-            type="text"
-            value={call.slotOption2}
-            onChange={(e) => onUpdateCall({ slotOption2: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder="Thu, May 14 at 2:00 PM"
-            className="mt-1 w-full rounded-md border border-[#24332D] bg-[#0B0F0E] px-2.5 py-1.5 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* Confirmed Date, Time & Contact */}
-      <div className="grid grid-cols-2 gap-2 border-t border-[#1D2823] pt-2.5 lg:gap-2.5 lg:pt-3">
-        <div>
-          <label className="block text-[11px] text-[#8FA49C]">
-            {lang === 'es' ? 'Fecha confirmada' : 'Confirmed Date'}
-          </label>
-          <input
-            type="text"
-            value={call.confirmedDate}
-            onChange={(e) => onUpdateCall({ confirmedDate: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder="Tuesday, May 12"
-            className="mt-1 w-full rounded-md border border-[#24332D] bg-[#0B0F0E] px-2.5 py-1.5 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-[11px] text-[#8FA49C]">
-            {lang === 'es' ? 'Hora / Ventana' : 'Confirmed Time'}
-          </label>
-          <input
-            type="text"
-            value={call.confirmedTime}
-            onChange={(e) => onUpdateCall({ confirmedTime: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder="10:00 AM – 11:00 AM"
-            className="mt-1 w-full rounded-md border border-[#24332D] bg-[#0B0F0E] px-2.5 py-1.5 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-end gap-2">
-        {node.id === 'n7-schedule-virtual' && (
-          <div>
-            <span className="block text-[11px] text-[#8FA49C]">
-              {lang === 'es' ? 'Enlace por' : 'Send link'}
-            </span>
-            <div className="mt-1 flex rounded-md border border-[#24332D] bg-[#0B0F0E] p-0.5">
-              {(['Text', 'Email'] as LinkMethod[]).map((method) => (
-                <button
-                  key={method}
-                  type="button"
-                  onClick={() =>
-                    onUpdateCall({
-                      linkMethod: call.linkMethod === method ? '' : method,
-                    })
-                  }
-                  className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                    call.linkMethod === method
-                      ? 'bg-[#10B981] text-[#051B14]'
-                      : 'text-[#8FA49C] hover:text-[#F3F7F5]'
-                  }`}
-                >
-                  {method}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="min-w-[170px] flex-1">
-          <label className="block text-[11px] text-[#8FA49C]">
-            {node.id === 'n7-schedule-virtual'
-              ? lang === 'es'
-                ? 'Teléfono o correo confirmado'
-                : 'Confirmed phone or email'
-              : lang === 'es'
-                ? 'Dirección o teléfono confirmado'
-                : 'Confirmed address or phone'}
-          </label>
-          <input
-            type="text"
-            value={call.confirmedContact}
-            onChange={(e) => onUpdateCall({ confirmedContact: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder={
-              node.id === 'n7-schedule-virtual'
-                ? 'member@email.com / (201) 555-0192'
-                : '412 Oakwood Ave, Newark NJ'
-            }
-            className="mt-1 w-full rounded-md border border-[#24332D] bg-[#0B0F0E] px-2.5 py-1.5 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {isMobileModal && (
-        <button
-          type="button"
-          onClick={() => setScheduleDrawerOpen(false)}
-          className="mt-1 flex min-h-[42px] w-full items-center justify-center rounded-lg bg-[#10B981] text-xs font-semibold text-[#051B14] transition-colors active:bg-[#34D399]"
-        >
-          {lang === 'es' ? 'Guardar y volver al guion' : 'Save & Return to Script'}
-        </button>
-      )}
-    </div>
-  );
+    if (confirmedParts.length > 0) {
+      return confirmedParts.join(' · ');
+    }
+    const offeredParts = [call.slotOption1.trim(), call.slotOption2.trim()].filter(
+      Boolean
+    );
+    if (offeredParts.length > 0) {
+      return offeredParts.join(' / ');
+    }
+    return '';
+  }, [
+    call.confirmedDate,
+    call.confirmedTime,
+    call.confirmedContact,
+    call.slotOption1,
+    call.slotOption2,
+  ]);
 
   return (
     <div className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden px-3 py-2 lg:cockpit-scroll lg:block lg:overflow-y-auto lg:px-8 lg:py-6">
@@ -534,8 +391,8 @@ export function LiveCallStage({
             transition={{ duration: 0.13, ease: [0.16, 1, 0.3, 1] }}
             className="flex min-h-0 flex-1 flex-col gap-2 lg:block lg:space-y-5"
           >
-            {/* Step Heading (Compact 1-row on mobile, full bilingual heading on desktop) */}
-            <div className="flex shrink-0 items-baseline justify-between gap-2">
+            {/* Step Heading + Edit Script Action */}
+            <div className="flex shrink-0 items-center justify-between gap-2">
               <div className="min-w-0">
                 <h1 className="truncate text-[14px] font-bold tracking-tight text-[#F3F7F5] lg:whitespace-normal lg:text-2xl">
                   <span className="lg:hidden">
@@ -550,16 +407,42 @@ export function LiveCallStage({
                 )}
               </div>
 
-              {node.isVerbatim && (
-                <span className="shrink-0 font-mono text-[10px] font-semibold text-[#FBBF24] whitespace-nowrap lg:text-xs">
-                  <span className="lg:hidden">VERBATIM</span>
-                  <span className="hidden lg:inline">
-                    {lang === 'es'
-                      ? 'LECTURA LITERAL (VERBATIM)'
-                      : 'READ VERBATIM — WORD FOR WORD'}
+              <div className="flex shrink-0 items-center gap-2">
+                {node.isVerbatim && (
+                  <span className="shrink-0 font-mono text-[10px] font-semibold text-[#FBBF24] whitespace-nowrap lg:text-xs">
+                    <span className="lg:hidden">VERBATIM</span>
+                    <span className="hidden lg:inline">
+                      {lang === 'es'
+                        ? 'LECTURA LITERAL (VERBATIM)'
+                        : 'READ VERBATIM — WORD FOR WORD'}
+                    </span>
                   </span>
-                </span>
-              )}
+                )}
+
+                {node.id !== 'n9-acw' && (
+                  <button
+                    type="button"
+                    onClick={() => setScriptEditorOpen(true)}
+                    title={lang === 'es' ? 'Editar texto de este guion' : 'Edit this script'}
+                    className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] font-medium whitespace-nowrap transition-colors lg:h-8 lg:px-2.5 ${
+                      isScriptCustomized
+                        ? 'border-[#10B981]/50 bg-[#12261F] text-[#34D399]'
+                        : 'border-[#24332D] bg-[#111816] text-[#8FA49C] hover:text-[#F3F7F5]'
+                    }`}
+                  >
+                    <Pencil className="h-3 w-3" />
+                    <span>
+                      {isScriptCustomized
+                        ? lang === 'es'
+                          ? 'Editado'
+                          : 'Edited'
+                        : lang === 'es'
+                          ? 'Editar'
+                          : 'Edit'}
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {node.isHighlightedReview && (
@@ -800,7 +683,7 @@ export function LiveCallStage({
               </div>
             ) : (
               <>
-                {/* PRIMARY LIVE TELEPROMPTER SURFACE (Auto-sized on mobile to avoid scroll; large on desktop) */}
+                {/* PRIMARY LIVE TELEPROMPTER SURFACE */}
                 <div
                   className={`cockpit-scroll min-h-0 flex-1 overflow-y-auto rounded-xl border px-3.5 py-3 whitespace-pre-line lg:flex-none lg:overflow-visible lg:px-7 lg:py-7 ${mobileTeleprompterClass} lg:text-[21px] lg:leading-[1.72] ${
                     node.isVerbatim
@@ -808,7 +691,7 @@ export function LiveCallStage({
                       : 'border-[#212E29] bg-[#111816] text-[#F3F7F5]'
                   }`}
                 >
-                  {node.segments.map((seg, idx) => {
+                  {resolvedSegments.map((seg, idx) => {
                     if (seg.kind === 'spoken') {
                       return <span key={idx}>{seg.text}</span>;
                     }
@@ -862,32 +745,37 @@ export function LiveCallStage({
                   })}
                 </div>
 
-                {/* CONTEXTUAL INLINE LIVE INPUTS (Compact on mobile, roomy on desktop) */}
+                {/* CONTEXTUAL INLINE LIVE INPUTS */}
                 {node.id === 'n1-member' && (
                   <div className="flex shrink-0 items-center gap-2 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-1.5 text-xs lg:flex-wrap lg:gap-3 lg:px-4 lg:py-3">
                     <label
                       htmlFor="step1-join-year"
                       className="shrink-0 text-[11px] font-medium text-[#8FA49C] lg:text-xs"
                     >
-                      {lang === 'es' ? 'Año (<Year>):' : 'Since (<Year>):'}
+                      {lang === 'es' ? 'Miembro desde:' : 'Member since:'}
                     </label>
                     <input
                       id="step1-join-year"
                       type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={4}
                       value={call.memberSinceYear}
                       onChange={(e) =>
-                        onUpdateCall({ memberSinceYear: e.target.value })
+                        onUpdateCall({
+                          memberSinceYear: e.target.value.replace(/\D/g, '').slice(0, 4),
+                        })
                       }
                       onKeyDown={(e) => {
                         if (e.key === 'Escape') e.currentTarget.blur();
                       }}
                       placeholder="2021"
-                      className="w-20 rounded-md border border-[#24332D] bg-[#0B0F0E] px-2 py-1 font-mono text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:w-28 lg:px-2.5 lg:py-1.5"
+                      className="w-20 rounded-md border border-[#24332D] bg-[#0B0F0E] px-2 py-1 font-mono text-xs text-[#F3F7F5] tabular-nums placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:w-28 lg:px-2.5 lg:py-1.5"
                     />
                     <span className="truncate text-[11px] text-[#6E857C] lg:text-xs">
                       {lang === 'es'
-                        ? 'Opcional si lo ves en pantalla.'
-                        : 'Optional if visible on screen.'}
+                        ? 'Opcional (teclado numérico).'
+                        : 'Optional (numeric keypad).'}
                     </span>
                   </div>
                 )}
@@ -981,7 +869,7 @@ export function LiveCallStage({
                   </div>
                 )}
 
-                {/* STEP 5 INLINE 3-POINT VERIFICATION CHECKER (1-row 5-col grid on mobile) */}
+                {/* STEP 5 INLINE 3-POINT VERIFICATION CHECKER */}
                 {node.id === 'n5-verify' && (
                   <div className="shrink-0 rounded-xl border border-[#212E29] bg-[#0F1513] px-2.5 py-2 space-y-1.5 lg:p-4 lg:space-y-3">
                     <div className="flex items-center justify-between gap-2">
@@ -1041,52 +929,69 @@ export function LiveCallStage({
                   </div>
                 )}
 
+                {/* STEP 5 VERIFIED: Numeric Year + Fast 2-Tap Prior CCV Picker */}
                 {node.id === 'n5-verified' && (
                   <div className="grid shrink-0 grid-cols-2 gap-2 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2 text-xs lg:gap-3 lg:p-4">
                     <div>
-                      <label className="block text-[10px] text-[#8FA49C] lg:text-[11px]">
+                      <label
+                        htmlFor="step5-join-year"
+                        className="block text-[10px] text-[#8FA49C] lg:text-[11px]"
+                      >
                         {lang === 'es' ? 'Miembro desde (<Year>)' : 'Since (<Year>)'}
                       </label>
                       <input
+                        id="step5-join-year"
                         type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={4}
                         value={call.memberSinceYear}
                         onChange={(e) =>
-                          onUpdateCall({ memberSinceYear: e.target.value })
+                          onUpdateCall({
+                            memberSinceYear: e.target.value
+                              .replace(/\D/g, '')
+                              .slice(0, 4),
+                          })
                         }
                         onKeyDown={(e) => {
                           if (e.key === 'Escape') e.currentTarget.blur();
                         }}
                         placeholder="2021"
-                        className="mt-0.5 w-full rounded-md border border-[#24332D] bg-[#0B0F0E] px-2 py-1 font-mono text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:mt-1 lg:px-2.5 lg:py-1.5"
+                        className="mt-0.5 h-8 w-full rounded-md border border-[#24332D] bg-[#0B0F0E] px-2 font-mono text-xs text-[#F3F7F5] tabular-nums placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:mt-1 lg:h-9 lg:px-2.5"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] text-[#8FA49C] lg:text-[11px]">
-                        {lang === 'es' ? 'CCV previa (<Month/Year>)' : 'Prior CCV (<Month/Year>)'}
-                      </label>
-                      <input
-                        type="text"
-                        value={call.priorCcvDate}
-                        onChange={(e) =>
-                          onUpdateCall({ priorCcvDate: e.target.value })
-                        }
-                        onKeyDown={(e) => {
-                          if (e.key === 'Escape') e.currentTarget.blur();
-                        }}
-                        placeholder="October 2025"
-                        className="mt-0.5 w-full rounded-md border border-[#24332D] bg-[#0B0F0E] px-2 py-1 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:mt-1 lg:px-2.5 lg:py-1.5"
-                      />
+                      <span className="block text-[10px] text-[#8FA49C] lg:text-[11px]">
+                        {lang === 'es' ? 'CCV previa (Mes/Año)' : 'Prior CCV (Month/Year)'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPriorCcvPickerOpen(true)}
+                        className="mt-0.5 flex h-8 w-full items-center justify-between gap-1.5 rounded-md border border-[#24332D] bg-[#0B0F0E] px-2 text-left text-xs transition-colors hover:border-[#10B981]/60 lg:mt-1 lg:h-9 lg:px-2.5"
+                      >
+                        <span
+                          className={`truncate ${
+                            call.priorCcvDate
+                              ? 'font-medium text-[#34D399]'
+                              : 'text-[#5B7068]'
+                          }`}
+                        >
+                          {call.priorCcvDate ||
+                            (lang === 'es' ? 'Elegir mes/año...' : 'Pick month/year...')}
+                        </span>
+                        <Calendar className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                      </button>
                     </div>
                   </div>
                 )}
 
-                {/* STEP 7 CONTEXTUAL APPOINTMENT DETAILS (Modular drawer button on mobile, inline card on desktop) */}
+                {/* STEP 7 FAST TOUCH SCHEDULER (Bottom Sheet trigger on mobile, Inline on desktop) */}
                 {isSchedulingStep && (
                   <>
                     <button
                       type="button"
                       onClick={() => setScheduleDrawerOpen(true)}
-                      className="flex min-h-[40px] shrink-0 items-center justify-between gap-2 rounded-xl border border-[#10B981]/40 bg-[#10201A] px-3 py-2 text-left text-xs transition-colors active:bg-[#162C24] lg:hidden"
+                      className="flex min-h-[42px] shrink-0 items-center justify-between gap-2 rounded-xl border border-[#10B981]/50 bg-[#10201A] px-3 py-2 text-left text-xs transition-colors active:bg-[#162C24] lg:hidden"
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <CalendarClock className="h-4 w-4 shrink-0 text-[#34D399]" />
@@ -1094,17 +999,23 @@ export function LiveCallStage({
                           {filledScheduleSummary
                             ? filledScheduleSummary
                             : lang === 'es'
-                              ? 'Anotar horarios, fecha y contacto'
-                              : 'Enter slots, date & contact'}
+                              ? 'Elegir día, bloque (8–12 / 12–4 / 4–8) y contacto'
+                              : 'Pick day, block (8–12 / 12–4 / 4–8) & contact'}
                         </span>
                       </span>
                       <span className="shrink-0 font-semibold text-[#34D399] whitespace-nowrap">
-                        {lang === 'es' ? 'Editar' : 'Edit'}
+                        {lang === 'es' ? 'Agendar' : 'Schedule'}
                       </span>
                     </button>
 
                     <div className="hidden lg:block">
-                      {renderSchedulingForm(false)}
+                      <FastSchedulePicker
+                        lang={lang}
+                        nodeId={node.id}
+                        call={call}
+                        isMobileSheet={false}
+                        onUpdateCall={onUpdateCall}
+                      />
                     </div>
                   </>
                 )}
@@ -1140,9 +1051,7 @@ export function LiveCallStage({
                       <PhoneForwarded className="h-3.5 w-3.5" />
                       <span>
                         {node.id === 'n8-recap-virtual'
-                          ? lang === 'es'
-                            ? 'In-Home / VoW'
-                            : 'In-Home / VoW'
+                          ? 'In-Home / VoW'
                           : lang === 'es'
                             ? 'Guion Video'
                             : 'Video prep'}
@@ -1163,12 +1072,14 @@ export function LiveCallStage({
                         }
                         className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
                       />
-                      <span>
-                        {lang === 'es' ? 'Recordatorio 1-888' : 'Reminder 1-888'}
+                      <span className="truncate">
+                        {lang === 'es'
+                          ? `Recordatorio ${prefs.cloverReminderPhone}`
+                          : `Reminder ${prefs.cloverReminderPhone}`}
                       </span>
                     </label>
 
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-[#D1DDD8]">
+                    <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-[#D1DDD8]">
                       <input
                         type="checkbox"
                         checked={call.teachBackConfirmed}
@@ -1177,14 +1088,12 @@ export function LiveCallStage({
                         }
                         className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
                       />
-                      <span>
-                        {lang === 'es' ? 'Teach-back OK' : 'Teach-back OK'}
-                      </span>
+                      <span>Teach-back OK</span>
                     </label>
                   </div>
                 )}
 
-                {/* COMPLIANCE GUARDRAIL LINE (Tap-to-expand 1-liner on mobile, always expanded on desktop) */}
+                {/* COMPLIANCE GUARDRAIL LINE */}
                 <button
                   type="button"
                   onClick={() => setRuleExpandedMobile((prev) => !prev)}
@@ -1194,7 +1103,7 @@ export function LiveCallStage({
                     <span className="font-semibold text-[#34D399]">
                       {lang === 'es' ? 'Regla: ' : 'Rule: '}
                     </span>
-                    {lang === 'es' ? node.complianceEs : node.complianceEn}
+                    {complianceText}
                   </p>
                   <span className="mt-0.5 shrink-0 text-[#6E857C] lg:hidden">
                     {ruleExpandedMobile ? (
@@ -1262,7 +1171,10 @@ export function LiveCallStage({
                                     showMobileHint ? 'mt-0.5 truncate text-[11px]' : 'hidden'
                                   } opacity-75 lg:mt-1 lg:block lg:whitespace-normal lg:text-xs`}
                                 >
-                                  {lang === 'es' ? choice.hintEs : choice.hintEn}
+                                  {applyCustomPhonesToText(
+                                    (lang === 'es' ? choice.hintEs : choice.hintEn) ?? '',
+                                    prefs
+                                  )}
                                 </p>
                               )}
                             </div>
@@ -1279,21 +1191,49 @@ export function LiveCallStage({
         </AnimatePresence>
       </div>
 
-      {/* Mobile Modular Sheet Overlay for Step 7 Appointment Details */}
+      {/* Mobile Modular Sheet Overlay for Step 7 Fast Scheduler */}
       {isSchedulingStep && scheduleDrawerOpen && (
         <div
           className="fixed inset-0 z-50 flex flex-col justify-end bg-black/70 backdrop-blur-sm lg:hidden"
           onClick={() => setScheduleDrawerOpen(false)}
         >
           <div
-            className="rounded-t-2xl border-t border-[#24332D] bg-[#111816] px-4 pb-5 pt-3 shadow-2xl pb-safe"
+            className="max-h-[88dvh] overflow-y-auto rounded-t-2xl border-t border-[#24332D] bg-[#111816] px-4 pb-5 pt-3 shadow-2xl pb-safe"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#2B3E37]" />
-            {renderSchedulingForm(true)}
+            <FastSchedulePicker
+              lang={lang}
+              nodeId={node.id}
+              call={call}
+              isMobileSheet={true}
+              onUpdateCall={onUpdateCall}
+              onCloseSheet={() => setScheduleDrawerOpen(false)}
+            />
           </div>
         </div>
       )}
+
+      {/* Fast 2-Tap Prior CCV Picker Modal */}
+      <PriorCcvPickerModal
+        open={priorCcvPickerOpen}
+        lang={lang}
+        value={call.priorCcvDate}
+        onChange={(nextVal) => onUpdateCall({ priorCcvDate: nextVal })}
+        onClose={() => setPriorCcvPickerOpen(false)}
+      />
+
+      {/* Manual Per-Step Script Editor Modal */}
+      <ScriptEditorModal
+        open={scriptEditorOpen}
+        lang={lang}
+        nodeTitle={lang === 'es' ? node.titleEs : node.titleEn}
+        initialText={editableInitialText}
+        isCustomized={isScriptCustomized}
+        onSave={(nextText) => onSaveCustomScript(node.id, nextText)}
+        onResetDefault={() => onResetCustomScript(node.id)}
+        onClose={() => setScriptEditorOpen(false)}
+      />
     </div>
   );
 }

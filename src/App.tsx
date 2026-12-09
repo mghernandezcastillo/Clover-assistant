@@ -4,8 +4,10 @@ import {
   FileText,
   GitBranch,
   MessageSquareText,
+  Settings,
   ShieldCheck,
 } from 'lucide-react';
+import { AgentSettingsModal } from './components/cockpit/AgentSettingsModal';
 import { LeftRouteRail } from './components/cockpit/LeftRouteRail';
 import { LiveCallStage } from './components/cockpit/LiveCallStage';
 import { RightDockTab, RightQuickDock } from './components/cockpit/RightQuickDock';
@@ -48,6 +50,7 @@ export default function App() {
   const [call, setCall] = useState<LiveCallState>(() => createInitialCallState());
   const [rightDockTab, setRightDockTab] = useState<RightDockTab>('verify');
   const [mobileModule, setMobileModule] = useState<MobileModule>('script');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [faqQuery, setFaqQuery] = useState('');
 
   const memberInputRef = useRef<HTMLInputElement | null>(null);
@@ -59,6 +62,35 @@ export default function App() {
 
   const lang: Lang = prefs.lang;
   const activeNode = getNodeById(call.activeNodeId);
+
+  const handleUpdatePrefs = useCallback((patch: Partial<AgentPrefs>) => {
+    setPrefs((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const handleSaveCustomScript = useCallback((nodeId: string, text: string) => {
+    setPrefs((prev) => {
+      const trimmed = text.trim();
+      const nextMap = { ...prev.customScripts };
+      if (!trimmed) {
+        delete nextMap[nodeId];
+      } else {
+        nextMap[nodeId] = text;
+      }
+      return { ...prev, customScripts: nextMap };
+    });
+  }, []);
+
+  const handleResetCustomScript = useCallback((nodeId: string) => {
+    setPrefs((prev) => {
+      const nextMap = { ...prev.customScripts };
+      delete nextMap[nodeId];
+      return { ...prev, customScripts: nextMap };
+    });
+  }, []);
+
+  const handleResetAllCustomScripts = useCallback(() => {
+    setPrefs((prev) => ({ ...prev, customScripts: {} }));
+  }, []);
 
   const handleUpdateCall = useCallback((patch: Partial<LiveCallState>) => {
     setCall((prev) => ({ ...prev, ...patch }));
@@ -284,7 +316,7 @@ export default function App() {
   // Global live-call keyboard shortcuts (1-4 branch select, Alt+Left/Backspace back, / objections search)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey) return;
+      if (e.metaKey || e.ctrlKey || settingsOpen) return;
 
       const target = e.target as HTMLElement | null;
       const isTyping =
@@ -326,7 +358,14 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeNode, call.activeNodeId, call.trail.length, handleChoice, handleGoBack]);
+  }, [
+    activeNode,
+    call.activeNodeId,
+    call.trail.length,
+    handleChoice,
+    handleGoBack,
+    settingsOpen,
+  ]);
 
   const navShortcuts: Array<{
     id: string;
@@ -385,6 +424,8 @@ export default function App() {
         : 'VM'
       : `${lang === 'es' ? 'P' : 'S'}${activeNode.stepNumber}`;
 
+  const needsAgentName = !prefs.agentName.trim();
+
   const mobileTabs: Array<{
     id: MobileModule;
     label: string;
@@ -422,7 +463,7 @@ export default function App() {
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#0B0F0E] text-[#F3F7F5]">
       {/* Strict 3-Zone Top Navigation Bar (Compact 44px on mobile, 56px on desktop) */}
-      <header className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-[#212E29] bg-[#0E1412] px-3 sm:px-5 lg:h-14 lg:gap-8 lg:px-6">
+      <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[#212E29] bg-[#0E1412] px-3 sm:px-5 lg:h-14 lg:gap-8 lg:px-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
@@ -474,12 +515,37 @@ export default function App() {
           ))}
         </nav>
 
-        {/* Zone 3: 1 Primary Action CTA */}
-        <div className="shrink-0">
+        {/* Zone 3: Settings Gear + Primary Action CTA */}
+        <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label={lang === 'es' ? 'Configuración del agente y teléfonos' : 'Agent & Clover settings'}
+            title={
+              needsAgentName
+                ? lang === 'es'
+                  ? 'Configura tu nombre de agente'
+                  : 'Set your agent name'
+                : lang === 'es'
+                  ? 'Configuración'
+                  : 'Settings'
+            }
+            className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium whitespace-nowrap transition-colors lg:h-9 lg:px-2.5 ${
+              needsAgentName
+                ? 'border-amber-500/50 bg-[#21190B] text-[#FBBF24] hover:bg-[#2A200E]'
+                : 'border-[#24332D] bg-[#111816] text-[#D1DDD8] hover:bg-[#1C2925]'
+            }`}
+          >
+            <Settings className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden max-w-[96px] truncate sm:inline">
+              {prefs.agentName.trim() || (lang === 'es' ? 'Ajustes' : 'Settings')}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={handleNewCall}
-            className="rounded-lg bg-[#10B981] px-3 py-1.5 text-xs font-semibold text-[#051B14] whitespace-nowrap shrink-0 transition-colors hover:bg-[#34D399] active:scale-[0.98] lg:px-4"
+            className="h-8 rounded-lg bg-[#10B981] px-3 text-xs font-semibold text-[#051B14] whitespace-nowrap shrink-0 transition-colors hover:bg-[#34D399] active:scale-[0.98] lg:h-9 lg:px-4"
           >
             {lang === 'es' ? 'Nueva' : 'New Call'}
             <span className="hidden lg:inline">
@@ -501,9 +567,9 @@ export default function App() {
             lang={lang}
             agentName={prefs.agentName}
             call={call}
-            onChangeLang={(nextLang) => setPrefs((p) => ({ ...p, lang: nextLang }))}
+            onChangeLang={(nextLang) => handleUpdatePrefs({ lang: nextLang })}
             onChangeAgentName={(nextName) =>
-              setPrefs((p) => ({ ...p, agentName: nextName }))
+              handleUpdatePrefs({ agentName: nextName })
             }
             onSelectStepNode={handleJumpNode}
             onJumpTrailIndex={handleJumpTrailIndex}
@@ -518,14 +584,14 @@ export default function App() {
           } bg-[#0B0F0E] lg:flex lg:h-full lg:min-w-0 lg:flex-1 lg:overflow-hidden`}
         >
           <LiveCallStage
-            lang={lang}
-            agentName={prefs.agentName}
-            mobileTextScale={prefs.mobileTextScale}
+            prefs={prefs}
             call={call}
             node={activeNode}
             canGoBack={call.trail.length > 1}
             memberInputRef={memberInputRef}
             onCycleMobileTextScale={handleCycleMobileTextScale}
+            onSaveCustomScript={handleSaveCustomScript}
+            onResetCustomScript={handleResetCustomScript}
             onUpdateCall={handleUpdateCall}
             onToggleVerifyPoint={handleToggleVerifyPoint}
             onChoose={handleChoice}
@@ -546,8 +612,7 @@ export default function App() {
           } lg:flex lg:h-full lg:w-[356px] lg:shrink-0`}
         >
           <RightQuickDock
-            lang={lang}
-            agentName={prefs.agentName}
+            prefs={prefs}
             call={call}
             activeTab={rightDockTab}
             faqQuery={faqQuery}
@@ -557,6 +622,7 @@ export default function App() {
             onToggleVerifyPoint={handleToggleVerifyPoint}
             onClearVerifyPoints={handleClearVerifyPoints}
             onUpdateCall={handleUpdateCall}
+            onOpenSettings={() => setSettingsOpen(true)}
             onNewCall={handleNewCall}
           />
         </div>
@@ -605,6 +671,15 @@ export default function App() {
           })}
         </div>
       </nav>
+
+      {/* Always-Accessible Agent & Clover Numbers Settings Modal/Sheet */}
+      <AgentSettingsModal
+        open={settingsOpen}
+        prefs={prefs}
+        onUpdatePrefs={handleUpdatePrefs}
+        onResetAllCustomScripts={handleResetAllCustomScripts}
+        onClose={() => setSettingsOpen(false)}
+      />
     </div>
   );
 }
