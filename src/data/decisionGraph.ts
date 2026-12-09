@@ -321,17 +321,17 @@ export const DECISION_NODES: DecisionNode[] = [
     segments: [
       {
         kind: 'spoken',
-        text: 'I’m reaching out to see if you would like to schedule your no-charge wellness visit that is part of your Clover benefits.\n\nA Clover care provider will spend about 30 minutes with you in the comfort of your own home, so you do not need to travel. They can review your medicines, answer your questions, and help with any care or support you may need.\n\nThe visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need.\n\nThere is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
+        text: 'I’m reaching out to see if you would like to schedule your no-charge wellness visit that is part of your Clover benefits.\n\nA Clover care provider will spend about 30 minutes with you to review your medicines, answer your questions, and help with any care or support you may need. We bring the care to you, so there’s no need to travel.\n\nThe visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need.\n\nThere is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
       },
     ],
     memorizeText:
-      'I\'m reaching out to see if you would like to schedule your no-charge wellness visit that is part of your Clover benefits. A Clover care provider will spend about 30 minutes with you in the comfort of your own home, so you do not need to travel. They can review your medicines, answer your questions, and help with any care or support you may need. The visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need. There is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
+      'I\'m reaching out to see if you would like to schedule your no-charge wellness visit that is part of your Clover benefits. A Clover care provider will spend about 30 minutes with you to review your medicines, answer your questions, and help with any care or support you may need. We bring the care to you, so there\'s no need to travel. The visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need. There is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
     keyTokens: [
       'no-charge wellness visit',
       '30 minutes',
-      'comfort of your own home',
-      'travel',
       'review your medicines',
+      'bring the care to you',
+      'no need to travel',
       'overall health',
       'no cost',
       '$150 reward',
@@ -516,8 +516,8 @@ export const DECISION_NODES: DecisionNode[] = [
         id: 'c-s4-no',
         labelEn: 'No — Still declines the visit',
         labelEs: 'No — Sigue declinando la visita',
-        hintEn: 'Give callback number 201-620-9983 (TTY 711)',
-        hintEs: 'Dar teléfono 201-620-9983 (TTY 711)',
+        hintEn: 'Give callback number 1-888-778-1478 (TTY 711)',
+        hintEs: 'Dar teléfono 1-888-778-1478 (TTY 711)',
         targetNodeId: 'n4-decline',
         tone: 'danger',
       },
@@ -542,14 +542,14 @@ export const DECISION_NODES: DecisionNode[] = [
       { kind: 'branch', text: '[No] ' },
       {
         kind: 'spoken',
-        text: 'I understand. Thank you for taking the time to speak with me. If you change your mind, you can call 201-620-9983 (TTY 711) or the number on the back of your Clover member ID card, Monday to Friday from 8 am to 6 pm Eastern time.',
+        text: 'I understand. Thank you for taking the time to speak with me. If you change your mind, you can call 1-888-778-1478 (TTY 711) or the number on the back of your Clover member ID card, Monday to Friday from 8 am to 6 pm Eastern time.',
       },
     ],
     memorizeText:
-      'I understand. Thank you for taking the time to speak with me. If you change your mind, you can call 201-620-9983 (TTY 711) or the number on the back of your Clover member ID card, Monday to Friday from 8 am to 6 pm Eastern time.',
-    keyTokens: ['201-620-9983', 'TTY 711', 'back of your Clover member ID card', 'Monday to Friday', '8 am to 6 pm Eastern time'],
-    complianceEs: 'Memoriza el número exacto 201-620-9983 (TTY 711) y el horario Monday to Friday, 8 am to 6 pm Eastern time.',
-    complianceEn: 'Always provide exact number 201-620-9983 (TTY 711) and Monday to Friday, 8 am to 6 pm Eastern time.',
+      'I understand. Thank you for taking the time to speak with me. If you change your mind, you can call 1-888-778-1478 (TTY 711) or the number on the back of your Clover member ID card, Monday to Friday from 8 am to 6 pm Eastern time.',
+    keyTokens: ['1-888-778-1478', 'TTY 711', 'back of your Clover member ID card', 'Monday to Friday', '8 am to 6 pm Eastern time'],
+    complianceEs: 'Memoriza el número exacto 1-888-778-1478 (TTY 711) y el horario Monday to Friday, 8 am to 6 pm Eastern time.',
+    complianceEn: 'Always provide exact number 1-888-778-1478 (TTY 711) and Monday to Friday, 8 am to 6 pm Eastern time.',
     choices: [
       {
         id: 'c-s4d-acw',
@@ -792,7 +792,7 @@ export const DECISION_NODES: DecisionNode[] = [
     segments: [
       {
         kind: 'spoken',
-        text: 'The visit option we recommend for you is a video visit. You can complete the whole visit from home using a smartphone, tablet, or computer. You do not need to travel anywhere. Do you, or does anyone in the household, have a device you can use? You can use a device belonging to a relative, caretaker, or friend, if you don’t have your own.\n\n',
+        text: 'The visit option we recommend for you is a video visit. You can complete the whole visit from anywhere using a smartphone, tablet, or computer. You do not need to travel anywhere. Do you, or does anyone in the household, have a device you can use? You can use a device belonging to a relative, caretaker, or friend, if you don’t have your own.\n\n',
       },
       { kind: 'branch', text: '[If yes] ' },
       { kind: 'spoken', text: 'I can check the next available times for you. Is a morning or afternoon usually better?\n\n' },
@@ -807,7 +807,7 @@ export const DECISION_NODES: DecisionNode[] = [
       },
     ],
     memorizeText:
-      'The visit option we recommend for you is a video visit. You can complete the whole visit from home using a smartphone, tablet, or computer. You do not need to travel anywhere. Do you, or does anyone in the household, have a device you can use? You can use a device belonging to a relative, caretaker, or friend, if you don\'t have your own. I can check the next available times for you. Is a morning or afternoon usually better?',
+      'The visit option we recommend for you is a video visit. You can complete the whole visit from anywhere using a smartphone, tablet, or computer. You do not need to travel anywhere. Do you, or does anyone in the household, have a device you can use? You can use a device belonging to a relative, caretaker, or friend, if you don\'t have your own. I can check the next available times for you. Is a morning or afternoon usually better?',
     keyTokens: ['video visit', 'smartphone, tablet, or computer', 'relative, caretaker, or friend', 'morning or afternoon'],
     complianceEs: 'Pregunta si alguien en casa tiene dispositivo (o familiar/cuidador/amigo). Si vive en NJ/GA sin dispositivo → ofrece iPad delivery.',
     complianceEn: 'Check if anyone in the household has a device (or relative/caretaker/friend). If NJ/GA with no device → offer iPad delivery.',
@@ -886,8 +886,8 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 6B: Video on Wheels Recommended',
     titleEs: 'Paso 6B: Video on Wheels',
     isHighlightedReview: true,
-    reviewNoteEs: 'Resaltado en azul en tu PDF de entrenamiento (verifica elegibilidad y capacidad local de Video on Wheels).',
-    reviewNoteEn: 'Highlighted in cyan in your PDF script (confirm local Video on Wheels eligibility/capacity).',
+    reviewNoteEs: 'Tachado en azul / en revisión en el PDF del 8 sept 2026 — confirma elegibilidad y capacidad local antes de ofrecerlo.',
+    reviewNoteEn: 'Struck through in cyan / under review in the Sep 8, 2026 PDF — confirm local eligibility and capacity before offering.',
     segments: [
       {
         kind: 'spoken',
@@ -939,18 +939,18 @@ export const DECISION_NODES: DecisionNode[] = [
     segments: [
       {
         kind: 'spoken',
-        text: 'The visit option we recommend for you is an in-home visit. A member of the care team will come to your home. You can complete the visit in a place that is comfortable for you, and you do not need to travel.\n\nI can check the next available times for you. Is a morning or afternoon usually better?\n\n',
+        text: 'The visit option we recommend for you is an in-person visit. A member of the care team will come to you. You can complete the visit in a place that is comfortable for you, and you do not need to travel.\n\nI can check the next available times for you. Is a morning or afternoon usually better?\n\n',
       },
       { kind: 'branch', text: '[Does not want someone in the home] ' },
-      { kind: 'spoken', text: 'I understand. Can I ask what makes an in-home visit difficult for you?\n' },
+      { kind: 'spoken', text: 'I understand. Can I ask what makes an in-person visit difficult for you?\n' },
       {
         kind: 'instruction',
         text: 'See whether the concern can be managed. If not, offer a virtual visit. If the concern is timing, offer another date or time. Do not pressure the member to explain.',
       },
     ],
     memorizeText:
-      'The visit option we recommend for you is an in-home visit. A member of the care team will come to your home. You can complete the visit in a place that is comfortable for you, and you do not need to travel. I can check the next available times for you. Is a morning or afternoon usually better?',
-    keyTokens: ['in-home visit', 'care team', 'comfortable for you', 'not need to travel', 'morning or afternoon'],
+      'The visit option we recommend for you is an in-person visit. A member of the care team will come to you. You can complete the visit in a place that is comfortable for you, and you do not need to travel. I can check the next available times for you. Is a morning or afternoon usually better?',
+    keyTokens: ['in-person visit', 'care team will come to you', 'comfortable for you', 'not need to travel', 'morning or afternoon'],
     complianceEs: 'No presiones al miembro a explicarse. Si no quiere visitas en casa o tiene mascotas que no puede separar → ofrece Virtual.',
     complianceEn: 'Never pressure the member to explain. If home entry or pets are an issue → offer a Virtual visit.',
     choices: [
@@ -980,7 +980,7 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 7: Schedule Virtual Visit & Link Method',
     titleEs: 'Paso 7: Agendar Visita Virtual y enlace',
     segments: [
-      { kind: 'spoken', text: 'Which is usually easier for you: morning (8–12), afternoon (12–4), or evening (4–8)?\n' },
+      { kind: 'spoken', text: 'Which is usually easier for you: morning or afternoon?\n' },
       { kind: 'instruction', text: 'Offer two specific appointments (Mon–Fri blocks, or weekend if available) after the member answers.\n' },
       { kind: 'spoken', text: 'I have ' },
       { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
@@ -1023,7 +1023,7 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 7: Schedule Device Delivery Visit',
     titleEs: 'Paso 7: Agendar con entrega de tableta',
     segments: [
-      { kind: 'spoken', text: 'Which is usually easier for you: morning (8–12), afternoon (12–4), or evening (4–8)?\n' },
+      { kind: 'spoken', text: 'Which is usually easier for you: morning or afternoon?\n' },
       { kind: 'instruction', text: 'Offer two specific appointments (Mon–Fri blocks, or weekend if available) after the member answers.\n' },
       { kind: 'spoken', text: 'I have ' },
       { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
@@ -1065,7 +1065,7 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 7: Schedule Video on Wheels Visit',
     titleEs: 'Paso 7: Agendar Video on Wheels',
     segments: [
-      { kind: 'spoken', text: 'Which is usually easier for you: morning (8–12), afternoon (12–4), or evening (4–8)?\n' },
+      { kind: 'spoken', text: 'Which is usually easier for you: morning or afternoon?\n' },
       { kind: 'instruction', text: 'Offer two specific appointments (Mon–Fri blocks, or weekend if available) after the member answers.\n' },
       { kind: 'spoken', text: 'I have ' },
       { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
@@ -1102,7 +1102,7 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 7: Schedule In-Home Visit',
     titleEs: 'Paso 7: Agendar Visita In-Home',
     segments: [
-      { kind: 'spoken', text: 'Which is usually easier for you: morning (8–12), afternoon (12–4), or evening (4–8)?\n' },
+      { kind: 'spoken', text: 'Which is usually easier for you: morning or afternoon?\n' },
       { kind: 'instruction', text: 'Offer two specific appointments (Mon–Fri blocks, or weekend if available) after the member answers.\n' },
       { kind: 'spoken', text: 'I have ' },
       { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
@@ -1234,14 +1234,14 @@ export const DECISION_NODES: DecisionNode[] = [
       { kind: 'branch', text: '[If still no] ' },
       {
         kind: 'spoken',
-        text: 'I understand. Unfortunately, we cannot schedule this type of visit without this permission. If you change your mind, please call us back at 201-620-9983 (TTY 711) or the number on the back of your Clover member ID card, on Monday to Friday from 8 am to 6 pm Eastern time. Thank you for choosing Clover Health.',
+        text: 'I understand. Unfortunately, we cannot schedule this type of visit without this permission. If you change your mind, please call us back at 1-888-778-1478 (TTY 711) or the number on the back of your Clover member ID card, on Monday to Friday from 8 am to 6 pm Eastern time. Thank you for choosing Clover Health.',
       },
     ],
     memorizeText:
-      'I understand. Unfortunately, we cannot schedule this type of visit without this permission. If you change your mind, please call us back at 201-620-9983 (TTY 711) or the number on the back of your Clover member ID card, on Monday to Friday from 8 am to 6 pm Eastern time. Thank you for choosing Clover Health.',
-    keyTokens: ['cannot schedule', 'without this permission', '201-620-9983', 'TTY 711', '8 am to 6 pm Eastern time'],
-    complianceEs: 'No agendes la visita. Entrega el teléfono 201-620-9983 (TTY 711), horario ET y documenta en ACW.',
-    complianceEn: 'Do not schedule. Provide 201-620-9983 (TTY 711), Eastern hours, and document in ACW.',
+      'I understand. Unfortunately, we cannot schedule this type of visit without this permission. If you change your mind, please call us back at 1-888-778-1478 (TTY 711) or the number on the back of your Clover member ID card, on Monday to Friday from 8 am to 6 pm Eastern time. Thank you for choosing Clover Health.',
+    keyTokens: ['cannot schedule', 'without this permission', '1-888-778-1478', 'TTY 711', '8 am to 6 pm Eastern time'],
+    complianceEs: 'No agendes la visita. Entrega el teléfono 1-888-778-1478 (TTY 711), horario ET y documenta en ACW.',
+    complianceEn: 'Do not schedule. Provide 1-888-778-1478 (TTY 711), Eastern hours, and document in ACW.',
     choices: [
       {
         id: 'c-cd-acw',
@@ -1399,7 +1399,7 @@ export const DECISION_NODES: DecisionNode[] = [
     segments: [
       {
         kind: 'spoken',
-        text: 'You will receive a reminder call the day before from 1-888-254-7488. You may want to save that number in your phone. If you need to change the appointment, call 201-620-9983 (TTY 711) or the number on the back of your Clover ID card.\n\nJust to make sure I explained everything clearly, can you tell me the day and type of visit we scheduled?\n',
+        text: 'You will receive a reminder call the day before your appointment. If you need to change the appointment, call 1-888-778-1478 (TTY 711) or the number on the back of your Clover ID card.\n\nJust to make sure I explained everything clearly, can you tell me the day and type of visit we scheduled?\n',
       },
       { kind: 'instruction', text: 'Correct any misunderstanding and confirm again.\n\n' },
       { kind: 'spoken', text: 'Thank you for taking the time to schedule your visit, ' },
@@ -1412,10 +1412,10 @@ export const DECISION_NODES: DecisionNode[] = [
       { kind: 'spoken', text: 'Thank you for being a Clover member. Have a good day.' },
     ],
     memorizeText:
-      'You will receive a reminder call the day before from 1-888-254-7488. You may want to save that number in your phone. If you need to change the appointment, call 201-620-9983 (TTY 711) or the number on the back of your Clover ID card. Just to make sure I explained everything clearly, can you tell me the day and type of visit we scheduled? Thank you for taking the time to schedule your visit, <Preferred Name>. We look forward to speaking with you. Before we finish, is there anything else you need help with from Clover? Thank you for being a Clover member. Have a good day.',
-    keyTokens: ['1-888-254-7488', 'save that number', '201-620-9983', 'TTY 711', 'day and type of visit', 'anything else you need help with'],
-    complianceEs: 'Dos números distintos: Recordatorio = 1-888-254-7488 | Cambios = 201-620-9983 (TTY 711). Haz el teach-back antes de despedirte.',
-    complianceEn: 'Keep numbers distinct: Reminder = 1-888-254-7488 | Reschedule = 201-620-9983 (TTY 711). Always run teach-back.',
+      'You will receive a reminder call the day before your appointment. If you need to change the appointment, call 1-888-778-1478 (TTY 711) or the number on the back of your Clover ID card. Just to make sure I explained everything clearly, can you tell me the day and type of visit we scheduled? Thank you for taking the time to schedule your visit, <Preferred Name>. We look forward to speaking with you. Before we finish, is there anything else you need help with from Clover? Thank you for being a Clover member. Have a good day.',
+    keyTokens: ['reminder call the day before', '1-888-778-1478', 'TTY 711', 'day and type of visit', 'anything else you need help with'],
+    complianceEs: 'Cambios/cancelaciones = 1-888-778-1478 (TTY 711) o el número detrás de la tarjeta Clover. Haz siempre el teach-back antes de despedirte.',
+    complianceEn: 'Reschedule/Cancel = 1-888-778-1478 (TTY 711) or back of Clover ID card. Always run teach-back before goodbye.',
     choices: [
       {
         id: 'c-s8-acw',
@@ -1482,18 +1482,18 @@ export const DECISION_NODES: DecisionNode[] = [
       { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
       {
         kind: 'spoken',
-        text: ', and I’m calling from Clover Health about a no-cost benefit available to Clover members. These services may make you eligible to receive up to $150 reward dollars.\n\nPlease call us back at your earliest convenience at 201-620-9983 (TTY 711). We are available Monday through Friday from 8:00 am to 6 pm Eastern Time. You may also call the number on the back of your Clover member ID card and ask about a Clover Care Visit. Have a wonderful day!',
+        text: ', and I’m calling from Clover Health about a no-cost benefit available to Clover members. These services may make you eligible to receive up to $150 reward dollars.\n\nPlease call us back at your earliest convenience at 1-888-778-1478 (TTY 711). We are available Monday through Friday from 8:00 am to 6 pm Eastern Time. You may also call the number on the back of your Clover member ID card and ask about a Clover Care Visit. Have a wonderful day!',
       },
     ],
     memorizeText:
-      'Hello. This message is for <Preferred Name>. My name is <Agent Name>, and I\'m calling from Clover Health about a no-cost benefit available to Clover members. These services may make you eligible to receive up to $150 reward dollars. Please call us back at your earliest convenience at 201-620-9983 (TTY 711). We are available Monday through Friday from 8:00 am to 6 pm Eastern Time. You may also call the number on the back of your Clover member ID card and ask about a Clover Care Visit. Have a wonderful day!',
+      'Hello. This message is for <Preferred Name>. My name is <Agent Name>, and I\'m calling from Clover Health about a no-cost benefit available to Clover members. These services may make you eligible to receive up to $150 reward dollars. Please call us back at your earliest convenience at 1-888-778-1478 (TTY 711). We are available Monday through Friday from 8:00 am to 6 pm Eastern Time. You may also call the number on the back of your Clover member ID card and ask about a Clover Care Visit. Have a wonderful day!',
     keyTokens: [
       '<Preferred Name>',
       '<Agent Name>',
       'Clover Health',
       'no-cost benefit',
       'up to $150 reward dollars',
-      '201-620-9983',
+      '1-888-778-1478',
       'TTY 711',
       'Monday through Friday',
       '8:00 am to 6 pm Eastern Time',

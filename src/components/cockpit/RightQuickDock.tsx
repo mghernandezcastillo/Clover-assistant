@@ -23,7 +23,10 @@ import {
   copyTextToClipboard,
   VERIFY_POINT_LABELS,
 } from '../../utils/crmSummary';
-import { applyCustomPhonesToText } from '../../utils/scriptCustomization';
+import {
+  applyCustomPhonesToText,
+  getPhoneForContext,
+} from '../../utils/scriptCustomization';
 
 export type RightDockTab = 'verify' | 'objections' | 'crm';
 
@@ -334,40 +337,111 @@ export function RightQuickDock({
               </button>
             </div>
             <dl className="space-y-2 rounded-xl border border-[#212E29] bg-[#0E1412] p-2.5 lg:space-y-2.5 lg:p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <dt className="text-[10px] text-[#6E857C] lg:text-[11px]">
-                    Callback / Reschedule
-                  </dt>
-                  <dd className="font-mono font-semibold text-[#F3F7F5] tabular-nums">
-                    {prefs.cloverCallbackPhone} (TTY 711)
-                  </dd>
+              {(() => {
+                const pDecline = getPhoneForContext(prefs, 'decline');
+                const pConsent = getPhoneForContext(prefs, 'consent');
+                const pReschedule = getPhoneForContext(prefs, 'reschedule');
+                const pVoicemail = getPhoneForContext(prefs, 'voicemail');
+                const allFourMatch =
+                  pDecline === pConsent &&
+                  pConsent === pReschedule &&
+                  pReschedule === pVoicemail;
+
+                const rows: Array<{ key: string; label: string; phone: string }> =
+                  allFourMatch
+                    ? [
+                        {
+                          key: 'all',
+                          label:
+                            lang === 'es'
+                              ? 'Clover Callback / Cambios / Buzón'
+                              : 'Clover Callback / Reschedule / VM',
+                          phone: pReschedule,
+                        },
+                      ]
+                    : [
+                        {
+                          key: 'decline',
+                          label:
+                            lang === 'es'
+                              ? 'Paso 4 · Declinación'
+                              : 'Step 4 · Decline Callback',
+                          phone: pDecline,
+                        },
+                        {
+                          key: 'consent',
+                          label:
+                            lang === 'es'
+                              ? 'Paso 7 · Consentimiento No'
+                              : 'Step 7 · Consent Declined',
+                          phone: pConsent,
+                        },
+                        {
+                          key: 'reschedule',
+                          label:
+                            lang === 'es'
+                              ? 'Paso 8 / FAQs · Cambios y Cita Perdida'
+                              : 'Step 8 / FAQs · Reschedule & Missed',
+                          phone: pReschedule,
+                        },
+                        {
+                          key: 'voicemail',
+                          label:
+                            lang === 'es' ? 'Buzón de voz' : 'Voicemail Callback',
+                          phone: pVoicemail,
+                        },
+                      ];
+
+                return rows.map((row, idx) => (
+                  <div
+                    key={row.key}
+                    className={`flex items-center justify-between gap-2 ${
+                      idx > 0 ? 'border-t border-[#1D2823] pt-2' : ''
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <dt className="text-[10px] text-[#6E857C] lg:text-[11px]">
+                        {row.label}
+                      </dt>
+                      <dd className="break-words font-mono font-semibold text-[#F3F7F5] tabular-nums">
+                        {row.phone} (TTY 711)
+                      </dd>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyNumber(row.phone)}
+                      className="min-h-[32px] shrink-0 rounded-md border border-[#24332D] px-2.5 py-1 text-[11px] font-medium text-[#8FA49C] hover:text-[#F3F7F5] lg:min-h-0 lg:px-2 lg:text-[10px]"
+                    >
+                      {copiedNumber === row.phone ? 'OK' : 'Copy'}
+                    </button>
+                  </div>
+                ));
+              })()}
+              {prefs.cloverReminderPhone.trim() && (
+                <div className="flex items-center justify-between gap-2 border-t border-[#1D2823] pt-2">
+                  <div className="min-w-0">
+                    <dt className="text-[10px] text-[#6E857C] lg:text-[11px]">
+                      {lang === 'es'
+                        ? 'Recordatorio día anterior'
+                        : 'Day-Before Reminder'}
+                    </dt>
+                    <dd className="break-words font-mono font-semibold text-[#F3F7F5] tabular-nums">
+                      {prefs.cloverReminderPhone.trim()}
+                    </dd>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopyNumber(prefs.cloverReminderPhone.trim())
+                    }
+                    className="min-h-[32px] shrink-0 rounded-md border border-[#24332D] px-2.5 py-1 text-[11px] font-medium text-[#8FA49C] hover:text-[#F3F7F5] lg:min-h-0 lg:px-2 lg:text-[10px]"
+                  >
+                    {copiedNumber === prefs.cloverReminderPhone.trim()
+                      ? 'OK'
+                      : 'Copy'}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopyNumber(prefs.cloverCallbackPhone)}
-                  className="min-h-[32px] shrink-0 rounded-md border border-[#24332D] px-2.5 py-1 text-[11px] font-medium text-[#8FA49C] hover:text-[#F3F7F5] lg:min-h-0 lg:px-2 lg:text-[10px]"
-                >
-                  {copiedNumber === prefs.cloverCallbackPhone ? 'OK' : 'Copy'}
-                </button>
-              </div>
-              <div className="flex items-center justify-between gap-2 border-t border-[#1D2823] pt-2">
-                <div className="min-w-0">
-                  <dt className="text-[10px] text-[#6E857C] lg:text-[11px]">
-                    Day-Before Reminder
-                  </dt>
-                  <dd className="font-mono font-semibold text-[#F3F7F5] tabular-nums">
-                    {prefs.cloverReminderPhone}
-                  </dd>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopyNumber(prefs.cloverReminderPhone)}
-                  className="min-h-[32px] shrink-0 rounded-md border border-[#24332D] px-2.5 py-1 text-[11px] font-medium text-[#8FA49C] hover:text-[#F3F7F5] lg:min-h-0 lg:px-2 lg:text-[10px]"
-                >
-                  {copiedNumber === prefs.cloverReminderPhone ? 'OK' : 'Copy'}
-                </button>
-              </div>
+              )}
               <div className="border-t border-[#1D2823] pt-2">
                 <dt className="text-[10px] text-[#6E857C] lg:text-[11px]">
                   Hours (Eastern)
@@ -519,7 +593,7 @@ export function RightQuickDock({
                     {isOpen && (
                       <div className="mt-2 space-y-2 lg:mt-2.5">
                         <p className="break-words rounded-lg border border-[#212E29] bg-[#0E1412] p-2.5 text-[12.5px] leading-relaxed text-[#F3F7F5] lg:p-3 lg:text-[13px]">
-                          {applyCustomPhonesToText(displayAnswer, prefs)}
+                          {applyCustomPhonesToText(displayAnswer, prefs, 'reschedule')}
                         </p>
 
                         {/* Contextual Clinical Vitals, Physical Exam & Enhanced Testing Reference right inside "What happens during the visit?" */}
@@ -552,7 +626,8 @@ export function RightQuickDock({
                             <strong className="text-[#34D399]">Tip: </strong>
                             {applyCustomPhonesToText(
                               lang === 'es' ? faq.coachingTipEs : faq.coachingTipEn,
-                              prefs
+                              prefs,
+                              'reschedule'
                             )}
                           </p>
                           <button

@@ -30,7 +30,7 @@ export function getOutcomeLabel(outcome: CallOutcome, lang: 'es' | 'en'): string
 export function buildCrmSummary(
   call: LiveCallState,
   agentName: string,
-  reminderPhone = '1-888-254-7488'
+  reminderPhone = ''
 ): string {
   const verifiedDone = call.verifiedPoints.length >= 3;
   const verificationLine = verifiedDone
@@ -98,7 +98,10 @@ export function buildCrmSummary(
   })();
 
   const outcomeEn = getOutcomeLabel(call.outcome, 'en');
-  const remPhone = reminderPhone.trim() || '1-888-254-7488';
+  const remPhone = reminderPhone.trim();
+  const reminderLineLabel = remPhone
+    ? `11. Reminder process (${remPhone}) & teach-back explained`
+    : '11. Reminder process & teach-back explained';
 
   const lines: string[] = [
     'CLOVER CARE VISIT (CCV) — AFTER-CALL SUMMARY',
@@ -117,7 +120,7 @@ export function buildCrmSummary(
     `8. Caregiver involvement requested: ${caregiverCombined}`,
     `9. Member concern or goal: ${call.memberConcern.trim() || 'None noted'}`,
     `10. Medicines-ready instruction provided: ${call.medicinesReadyProvided ? 'Yes' : 'No'}`,
-    `11. Reminder process (${remPhone}) & teach-back explained: ${
+    `${reminderLineLabel}: ${
       call.reminderExplained || call.teachBackConfirmed ? 'Yes' : 'No'
     }`,
     `12. Callback scheduled: ${call.callbackTime.trim() || 'No'}`,
@@ -132,7 +135,7 @@ export function buildCrmSummary(
 export function buildHouseholdCrmSummary(
   members: LiveCallState[],
   agentName: string,
-  reminderPhone = '1-888-254-7488'
+  reminderPhone = ''
 ): string {
   if (members.length <= 1) {
     return buildCrmSummary(members[0], agentName, reminderPhone);

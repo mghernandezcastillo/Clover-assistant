@@ -3,8 +3,10 @@ import { AgentPrefs, LiveCallState } from '../types';
 const PREFS_KEY = 'clover_ccv_live_prefs_v1';
 const LEGACY_KEY = 'clover_ccv_trainer_v1';
 
-export const OFFICIAL_CLOVER_CALLBACK_PHONE = '201-620-9983';
-export const OFFICIAL_CLOVER_REMINDER_PHONE = '1-888-254-7488';
+export const OFFICIAL_CLOVER_CALLBACK_PHONE = '1-888-778-1478';
+export const OFFICIAL_CLOVER_REMINDER_PHONE = '';
+export const LEGACY_CLOVER_CALLBACK_PHONE = '201-620-9983';
+export const LEGACY_CLOVER_REMINDER_PHONE = '1-888-254-7488';
 export const OFFICIAL_CLOVER_HOURS = 'Mon–Fri · 8:00 am – 6:00 pm ET';
 
 export const DEFAULT_AGENT_PREFS: AgentPrefs = {
@@ -13,6 +15,10 @@ export const DEFAULT_AGENT_PREFS: AgentPrefs = {
   scriptLang: 'en',
   mobileTextScale: 'compact',
   cloverCallbackPhone: OFFICIAL_CLOVER_CALLBACK_PHONE,
+  phoneDeclineCallback: OFFICIAL_CLOVER_CALLBACK_PHONE,
+  phoneConsentDeclined: OFFICIAL_CLOVER_CALLBACK_PHONE,
+  phoneReschedule: OFFICIAL_CLOVER_CALLBACK_PHONE,
+  phoneVoicemail: OFFICIAL_CLOVER_CALLBACK_PHONE,
   cloverReminderPhone: OFFICIAL_CLOVER_REMINDER_PHONE,
   cloverHours: OFFICIAL_CLOVER_HOURS,
   customScripts: {},
@@ -103,21 +109,50 @@ export function loadAgentPrefs(): AgentPrefs {
         }
       }
     }
+
+    const hasPerContextPhones =
+      typeof parsed.phoneDeclineCallback === 'string' ||
+      typeof parsed.phoneConsentDeclined === 'string' ||
+      typeof parsed.phoneReschedule === 'string' ||
+      typeof parsed.phoneVoicemail === 'string';
+
+    const rawCallback =
+      typeof parsed.cloverCallbackPhone === 'string'
+        ? parsed.cloverCallbackPhone.trim()
+        : '';
+    const migratedCallback =
+      !rawCallback ||
+      (!hasPerContextPhones && rawCallback === LEGACY_CLOVER_CALLBACK_PHONE)
+        ? OFFICIAL_CLOVER_CALLBACK_PHONE
+        : rawCallback;
+
+    const resolveContextPhone = (value: unknown): string => {
+      if (typeof value === 'string' && value.trim()) {
+        return value.trim();
+      }
+      return migratedCallback;
+    };
+
+    const rawReminder =
+      typeof parsed.cloverReminderPhone === 'string'
+        ? parsed.cloverReminderPhone.trim()
+        : '';
+    const migratedReminder =
+      !hasPerContextPhones && rawReminder === LEGACY_CLOVER_REMINDER_PHONE
+        ? OFFICIAL_CLOVER_REMINDER_PHONE
+        : rawReminder;
+
     return {
       agentName: typeof parsed.agentName === 'string' ? parsed.agentName : '',
       lang: parsed.lang === 'en' ? 'en' : 'es',
       scriptLang: parsed.scriptLang === 'es' ? 'es' : 'en',
       mobileTextScale: validScale,
-      cloverCallbackPhone:
-        typeof parsed.cloverCallbackPhone === 'string' &&
-        parsed.cloverCallbackPhone.trim()
-          ? parsed.cloverCallbackPhone
-          : OFFICIAL_CLOVER_CALLBACK_PHONE,
-      cloverReminderPhone:
-        typeof parsed.cloverReminderPhone === 'string' &&
-        parsed.cloverReminderPhone.trim()
-          ? parsed.cloverReminderPhone
-          : OFFICIAL_CLOVER_REMINDER_PHONE,
+      cloverCallbackPhone: migratedCallback,
+      phoneDeclineCallback: resolveContextPhone(parsed.phoneDeclineCallback),
+      phoneConsentDeclined: resolveContextPhone(parsed.phoneConsentDeclined),
+      phoneReschedule: resolveContextPhone(parsed.phoneReschedule),
+      phoneVoicemail: resolveContextPhone(parsed.phoneVoicemail),
+      cloverReminderPhone: migratedReminder,
       cloverHours:
         typeof parsed.cloverHours === 'string' && parsed.cloverHours.trim()
           ? parsed.cloverHours

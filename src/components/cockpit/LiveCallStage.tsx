@@ -41,6 +41,7 @@ import {
   applyCustomPhonesToText,
   getCustomScriptForLang,
   getDefaultSegmentsForLang,
+  getNodePhoneContext,
   resolveNodeSegments,
   serializeSegmentsToEditableText,
 } from '../../utils/scriptCustomization';
@@ -154,6 +155,8 @@ export function LiveCallStage({
     [node.id, node.segments, prefs]
   );
 
+  const nodePhoneContext = getNodePhoneContext(node.id);
+
   const editableInitialText = useMemo(() => {
     if (customScriptRaw) {
       return customScriptRaw;
@@ -163,16 +166,17 @@ export function LiveCallStage({
       node.segments,
       scriptLang
     );
-    return serializeSegmentsToEditableText(baseSegments, prefs);
-  }, [customScriptRaw, node.id, node.segments, scriptLang, prefs]);
+    return serializeSegmentsToEditableText(baseSegments, prefs, nodePhoneContext);
+  }, [customScriptRaw, node.id, node.segments, scriptLang, prefs, nodePhoneContext]);
 
   const complianceText = useMemo(
     () =>
       applyCustomPhonesToText(
         lang === 'es' ? node.complianceEs : node.complianceEn,
-        prefs
+        prefs,
+        nodePhoneContext
       ),
-    [lang, node.complianceEs, node.complianceEn, prefs]
+    [lang, node.complianceEs, node.complianceEn, prefs, nodePhoneContext]
   );
 
   const crmSummaryText = useMemo(
@@ -1522,8 +1526,12 @@ export function LiveCallStage({
                       />
                       <span className="truncate">
                         {lang === 'es'
-                          ? `Recordatorio ${prefs.cloverReminderPhone}`
-                          : `Reminder ${prefs.cloverReminderPhone}`}
+                          ? prefs.cloverReminderPhone.trim()
+                            ? `Recordatorio ${prefs.cloverReminderPhone.trim()}`
+                            : 'Recordatorio día anterior'
+                          : prefs.cloverReminderPhone.trim()
+                            ? `Reminder ${prefs.cloverReminderPhone.trim()}`
+                            : 'Day-before reminder'}
                       </span>
                     </label>
 
@@ -1630,7 +1638,8 @@ export function LiveCallStage({
                                     (lang === 'es'
                                       ? choice.hintEs
                                       : choice.hintEn) ?? '',
-                                    prefs
+                                    prefs,
+                                    nodePhoneContext
                                   )}
                                 </p>
                               )}

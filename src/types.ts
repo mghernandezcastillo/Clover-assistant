@@ -205,12 +205,23 @@ export type MobileTextScale = 'compact' | 'normal' | 'large';
 
 export type MobileModule = 'script' | 'flow' | 'verify' | 'faqs' | 'crm';
 
+export type CloverPhoneContext =
+  | 'decline'
+  | 'consent'
+  | 'reschedule'
+  | 'voicemail'
+  | 'general';
+
 export interface AgentPrefs {
   agentName: string;
   lang: Lang;
   scriptLang: Lang;
   mobileTextScale: MobileTextScale;
   cloverCallbackPhone: string;
+  phoneDeclineCallback: string;
+  phoneConsentDeclined: string;
+  phoneReschedule: string;
+  phoneVoicemail: string;
   cloverReminderPhone: string;
   cloverHours: string;
   customScripts: Record<string, string>;

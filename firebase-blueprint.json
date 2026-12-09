@@ -1,0 +1,163 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Persistent agent profile, UI preferences, and per-context Clover Health phone numbers stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID owning this settings document."
+        },
+        "agentName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Display name injected into <Agent Name> across call scripts."
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["es", "en"],
+          "description": "App guide and interface language."
+        },
+        "scriptLang": {
+          "type": "string",
+          "enum": ["es", "en"],
+          "description": "Spoken teleprompter script language."
+        },
+        "mobileTextScale": {
+          "type": "string",
+          "enum": ["compact", "normal", "large"],
+          "description": "Mobile teleprompter font scale."
+        },
+        "cloverCallbackPhone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Primary fallback Clover Health callback number."
+        },
+        "phoneDeclineCallback": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Clover callback phone shown in Step 4 [No] decline."
+        },
+        "phoneConsentDeclined": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Clover callback phone shown in Step 7 [If still no] consent declined."
+        },
+        "phoneReschedule": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Clover phone shown in Step 8 Closing and Change/Cancel/Missed FAQs."
+        },
+        "phoneVoicemail": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Clover callback phone shown in the outbound Voicemail script."
+        },
+        "cloverReminderPhone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional day-before reminder phone number (blank by default per Sep 8, 2026 PDF)."
+        },
+        "cloverHours": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Support hours displayed in the Numbers panel."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the settings document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the settings document was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "agentName",
+        "lang",
+        "scriptLang",
+        "mobileTextScale",
+        "cloverCallbackPhone",
+        "phoneDeclineCallback",
+        "phoneConsentDeclined",
+        "phoneReschedule",
+        "phoneVoicemail",
+        "cloverReminderPhone",
+        "cloverHours",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomScript": {
+      "title": "CustomScript",
+      "description": "User-customized spoken script text for a specific decision node and language.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID owning this custom script."
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Decision graph node identifier (e.g., n1-member, n8-close)."
+        },
+        "scriptLang": {
+          "type": "string",
+          "enum": ["es", "en"],
+          "description": "Language of the customized spoken script."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "description": "Customized spoken script text containing optional variable tokens."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this custom script was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this custom script was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "nodeId",
+        "scriptLang",
+        "text",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserSettings"
+      },
+      "description": "Private per-user agent settings, language preferences, and individual Clover Health phone numbers."
+    },
+    "/users/{userId}/customScripts/{scriptId}": {
+      "schema": {
+        "$ref": "#/entities/CustomScript"
+      },
+      "description": "Private per-user edited scripts keyed by <nodeId>__<lang>."
+    }
+  }
+}

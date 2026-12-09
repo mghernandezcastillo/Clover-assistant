@@ -134,7 +134,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n2-pitch': [
     {
       kind: 'spoken',
-      text: 'Le llamo para ver si le gustaría agendar su visita de bienestar sin costo, que forma parte de sus beneficios de Clover.\n\nUn proveedor de atención de Clover pasará aproximadamente 30 minutos con usted en la comodidad de su hogar, así que no necesita desplazarse. Pueden revisar sus medicamentos, responder sus preguntas y ayudarle con cualquier cuidado o apoyo que necesite.\n\nEsta visita es una excelente oportunidad para revisar su salud en general y permitir que nuestros proveedores le ayuden en lo que necesite.\n\nNo tiene ningún costo para usted, y los miembros que completen una visita elegible pueden ganar una recompensa de $150. ¿Le gustaría que le ayude a encontrar un horario que le convenga?',
+      text: 'Le llamo para ver si le gustaría agendar su visita de bienestar sin costo, que forma parte de sus beneficios de Clover.\n\nUn proveedor de atención de Clover pasará aproximadamente 30 minutos con usted para revisar sus medicamentos, responder sus preguntas y ayudarle con cualquier cuidado o apoyo que necesite. Llevamos la atención hasta usted, así que no necesita desplazarse.\n\nEsta visita es una excelente oportunidad para revisar su salud en general y permitir que nuestros proveedores le ayuden en lo que necesite.\n\nNo tiene ningún costo para usted, y los miembros que completen una visita elegible pueden ganar una recompensa de $150. ¿Le gustaría que le ayude a encontrar un horario que le convenga?',
     },
   ],
   'n3-fork': [
@@ -191,7 +191,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'branch', text: '[No] ' },
     {
       kind: 'spoken',
-      text: 'Entiendo perfectamente. Gracias por tomarse el tiempo de hablar conmigo. Si cambia de opinión, puede llamar al 201-620-9983 (TTY 711) o al número que aparece en la parte trasera de su tarjeta de miembro de Clover, de lunes a viernes de 8:00 am a 6:00 pm hora del Este.',
+      text: 'Entiendo perfectamente. Gracias por tomarse el tiempo de hablar conmigo. Si cambia de opinión, puede llamar al 1-888-778-1478 (TTY 711) o al número que aparece en la parte trasera de su tarjeta de miembro de Clover, de lunes a viernes de 8:00 am a 6:00 pm hora del Este.',
     },
   ],
   'n5-verify': [
@@ -244,7 +244,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n6-virtual': [
     {
       kind: 'spoken',
-      text: 'La opción de visita que recomendamos para usted es una visita por video. Puede completar toda la visita desde casa usando un teléfono inteligente, tableta o computadora, sin necesidad de viajar a ningún lugar. ¿Usted o alguien en su hogar tiene un dispositivo que pueda usar? También puede usar el dispositivo de un familiar, cuidador o amigo si no tiene uno propio.\n\n',
+      text: 'La opción de visita que recomendamos para usted es una visita por video. Puede completar toda la visita desde cualquier lugar usando un teléfono inteligente, tableta o computadora, sin necesidad de viajar a ningún lugar. ¿Usted o alguien en su hogar tiene un dispositivo que pueda usar? También puede usar el dispositivo de un familiar, cuidador o amigo si no tiene uno propio.\n\n',
     },
     { kind: 'branch', text: '[Si responde que sí] ' },
     {
@@ -290,12 +290,12 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n6-inhome': [
     {
       kind: 'spoken',
-      text: 'La opción de visita que recomendamos para usted es una visita a domicilio (In-Home). Un miembro de nuestro equipo de salud irá directamente a su hogar. Puede completar la visita en un lugar cómodo para usted y no necesita viajar.\n\nPuedo revisar los próximos horarios disponibles. ¿Normalmente prefiere en la mañana o en la tarde?\n\n',
+      text: 'La opción de visita que recomendamos para usted es una visita en persona. Un miembro de nuestro equipo de salud irá hasta donde usted esté. Puede completar la visita en un lugar cómodo para usted y no necesita viajar.\n\nPuedo revisar los próximos horarios disponibles. ¿Normalmente prefiere en la mañana o en la tarde?\n\n',
     },
     { kind: 'branch', text: '[No quiere visitas en su casa] ' },
     {
       kind: 'spoken',
-      text: 'Entiendo. ¿Puedo preguntarle qué dificulta tener una visita en su casa?\n',
+      text: 'Entiendo. ¿Puedo preguntarle qué dificulta tener una visita en persona?\n',
     },
     {
       kind: 'instruction',
@@ -305,7 +305,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n7-schedule-virtual': [
     {
       kind: 'spoken',
-      text: '¿Qué horario suele ser más fácil para usted: mañana (8 a 12), tarde (12 a 4) o noche (4 a 8)?\n',
+      text: '¿Qué suele ser más fácil para usted: en la mañana o en la tarde?\n',
     },
     {
       kind: 'instruction',
@@ -335,7 +335,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n7-schedule-delivery': [
     {
       kind: 'spoken',
-      text: '¿Qué horario suele ser más fácil para usted: mañana (8 a 12), tarde (12 a 4) o noche (4 a 8)?\n',
+      text: '¿Qué suele ser más fácil para usted: en la mañana o en la tarde?\n',
     },
     {
       kind: 'instruction',
@@ -361,7 +361,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n7-schedule-vow': [
     {
       kind: 'spoken',
-      text: '¿Qué horario suele ser más fácil para usted: mañana (8 a 12), tarde (12 a 4) o noche (4 a 8)?\n',
+      text: '¿Qué suele ser más fácil para usted: en la mañana o en la tarde?\n',
     },
     {
       kind: 'instruction',
@@ -382,7 +382,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n7-schedule-inhome': [
     {
       kind: 'spoken',
-      text: '¿Qué horario suele ser más fácil para usted: mañana (8 a 12), tarde (12 a 4) o noche (4 a 8)?\n',
+      text: '¿Qué suele ser más fácil para usted: en la mañana o en la tarde?\n',
     },
     {
       kind: 'instruction',
@@ -421,7 +421,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'branch', text: '[Si sigue diciendo No] ' },
     {
       kind: 'spoken',
-      text: 'Entiendo. Lamentablemente, no podemos agendar este tipo de visita sin este permiso. Si cambia de opinión, por favor vuelva a llamarnos al 201-620-9983 (TTY 711) o al número en la parte trasera de su tarjeta de miembro de Clover, de lunes a viernes de 8:00 am a 6:00 pm hora del Este. Gracias por elegir Clover Health.',
+      text: 'Entiendo. Lamentablemente, no podemos agendar este tipo de visita sin este permiso. Si cambia de opinión, por favor vuelva a llamarnos al 1-888-778-1478 (TTY 711) o al número en la parte trasera de su tarjeta de miembro de Clover, de lunes a viernes de 8:00 am a 6:00 pm hora del Este. Gracias por elegir Clover Health.',
     },
   ],
   'n7-slot-taken': [
@@ -497,7 +497,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n8-close': [
     {
       kind: 'spoken',
-      text: 'Recibirá una llamada de recordatorio el día anterior desde el 1-888-254-7488. Le recomiendo guardar ese número en su teléfono. Si necesita cambiar su cita, llame al 201-620-9983 (TTY 711) o al número que aparece en la parte trasera de su tarjeta de Clover.\n\nSolo para asegurarme de que expliqué todo con claridad, ¿podría repetirme el día y el tipo de visita que agendamos?\n',
+      text: 'Recibirá una llamada de recordatorio el día anterior a su cita. Si necesita cambiar su cita, llame al 1-888-778-1478 (TTY 711) o al número que aparece en la parte trasera de su tarjeta de Clover.\n\nSolo para asegurarme de que expliqué todo con claridad, ¿podría repetirme el día y el tipo de visita que agendamos?\n',
     },
     { kind: 'instruction', text: 'Corrige cualquier malentendido y confirma nuevamente.\n\n' },
     { kind: 'spoken', text: 'Muchas gracias por tomarse el tiempo de agendar su visita, ' },
@@ -516,7 +516,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
     {
       kind: 'spoken',
-      text: ', y le llamo de Clover Health sobre un beneficio sin costo disponible para los miembros de Clover. Estos servicios podrían hacerle elegible para recibir hasta $150 en recompensas.\n\nPor favor devuélvanos la llamada cuando le sea más conveniente al 201-620-9983 (TTY 711). Estamos disponibles de lunes a viernes de 8:00 am a 6:00 pm hora del Este. También puede llamar al número detrás de su tarjeta de miembro de Clover y preguntar por una Visita de Cuidado de Clover. ¡Que tenga un maravilloso día!',
+      text: ', y le llamo de Clover Health sobre un beneficio sin costo disponible para los miembros de Clover. Estos servicios podrían hacerle elegible para recibir hasta $150 en recompensas.\n\nPor favor devuélvanos la llamada cuando le sea más conveniente al 1-888-778-1478 (TTY 711). Estamos disponibles de lunes a viernes de 8:00 am a 6:00 pm hora del Este. También puede llamar al número detrás de su tarjeta de miembro de Clover y preguntar por una Visita de Cuidado de Clover. ¡Que tenga un maravilloso día!',
     },
   ],
 };
@@ -561,7 +561,7 @@ export const SPANISH_FAQ_TRANSLATIONS: Record<string, SpanishFaqTranslation> = {
   'faq-where-happen': {
     questionEs: '¿Dónde se realiza la visita?',
     answerEs:
-      'Puede completar la visita desde la comodidad de su hogar. Según el tipo de visita, el proveedor puede ir a su casa o conectarse con usted por video. No necesita viajar a un consultorio.',
+      'Puede completar la visita desde el lugar que le resulte más conveniente. Según el tipo de visita, el proveedor puede ir hasta donde usted esté o conectarse por video. No necesita viajar a un consultorio.',
   },
   'faq-how-long': {
     questionEs: '¿Cuánto dura la visita?',
@@ -574,13 +574,13 @@ export const SPANISH_FAQ_TRANSLATIONS: Record<string, SpanishFaqTranslation> = {
   'faq-who-meet': {
     questionEs: '¿Con quién me reuniré?',
     answerEs:
-      'Depende del tipo de visita agendada. Virtual: se reunirá con una enfermera especializada (Nurse Practitioner) de nuestro equipo. Video on Wheels: un asistente médico irá a su casa y le conectará por video con una enfermera especializada. En casa (In-Home): una enfermera especializada y un asistente médico acudirán a su hogar.',
+      'La respuesta depende del tipo de visita agendada. Virtual: se reunirá con una enfermera especializada (Nurse Practitioner) de nuestro equipo. Video on Wheels: un asistente médico de nuestro equipo irá hasta donde usted esté y también le ayudará a conectarse con una enfermera especializada. En casa (In-Home): una enfermera especializada y un asistente médico de nuestro equipo irán hasta donde usted esté.',
     instructionEs: 'Usa únicamente la descripción aprobada del personal según la modalidad.',
   },
   'faq-why-recommend-type': {
     questionEs: '¿Por qué recomiendan este tipo de visita?',
     answerEs:
-      'Con base en las opciones disponibles para usted, esta es la modalidad que Clover recomienda. Le permite completar la visita desde casa sin viajar. Si no le funciona, puedo verificar si hay otra opción disponible.',
+      'Con base en las opciones de visita disponibles para usted, esta es la opción que Clover recomienda. Le permite completar la visita desde el lugar que le resulte más conveniente, sin viajar. Si no le funciona, puedo verificar si hay otra opción disponible.',
   },
   'faq-how-video-work': {
     questionEs: '¿Cómo funciona una visita por video?',
@@ -615,7 +615,7 @@ export const SPANISH_FAQ_TRANSLATIONS: Record<string, SpanishFaqTranslation> = {
   'faq-pets': {
     questionEs: 'Tengo un perro u otra mascota.',
     answerEs:
-      'Gracias por avisarnos. Por la seguridad de todos, las mascotas deben mantenerse en otra habitación o en un área segura durante una visita en casa. Si eso no es posible, podemos ver la opción de una visita por video.',
+      'Gracias por avisarnos. Por la seguridad de todos, las mascotas deben mantenerse en otra habitación o en un área segura durante una visita en persona. Si eso no es posible, podemos ver la opción de una visita por video.',
   },
   'faq-caregiver': {
     questionEs: '¿Puede acompañarme mi cuidador o un familiar?',
@@ -683,11 +683,11 @@ export const SPANISH_FAQ_TRANSLATIONS: Record<string, SpanishFaqTranslation> = {
   'faq-change-cancel': {
     questionEs: '¿Qué hago si necesito cambiar o cancelar la visita?',
     answerEs:
-      'Llámenos al 201-620-9983 (TTY 711). También puede llamar al número que figura detrás de su tarjeta de miembro de Clover.',
+      'Llámenos al 1-888-778-1478 (TTY 711). También puede llamar al número que figura detrás de su tarjeta de miembro de Clover.',
   },
   'faq-miss-visit': {
     questionEs: '¿Qué pasa si pierdo la visita?',
-    answerEs: 'Llame al 201-620-9983 (TTY 711) y le ayudaremos a encontrar otro horario.',
+    answerEs: 'Llame al 1-888-778-1478 (TTY 711) y le ayudaremos a encontrar otro horario.',
   },
   'faq-why-calling': {
     questionEs: '¿Por qué me llaman ahora?',

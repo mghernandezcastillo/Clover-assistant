@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import {
   ClipboardList,
   FileText,
@@ -7,11 +8,25 @@ import {
   Settings,
   ShieldCheck,
 } from 'lucide-react';
-import { AgentSettingsModal } from './components/cockpit/AgentSettingsModal';
+import {
+  AgentSettingsModal,
+  CloudSyncState,
+  CloudUserProfile,
+} from './components/cockpit/AgentSettingsModal';
 import { LeftRouteRail } from './components/cockpit/LeftRouteRail';
 import { LiveCallStage } from './components/cockpit/LiveCallStage';
 import { RightDockTab, RightQuickDock } from './components/cockpit/RightQuickDock';
 import { DecisionChoice, getNodeById } from './data/decisionGraph';
+import { auth, signInWithGoogle, signOutUser } from './firebase';
+import {
+  bootstrapAndSubscribeUserCloudData,
+  deleteCustomScriptFromCloud,
+  resetAllCustomScriptsInCloud,
+  sanitizeSettingsForCloud,
+  saveCustomScriptToCloud,
+  saveUserSettingsToCloud,
+  serializeCloudSettings,
+} from './services/firebasePrefsSync';
 import {
   AgentPrefs,
   Lang,
@@ -58,12 +73,191 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [faqQuery, setFaqQuery] = useState('');
 
+  const [cloudUser, setCloudUser] = useState<CloudUserProfile | null>(null);
+  const [cloudSyncState, setCloudSyncState] = useState<CloudSyncState>('signed_out');
+  const [cloudAuthBusy, setCloudAuthBusy] = useState(false);
+  const [cloudAuthError, setCloudAuthError] = useState<string | null>(null);
+
   const memberInputRef = useRef<HTMLInputElement | null>(null);
   const faqSearchRef = useRef<HTMLInputElement | null>(null);
+  const prefsRef = useRef<AgentPrefs>(prefs);
+  prefsRef.current = prefs;
+
+  const cloudHydratedRef = useRef(false);
+  const lastCloudSettingsSigRef = useRef<string | null>(null);
+  const cloudSaveTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     saveAgentPrefs(prefs);
   }, [prefs]);
+
+  // Listen to Firebase Auth state
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setCloudUser({
+          uid: user.uid,
+          displayName: user.displayName,
+          email: user.email,
+        });
+        setCloudAuthError(null);
+      } else {
+        cloudHydratedRef.current = false;
+        lastCloudSettingsSigRef.current = null;
+        if (cloudSaveTimerRef.current !== null) {
+          window.clearTimeout(cloudSaveTimerRef.current);
+          cloudSaveTimerRef.current = null;
+        }
+        setCloudUser(null);
+        setCloudSyncState('signed_out');
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Bootstrap & subscribe to Firestore user settings + custom scripts when authenticated
+  useEffect(() => {
+    if (!cloudUser) return;
+
+    let cancelled = false;
+    let unsubscribeSnapshot: (() => void) | null = null;
+    cloudHydratedRef.current = false;
+    setCloudSyncState('syncing');
+
+    void bootstrapAndSubscribeUserCloudData(cloudUser.uid, prefsRef.current, {
+      onSettingsSnapshot: (cloudSettings) => {
+        if (cancelled) return;
+        lastCloudSettingsSigRef.current = serializeCloudSettings(cloudSettings);
+        setPrefs((prev) => ({
+          ...prev,
+          ...cloudSettings,
+        }));
+      },
+      onCustomScriptsSnapshot: (scriptsMap) => {
+        if (cancelled) return;
+        setPrefs((prev) => ({
+          ...prev,
+          customScripts: scriptsMap,
+        }));
+      },
+      onSyncReady: () => {
+        if (cancelled) return;
+        cloudHydratedRef.current = true;
+        setCloudSyncState('synced');
+      },
+      onSyncError: () => {
+        if (cancelled) return;
+        setCloudSyncState('error');
+      },
+    })
+      .then((unsub) => {
+        if (cancelled) {
+          unsub();
+        } else {
+          unsubscribeSnapshot = unsub;
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCloudSyncState('error');
+          setCloudAuthError(
+            prefsRef.current.lang === 'es'
+              ? 'No se pudo sincronizar con Google Firebase. Tus cambios siguen guardados localmente.'
+              : 'Could not sync with Google Firebase. Your changes remain saved locally.'
+          );
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      cloudHydratedRef.current = false;
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+    };
+  }, [cloudUser]);
+
+  const flushCloudSettingsSave = useCallback(() => {
+    if (cloudSaveTimerRef.current !== null) {
+      window.clearTimeout(cloudSaveTimerRef.current);
+      cloudSaveTimerRef.current = null;
+    }
+    if (!cloudUser || !cloudHydratedRef.current) return;
+
+    const current = prefsRef.current;
+    const sanitized = sanitizeSettingsForCloud(current);
+    const sig = serializeCloudSettings(sanitized);
+    if (sig === lastCloudSettingsSigRef.current) return;
+
+    lastCloudSettingsSigRef.current = sig;
+    setCloudSyncState('syncing');
+    void saveUserSettingsToCloud(cloudUser.uid, current)
+      .then((saved) => {
+        lastCloudSettingsSigRef.current = serializeCloudSettings(saved);
+        setCloudSyncState('synced');
+        setCloudAuthError(null);
+      })
+      .catch(() => {
+        setCloudSyncState('error');
+      });
+  }, [cloudUser]);
+
+  // Debounced cloud persistence for UserSettings changes (quota-friendly)
+  const settingsSignature = serializeCloudSettings(sanitizeSettingsForCloud(prefs));
+  useEffect(() => {
+    if (!cloudUser || !cloudHydratedRef.current) return;
+    if (settingsSignature === lastCloudSettingsSigRef.current) return;
+
+    if (cloudSaveTimerRef.current !== null) {
+      window.clearTimeout(cloudSaveTimerRef.current);
+    }
+
+    cloudSaveTimerRef.current = window.setTimeout(() => {
+      cloudSaveTimerRef.current = null;
+      flushCloudSettingsSave();
+    }, 1200);
+
+    return () => {
+      if (cloudSaveTimerRef.current !== null) {
+        window.clearTimeout(cloudSaveTimerRef.current);
+        cloudSaveTimerRef.current = null;
+      }
+    };
+  }, [cloudUser, settingsSignature, flushCloudSettingsSave]);
+
+  const handleSignInGoogle = useCallback(async () => {
+    setCloudAuthBusy(true);
+    setCloudAuthError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? '';
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setCloudAuthError(
+          prefsRef.current.lang === 'es'
+            ? 'No se pudo iniciar sesión con Google. Permite las ventanas emergentes e intenta de nuevo.'
+            : 'Google sign-in failed. Please allow popups and try again.'
+        );
+      }
+    } finally {
+      setCloudAuthBusy(false);
+    }
+  }, []);
+
+  const handleSignOutGoogle = useCallback(async () => {
+    flushCloudSettingsSave();
+    setCloudAuthBusy(true);
+    setCloudAuthError(null);
+    try {
+      await signOutUser();
+    } catch {
+      setCloudAuthError(
+        prefsRef.current.lang === 'es'
+          ? 'No se pudo cerrar sesión. Intenta de nuevo.'
+          : 'Could not sign out. Please try again.'
+      );
+    } finally {
+      setCloudAuthBusy(false);
+    }
+  }, [flushCloudSettingsSave]);
 
   const safeMemberIndex = Math.min(activeMemberIndex, Math.max(0, members.length - 1));
   const call = members[safeMemberIndex] ?? members[0];
@@ -83,38 +277,66 @@ export default function App() {
     setPrefs((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const handleSaveCustomScript = useCallback((nodeId: string, text: string) => {
-    setPrefs((prev) => {
-      const key = getCustomScriptKey(nodeId, prev.scriptLang);
-      const trimmed = text.trim();
-      const nextMap = { ...prev.customScripts };
-      if (!trimmed) {
+  const handleSaveCustomScript = useCallback(
+    (nodeId: string, text: string) => {
+      const scriptLang = prefsRef.current.scriptLang;
+      setPrefs((prev) => {
+        const key = getCustomScriptKey(nodeId, prev.scriptLang);
+        const trimmed = text.trim();
+        const nextMap = { ...prev.customScripts };
+        if (!trimmed) {
+          delete nextMap[key];
+          if (prev.scriptLang === 'en') {
+            delete nextMap[nodeId];
+          }
+        } else {
+          nextMap[key] = text;
+        }
+        return { ...prev, customScripts: nextMap };
+      });
+
+      if (cloudUser) {
+        setCloudSyncState('syncing');
+        void saveCustomScriptToCloud(cloudUser.uid, nodeId, scriptLang, text)
+          .then(() => setCloudSyncState('synced'))
+          .catch(() => setCloudSyncState('error'));
+      }
+    },
+    [cloudUser]
+  );
+
+  const handleResetCustomScript = useCallback(
+    (nodeId: string) => {
+      const scriptLang = prefsRef.current.scriptLang;
+      setPrefs((prev) => {
+        const key = getCustomScriptKey(nodeId, prev.scriptLang);
+        const nextMap = { ...prev.customScripts };
         delete nextMap[key];
         if (prev.scriptLang === 'en') {
           delete nextMap[nodeId];
         }
-      } else {
-        nextMap[key] = text;
-      }
-      return { ...prev, customScripts: nextMap };
-    });
-  }, []);
+        return { ...prev, customScripts: nextMap };
+      });
 
-  const handleResetCustomScript = useCallback((nodeId: string) => {
-    setPrefs((prev) => {
-      const key = getCustomScriptKey(nodeId, prev.scriptLang);
-      const nextMap = { ...prev.customScripts };
-      delete nextMap[key];
-      if (prev.scriptLang === 'en') {
-        delete nextMap[nodeId];
+      if (cloudUser) {
+        setCloudSyncState('syncing');
+        void deleteCustomScriptFromCloud(cloudUser.uid, nodeId, scriptLang)
+          .then(() => setCloudSyncState('synced'))
+          .catch(() => setCloudSyncState('error'));
       }
-      return { ...prev, customScripts: nextMap };
-    });
-  }, []);
+    },
+    [cloudUser]
+  );
 
   const handleResetAllCustomScripts = useCallback(() => {
     setPrefs((prev) => ({ ...prev, customScripts: {} }));
-  }, []);
+    if (cloudUser) {
+      setCloudSyncState('syncing');
+      void resetAllCustomScriptsInCloud(cloudUser.uid)
+        .then(() => setCloudSyncState('synced'))
+        .catch(() => setCloudSyncState('error'));
+    }
+  }, [cloudUser]);
 
   const handleUpdateCall = useCallback(
     (patch: Partial<LiveCallState>) => {
@@ -793,8 +1015,15 @@ export default function App() {
       <AgentSettingsModal
         open={settingsOpen}
         prefs={prefs}
+        cloudUser={cloudUser}
+        cloudSyncState={cloudSyncState}
+        cloudAuthBusy={cloudAuthBusy}
+        cloudAuthError={cloudAuthError}
         onUpdatePrefs={handleUpdatePrefs}
         onResetAllCustomScripts={handleResetAllCustomScripts}
+        onSignInGoogle={handleSignInGoogle}
+        onSignOutGoogle={handleSignOutGoogle}
+        onFlushCloudSave={flushCloudSettingsSave}
         onClose={() => setSettingsOpen(false)}
       />
     </div>

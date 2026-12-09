@@ -1,9 +1,20 @@
-import { AgentPrefs, Lang, ScriptSegment } from '../types';
+import { AgentPrefs, CloverPhoneContext, Lang, ScriptSegment } from '../types';
 import { SPANISH_NODE_SEGMENTS } from '../data/spanishScripts';
 import {
+  LEGACY_CLOVER_CALLBACK_PHONE,
+  LEGACY_CLOVER_REMINDER_PHONE,
   OFFICIAL_CLOVER_CALLBACK_PHONE,
-  OFFICIAL_CLOVER_REMINDER_PHONE,
 } from './storage';
+
+export type PhonePrefsSlice = Pick<
+  AgentPrefs,
+  | 'cloverCallbackPhone'
+  | 'phoneDeclineCallback'
+  | 'phoneConsentDeclined'
+  | 'phoneReschedule'
+  | 'phoneVoicemail'
+  | 'cloverReminderPhone'
+>;
 
 const KNOWN_VAR_TOKENS = new Set([
   '<Preferred Name>',
@@ -18,6 +29,44 @@ const KNOWN_VAR_TOKENS = new Set([
   '<Video / In-home / Video on Wheels / Virtual>',
   '<Confirmed Address / Phone / Email>',
 ]);
+
+export function getNodePhoneContext(nodeId: string): CloverPhoneContext {
+  switch (nodeId) {
+    case 'n4-decline':
+    case 'n4-concern':
+      return 'decline';
+    case 'n7-consent-denied':
+    case 'n7-consent':
+      return 'consent';
+    case 'n8-close':
+      return 'reschedule';
+    case 'n-voicemail':
+      return 'voicemail';
+    default:
+      return 'general';
+  }
+}
+
+export function getPhoneForContext(
+  prefs: PhonePrefsSlice,
+  context: CloverPhoneContext = 'general'
+): string {
+  const fallback =
+    prefs.cloverCallbackPhone?.trim() || OFFICIAL_CLOVER_CALLBACK_PHONE;
+
+  switch (context) {
+    case 'decline':
+      return prefs.phoneDeclineCallback?.trim() || fallback;
+    case 'consent':
+      return prefs.phoneConsentDeclined?.trim() || fallback;
+    case 'reschedule':
+      return prefs.phoneReschedule?.trim() || fallback;
+    case 'voicemail':
+      return prefs.phoneVoicemail?.trim() || fallback;
+    default:
+      return fallback;
+  }
+}
 
 export function getCustomScriptKey(nodeId: string, scriptLang: Lang): string {
   return `${nodeId}:${scriptLang}`;
@@ -51,24 +100,59 @@ export function getDefaultSegmentsForLang(
 
 export function applyCustomPhonesToText(
   text: string,
-  prefs: Pick<AgentPrefs, 'cloverCallbackPhone' | 'cloverReminderPhone'>
+  prefs: PhonePrefsSlice,
+  context: CloverPhoneContext = 'general'
 ): string {
   let out = text;
-  const cb = prefs.cloverCallbackPhone.trim() || OFFICIAL_CLOVER_CALLBACK_PHONE;
-  const rem = prefs.cloverReminderPhone.trim() || OFFICIAL_CLOVER_REMINDER_PHONE;
+  const targetPhone = getPhoneForContext(prefs, context);
+  const rem = prefs.cloverReminderPhone?.trim() || '';
 
-  if (cb !== OFFICIAL_CLOVER_CALLBACK_PHONE) {
-    out = out.split(OFFICIAL_CLOVER_CALLBACK_PHONE).join(cb);
+  if (targetPhone !== OFFICIAL_CLOVER_CALLBACK_PHONE) {
+    out = out.split(OFFICIAL_CLOVER_CALLBACK_PHONE).join(targetPhone);
   }
-  if (rem !== OFFICIAL_CLOVER_REMINDER_PHONE) {
-    out = out.split(OFFICIAL_CLOVER_REMINDER_PHONE).join(rem);
+  if (out.includes(LEGACY_CLOVER_CALLBACK_PHONE)) {
+    out = out.split(LEGACY_CLOVER_CALLBACK_PHONE).join(targetPhone);
   }
+
+  if (rem) {
+    if (out.includes(LEGACY_CLOVER_REMINDER_PHONE)) {
+      out = out.split(LEGACY_CLOVER_REMINDER_PHONE).join(rem);
+    }
+    if (
+      out.includes(
+        'You will receive a reminder call the day before your appointment.'
+      )
+    ) {
+      out = out
+        .split(
+          'You will receive a reminder call the day before your appointment.'
+        )
+        .join(
+          `You will receive a reminder call the day before from ${rem}. You may want to save that number in your phone.`
+        );
+    }
+    if (
+      out.includes(
+        'Recibirá una llamada de recordatorio el día anterior a su cita.'
+      )
+    ) {
+      out = out
+        .split(
+          'Recibirá una llamada de recordatorio el día anterior a su cita.'
+        )
+        .join(
+          `Recibirá una llamada de recordatorio el día anterior desde el ${rem}. Le recomiendo guardar ese número en su teléfono.`
+        );
+    }
+  }
+
   return out;
 }
 
 export function serializeSegmentsToEditableText(
   segments: ScriptSegment[],
-  prefs: Pick<AgentPrefs, 'cloverCallbackPhone' | 'cloverReminderPhone'>
+  prefs: PhonePrefsSlice,
+  context: CloverPhoneContext = 'general'
 ): string {
   const combined = segments
     .map((seg) => {
@@ -79,14 +163,15 @@ export function serializeSegmentsToEditableText(
     })
     .join('');
 
-  return applyCustomPhonesToText(combined, prefs);
+  return applyCustomPhonesToText(combined, prefs, context);
 }
 
 export function parseCustomScriptToSegments(
   rawText: string,
-  prefs: Pick<AgentPrefs, 'cloverCallbackPhone' | 'cloverReminderPhone'>
+  prefs: PhonePrefsSlice,
+  context: CloverPhoneContext = 'general'
 ): ScriptSegment[] {
-  const withPhones = applyCustomPhonesToText(rawText, prefs);
+  const withPhones = applyCustomPhonesToText(rawText, prefs, context);
   const tokenRegex = /(<[^>]+>|\[[^\]]+\])/g;
   const parts = withPhones.split(tokenRegex);
   const segments: ScriptSegment[] = [];
@@ -108,18 +193,16 @@ export function parseCustomScriptToSegments(
 export function resolveNodeSegments(
   nodeId: string,
   defaultEnSegments: ScriptSegment[],
-  prefs: Pick<
-    AgentPrefs,
-    'cloverCallbackPhone' | 'cloverReminderPhone' | 'customScripts' | 'scriptLang'
-  >
+  prefs: PhonePrefsSlice & Pick<AgentPrefs, 'customScripts' | 'scriptLang'>
 ): ScriptSegment[] {
+  const context = getNodePhoneContext(nodeId);
   const custom = getCustomScriptForLang(
     prefs.customScripts,
     nodeId,
     prefs.scriptLang
   );
   if (custom) {
-    return parseCustomScriptToSegments(custom, prefs);
+    return parseCustomScriptToSegments(custom, prefs, context);
   }
 
   const baseSegments = getDefaultSegmentsForLang(
@@ -132,7 +215,7 @@ export function resolveNodeSegments(
     if (seg.kind === 'variable') return seg;
     return {
       ...seg,
-      text: applyCustomPhonesToText(seg.text, prefs),
+      text: applyCustomPhonesToText(seg.text, prefs, context),
     };
   });
 }

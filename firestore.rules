@@ -1,0 +1,227 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net — default deny everything not explicitly permitted
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isUserParentOwner(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // Validation Blueprint: UserSettings (/users/{userId})
+    function isValidUserSettings(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'agentName',
+          'lang',
+          'scriptLang',
+          'mobileTextScale',
+          'cloverCallbackPhone',
+          'phoneDeclineCallback',
+          'phoneConsentDeclined',
+          'phoneReschedule',
+          'phoneVoicemail',
+          'cloverReminderPhone',
+          'cloverHours',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'agentName',
+          'lang',
+          'scriptLang',
+          'mobileTextScale',
+          'cloverCallbackPhone',
+          'phoneDeclineCallback',
+          'phoneConsentDeclined',
+          'phoneReschedule',
+          'phoneVoicemail',
+          'cloverReminderPhone',
+          'cloverHours',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.agentName is string &&
+        data.agentName.size() <= 80 &&
+        data.lang is string &&
+        data.lang in ['es', 'en'] &&
+        data.scriptLang is string &&
+        data.scriptLang in ['es', 'en'] &&
+        data.mobileTextScale is string &&
+        data.mobileTextScale in ['compact', 'normal', 'large'] &&
+        data.cloverCallbackPhone is string &&
+        data.cloverCallbackPhone.size() <= 40 &&
+        data.phoneDeclineCallback is string &&
+        data.phoneDeclineCallback.size() <= 40 &&
+        data.phoneConsentDeclined is string &&
+        data.phoneConsentDeclined.size() <= 40 &&
+        data.phoneReschedule is string &&
+        data.phoneReschedule.size() <= 40 &&
+        data.phoneVoicemail is string &&
+        data.phoneVoicemail.size() <= 40 &&
+        data.cloverReminderPhone is string &&
+        data.cloverReminderPhone.size() <= 40 &&
+        data.cloverHours is string &&
+        data.cloverHours.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CustomScript (/users/{userId}/customScripts/{scriptId})
+    function isValidCustomScript(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'nodeId',
+          'scriptLang',
+          'text',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'nodeId',
+          'scriptLang',
+          'text',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.nodeId is string &&
+        data.nodeId.size() >= 1 &&
+        data.nodeId.size() <= 64 &&
+        data.nodeId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.scriptLang is string &&
+        data.scriptLang in ['es', 'en'] &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 8000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isSignedIn() &&
+        isValidId(userId) &&
+        userId == request.auth.uid &&
+        (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if false;
+
+      allow create: if isEmailVerified() &&
+        isValidId(userId) &&
+        userId == request.auth.uid &&
+        isValidUserSettings(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified() &&
+        isValidId(userId) &&
+        userId == request.auth.uid &&
+        isValidUserSettings(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'agentName',
+          'lang',
+          'scriptLang',
+          'mobileTextScale',
+          'cloverCallbackPhone',
+          'phoneDeclineCallback',
+          'phoneConsentDeclined',
+          'phoneReschedule',
+          'phoneVoicemail',
+          'cloverReminderPhone',
+          'cloverHours',
+          'updatedAt'
+        ]);
+
+      allow delete: if isEmailVerified() &&
+        isValidId(userId) &&
+        userId == request.auth.uid &&
+        existing().ownerId == request.auth.uid;
+
+      // Subcollection: /users/{userId}/customScripts/{scriptId}
+      match /customScripts/{scriptId} {
+        allow get: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(scriptId) &&
+          userId == request.auth.uid &&
+          (resource == null || existing().ownerId == request.auth.uid) &&
+          isUserParentOwner(userId);
+
+        allow list: if isSignedIn() &&
+          isValidId(userId) &&
+          userId == request.auth.uid &&
+          resource.data.ownerId == request.auth.uid &&
+          isUserParentOwner(userId);
+
+        allow create: if isEmailVerified() &&
+          isValidId(userId) &&
+          isValidId(scriptId) &&
+          userId == request.auth.uid &&
+          isValidCustomScript(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isUserParentOwner(userId);
+
+        allow update: if isEmailVerified() &&
+          isValidId(userId) &&
+          isValidId(scriptId) &&
+          userId == request.auth.uid &&
+          isValidCustomScript(incoming()) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().nodeId == existing().nodeId &&
+          incoming().scriptLang == existing().scriptLang &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['text', 'updatedAt']) &&
+          isUserParentOwner(userId);
+
+        allow delete: if isEmailVerified() &&
+          isValidId(userId) &&
+          isValidId(scriptId) &&
+          userId == request.auth.uid &&
+          existing().ownerId == request.auth.uid &&
+          isUserParentOwner(userId);
+      }
+    }
+  }
+}
