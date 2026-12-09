@@ -155,30 +155,92 @@ export function AgentSettingsModal({
               </div>
 
               <p className="mt-2 rounded-lg border border-[#212E29] bg-[#0B0F0E] px-3 py-2 text-xs leading-relaxed text-[#8FA49C]">
-                “My name is{' '}
-                <span
-                  className={
-                    prefs.agentName.trim()
-                      ? 'font-semibold text-[#34D399]'
-                      : 'font-semibold text-[#E879F9]'
-                  }
-                >
-                  {previewName}
-                </span>
-                , and I’m calling from Dr. Mark Spektor’s office…”
+                {prefs.scriptLang === 'es' ? (
+                  <>
+                    “Mi nombre es{' '}
+                    <span
+                      className={
+                        prefs.agentName.trim()
+                          ? 'font-semibold text-[#34D399]'
+                          : 'font-semibold text-[#E879F9]'
+                      }
+                    >
+                      {previewName}
+                    </span>
+                    , y le llamo de la oficina del Dr. Mark Spektor…”
+                  </>
+                ) : (
+                  <>
+                    “My name is{' '}
+                    <span
+                      className={
+                        prefs.agentName.trim()
+                          ? 'font-semibold text-[#34D399]'
+                          : 'font-semibold text-[#E879F9]'
+                      }
+                    >
+                      {previewName}
+                    </span>
+                    , and I’m calling from Dr. Mark Spektor’s office…”
+                  </>
+                )}
               </p>
             </div>
 
-            {/* Guide Language */}
+            {/* Spoken Call Script Language (EN Official vs ES Spanish Call) */}
             <div className="flex items-center justify-between gap-3 border-t border-[#212E29] pt-3">
-              <div>
+              <div className="min-w-0">
                 <span className="block text-xs font-semibold text-[#E2ECE7]">
-                  {lang === 'es' ? 'Idioma de la guía' : 'Guide language'}
+                  {lang === 'es'
+                    ? 'Idioma del guion hablado'
+                    : 'Spoken call script language'}
+                </span>
+                <span className="text-[11px] text-[#8FA49C]">
+                  {prefs.scriptLang === 'en'
+                    ? lang === 'es'
+                      ? 'EN oficial intacto (guion original)'
+                      : 'Official EN script untouched'
+                    : lang === 'es'
+                      ? 'Guiones, fechas y FAQs en español'
+                      : 'Scripts, dates & FAQs in Spanish'}
+                </span>
+              </div>
+              <div className="flex shrink-0 rounded-lg border border-[#24332D] bg-[#0B0F0E] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => onUpdatePrefs({ scriptLang: 'en' })}
+                  className={`min-h-[36px] rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    prefs.scriptLang === 'en'
+                      ? 'bg-[#10B981] text-[#051B14]'
+                      : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+                  }`}
+                >
+                  EN {lang === 'es' ? 'Oficial' : 'Official'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onUpdatePrefs({ scriptLang: 'es' })}
+                  className={`min-h-[36px] rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    prefs.scriptLang === 'es'
+                      ? 'bg-[#10B981] text-[#051B14]'
+                      : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+                  }`}
+                >
+                  ES {lang === 'es' ? 'Español' : 'Spanish'}
+                </button>
+              </div>
+            </div>
+
+            {/* Guide / App Interface Language */}
+            <div className="flex items-center justify-between gap-3 border-t border-[#212E29] pt-3">
+              <div className="min-w-0">
+                <span className="block text-xs font-semibold text-[#E2ECE7]">
+                  {lang === 'es' ? 'Idioma de la app (guía)' : 'App & guide language'}
                 </span>
                 <span className="text-[11px] text-[#8FA49C]">
                   {lang === 'es'
-                    ? 'El guion oficial siempre está en inglés'
-                    : 'Official call script stays in English'}
+                    ? 'Botones, reglas y tips del panel'
+                    : 'Buttons, rules & coaching tips'}
                 </span>
               </div>
               <div className="flex shrink-0 rounded-lg border border-[#24332D] bg-[#0B0F0E] p-0.5">

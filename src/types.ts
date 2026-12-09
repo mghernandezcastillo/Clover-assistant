@@ -208,6 +208,7 @@ export type MobileModule = 'script' | 'flow' | 'verify' | 'faqs' | 'crm';
 export interface AgentPrefs {
   agentName: string;
   lang: Lang;
+  scriptLang: Lang;
   mobileTextScale: MobileTextScale;
   cloverCallbackPhone: string;
   cloverReminderPhone: string;
@@ -216,11 +217,15 @@ export interface AgentPrefs {
 }
 
 export interface LiveCallState {
+  id: string;
   activeNodeId: string;
   trail: string[];
   memberName: string;
   memberSinceYear: string;
   priorCcvDate: string;
+  authorizedRepName: string;
+  authorizedRepRelation: string;
+  thirdPartyVerbalConsent: boolean;
   verifiedPoints: string[];
   visitType: VisitTypeOption;
   slotOption1: string;

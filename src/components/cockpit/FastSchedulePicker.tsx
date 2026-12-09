@@ -21,6 +21,7 @@ type ScheduleTarget = 'slot1' | 'slot2' | 'confirmed';
 
 interface FastSchedulePickerProps {
   lang: Lang;
+  scriptLang: Lang;
   nodeId: string;
   call: LiveCallState;
   isMobileSheet: boolean;
@@ -30,6 +31,7 @@ interface FastSchedulePickerProps {
 
 export function FastSchedulePicker({
   lang,
+  scriptLang,
   nodeId,
   call,
   isMobileSheet,
@@ -40,11 +42,13 @@ export function FastSchedulePicker({
   const contactInputRef = useRef<HTMLInputElement | null>(null);
   const dateInputRef = useRef<HTMLInputElement | null>(null);
 
-  const isVirtual = nodeId === 'n7-schedule-virtual';
+  const isVirtual =
+    nodeId === 'n7-schedule-virtual' ||
+    (nodeId === 'n7-slot-taken' && call.visitType === 'Virtual (Video)');
 
   const upcomingDays = useMemo(
-    () => generateUpcomingDays(14, call.includeWeekends),
-    [call.includeWeekends]
+    () => generateUpcomingDays(14, call.includeWeekends, scriptLang),
+    [call.includeWeekends, scriptLang]
   );
 
   const activeMeta: SlotSelectionMeta =
@@ -59,16 +63,18 @@ export function FastSchedulePicker({
     nextMeta: SlotSelectionMeta
   ) => {
     const formattedDate = nextMeta.dateIso
-      ? formatIsoToScriptDate(nextMeta.dateIso)
+      ? formatIsoToScriptDate(nextMeta.dateIso, scriptLang)
       : '';
     const formattedWindow = getBlockWindowText(
       nextMeta.block,
-      nextMeta.customTime
+      nextMeta.customTime,
+      scriptLang
     );
     const combinedSlot = buildSlotScriptString(
       nextMeta.dateIso,
       nextMeta.block,
-      nextMeta.customTime
+      nextMeta.customTime,
+      scriptLang
     );
 
     if (which === 'slot1') {
@@ -118,11 +124,12 @@ export function FastSchedulePicker({
       onUpdateCall({
         confirmedMeta: { ...sourceMeta },
         confirmedDate: sourceMeta.dateIso
-          ? formatIsoToScriptDate(sourceMeta.dateIso)
+          ? formatIsoToScriptDate(sourceMeta.dateIso, scriptLang)
           : '',
         confirmedTime: getBlockWindowText(
           sourceMeta.block,
-          sourceMeta.customTime
+          sourceMeta.customTime,
+          scriptLang
         ),
       });
     } else if (sourceText.trim()) {
@@ -175,9 +182,13 @@ export function FastSchedulePicker({
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold text-[#E2ECE7]">
-            {lang === 'es'
-              ? 'Agendador rápido (rellena guion en inglés)'
-              : 'Fast Scheduler (fills script in English)'}
+            {scriptLang === 'es'
+              ? lang === 'es'
+                ? 'Agendador rápido (rellena guion en español)'
+                : 'Fast Scheduler (fills script in Spanish)'
+              : lang === 'es'
+                ? 'Agendador rápido (rellena guion en inglés)'
+                : 'Fast Scheduler (fills script in English)'}
           </span>
           {call.visitType && (
             <span className="truncate font-mono text-[11px] text-[#34D399]">

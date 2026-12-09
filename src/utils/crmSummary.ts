@@ -27,7 +27,11 @@ export function getOutcomeLabel(outcome: CallOutcome, lang: 'es' | 'en'): string
   }
 }
 
-export function buildCrmSummary(call: LiveCallState, agentName: string): string {
+export function buildCrmSummary(
+  call: LiveCallState,
+  agentName: string,
+  reminderPhone = '1-888-254-7488'
+): string {
   const verifiedDone = call.verifiedPoints.length >= 3;
   const verificationLine = verifiedDone
     ? `Yes (${call.verifiedPoints.length}/3+: ${call.verifiedPoints.join(', ')})`
@@ -60,12 +64,47 @@ export function buildCrmSummary(call: LiveCallState, agentName: string): string 
     return call.consentStatus;
   })();
 
+  const hasThirdParty =
+    call.thirdPartyVerbalConsent ||
+    Boolean(call.authorizedRepName.trim()) ||
+    Boolean(call.authorizedRepRelation.trim());
+
+  const thirdPartyLine = (() => {
+    if (!hasThirdParty) return null;
+    const whoParts = [
+      call.authorizedRepName.trim(),
+      call.authorizedRepRelation.trim() ? `(${call.authorizedRepRelation.trim()})` : '',
+    ].filter(Boolean);
+    const who = whoParts.length > 0 ? whoParts.join(' ') : 'Authorized representative';
+    const consentStatus = call.thirdPartyVerbalConsent
+      ? 'Verbal consent obtained from member'
+      : 'Verbal consent NOT marked';
+    return `Third-party caller: ${who} — ${consentStatus}`;
+  })();
+
+  const caregiverCombined = (() => {
+    const base = call.caregiverNotes.trim();
+    if (base) return base;
+    if (hasThirdParty) {
+      const who = [
+        call.authorizedRepName.trim(),
+        call.authorizedRepRelation.trim() ? `(${call.authorizedRepRelation.trim()})` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return who ? `Authorized on call: ${who}` : 'Authorized representative on call';
+    }
+    return 'None';
+  })();
+
   const outcomeEn = getOutcomeLabel(call.outcome, 'en');
+  const remPhone = reminderPhone.trim() || '1-888-254-7488';
 
   const lines: string[] = [
     'CLOVER CARE VISIT (CCV) — AFTER-CALL SUMMARY',
     agentName.trim() ? `Agent: ${agentName.trim()}` : null,
     call.memberName.trim() ? `Member: ${call.memberName.trim()}` : null,
+    thirdPartyLine,
     `Disposition: ${outcomeEn}`,
     '---',
     `1. Verification completed: ${verificationLine}`,
@@ -75,10 +114,10 @@ export function buildCrmSummary(call: LiveCallState, agentName: string): string 
     `5. Address / virtual contact confirmed: ${contactLine}`,
     `6. Telehealth consent obtained: ${consentLine}`,
     `7. Language / accessibility needs: ${call.languageNeeds.trim() || 'None reported'}`,
-    `8. Caregiver involvement requested: ${call.caregiverNotes.trim() || 'None'}`,
+    `8. Caregiver involvement requested: ${caregiverCombined}`,
     `9. Member concern or goal: ${call.memberConcern.trim() || 'None noted'}`,
     `10. Medicines-ready instruction provided: ${call.medicinesReadyProvided ? 'Yes' : 'No'}`,
-    `11. Reminder process (1-888-254-7488) & teach-back explained: ${
+    `11. Reminder process (${remPhone}) & teach-back explained: ${
       call.reminderExplained || call.teachBackConfirmed ? 'Yes' : 'No'
     }`,
     `12. Callback scheduled: ${call.callbackTime.trim() || 'No'}`,
@@ -88,6 +127,30 @@ export function buildCrmSummary(call: LiveCallState, agentName: string): string 
   ].filter((line): line is string => line !== null);
 
   return lines.join('\n');
+}
+
+export function buildHouseholdCrmSummary(
+  members: LiveCallState[],
+  agentName: string,
+  reminderPhone = '1-888-254-7488'
+): string {
+  if (members.length <= 1) {
+    return buildCrmSummary(members[0], agentName, reminderPhone);
+  }
+
+  return members
+    .map((member, idx) => {
+      const label = member.memberName.trim()
+        ? `MEMBER ${idx + 1} OF ${members.length}: ${member.memberName.trim().toUpperCase()}`
+        : `MEMBER ${idx + 1} OF ${members.length}`;
+      const divider = '========================================';
+      return `${divider}\n${label}\n${divider}\n${buildCrmSummary(
+        member,
+        agentName,
+        reminderPhone
+      )}`;
+    })
+    .join('\n\n');
 }
 
 export async function copyTextToClipboard(text: string): Promise<boolean> {

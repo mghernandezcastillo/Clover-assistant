@@ -1,5 +1,6 @@
 import { RefObject, useMemo, useState } from 'react';
 import {
+  Activity,
   Check,
   ChevronDown,
   ChevronUp,
@@ -11,9 +12,14 @@ import {
   Unlock,
 } from 'lucide-react';
 import { FAQ_ITEMS, STEP_4_CONCERNS } from '../../data/cloverScript';
+import {
+  SPANISH_FAQ_TRANSLATIONS,
+  VISIT_EXAM_EXAMPLES,
+} from '../../data/spanishScripts';
 import { AgentPrefs, FaqCategory, Lang, LiveCallState } from '../../types';
 import {
   buildCrmSummary,
+  buildHouseholdCrmSummary,
   copyTextToClipboard,
   VERIFY_POINT_LABELS,
 } from '../../utils/crmSummary';
@@ -24,6 +30,8 @@ export type RightDockTab = 'verify' | 'objections' | 'crm';
 interface RightQuickDockProps {
   prefs: AgentPrefs;
   call: LiveCallState;
+  members: LiveCallState[];
+  activeMemberIndex: number;
   activeTab: RightDockTab;
   faqQuery: string;
   faqSearchRef: RefObject<HTMLInputElement | null>;
@@ -39,6 +47,8 @@ interface RightQuickDockProps {
 export function RightQuickDock({
   prefs,
   call,
+  members,
+  activeMemberIndex,
   activeTab,
   faqQuery,
   faqSearchRef,
@@ -52,10 +62,13 @@ export function RightQuickDock({
 }: RightQuickDockProps) {
   const [faqCategory, setFaqCategory] = useState<'all' | FaqCategory>('all');
   const [expandedFaqId, setExpandedFaqId] = useState<string | null>(FAQ_ITEMS[0].id);
-  const [copiedCrm, setCopiedCrm] = useState(false);
+  const [copiedSingle, setCopiedSingle] = useState(false);
+  const [copiedAll, setCopiedAll] = useState(false);
   const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
+  const [vitalsExpandedInDock, setVitalsExpandedInDock] = useState(false);
 
   const lang: Lang = prefs.lang;
+  const scriptLang: Lang = prefs.scriptLang;
   const agentName = prefs.agentName;
 
   const filteredFaqs = useMemo(() => {
@@ -63,25 +76,41 @@ export function RightQuickDock({
     return FAQ_ITEMS.filter((item) => {
       if (faqCategory !== 'all' && item.category !== faqCategory) return false;
       if (!q) return true;
+      const es = SPANISH_FAQ_TRANSLATIONS[item.id];
       return (
         item.question.toLowerCase().includes(q) ||
         item.answer.toLowerCase().includes(q) ||
         item.coachingTipEs.toLowerCase().includes(q) ||
-        item.coachingTipEn.toLowerCase().includes(q)
+        item.coachingTipEn.toLowerCase().includes(q) ||
+        (es?.questionEs.toLowerCase().includes(q) ?? false) ||
+        (es?.answerEs.toLowerCase().includes(q) ?? false)
       );
     });
   }, [faqCategory, faqQuery]);
 
   const crmSummaryText = useMemo(
-    () => buildCrmSummary(call, agentName),
-    [call, agentName]
+    () => buildCrmSummary(call, agentName, prefs.cloverReminderPhone),
+    [call, agentName, prefs.cloverReminderPhone]
   );
 
-  const handleCopyCrm = async () => {
+  const householdCrmSummaryText = useMemo(
+    () => buildHouseholdCrmSummary(members, agentName, prefs.cloverReminderPhone),
+    [members, agentName, prefs.cloverReminderPhone]
+  );
+
+  const handleCopyCrmSingle = async () => {
     const ok = await copyTextToClipboard(crmSummaryText);
     if (ok) {
-      setCopiedCrm(true);
-      window.setTimeout(() => setCopiedCrm(false), 2000);
+      setCopiedSingle(true);
+      window.setTimeout(() => setCopiedSingle(false), 2000);
+    }
+  };
+
+  const handleCopyCrmAll = async () => {
+    const ok = await copyTextToClipboard(householdCrmSummaryText);
+    if (ok) {
+      setCopiedAll(true);
+      window.setTimeout(() => setCopiedAll(false), 2000);
     }
   };
 
@@ -132,12 +161,16 @@ export function RightQuickDock({
                 : 'text-[#8FA49C] hover:text-[#F3F7F5]'
             }`}
           >
-            {lang === 'es' ? 'Resumen CRM' : 'CRM Summary'}
+            {members.length > 1
+              ? `CRM (${members.length})`
+              : lang === 'es'
+                ? 'Resumen CRM'
+                : 'CRM Summary'}
           </button>
         </div>
       </div>
 
-      {/* TAB 1: HIPAA 3-POINT VERIFICATION GATE & PINNED OFFICIAL NUMBERS */}
+      {/* TAB 1: HIPAA 3-POINT VERIFICATION GATE, OFFICIAL NUMBERS & CLINICAL CHECKS */}
       {activeTab === 'verify' && (
         <div className="cockpit-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3 lg:space-y-4 lg:p-4">
           <div className="space-y-2 border-b border-[#212E29] pb-2.5 lg:space-y-3 lg:pb-4">
@@ -193,11 +226,7 @@ export function RightQuickDock({
                       <span className="truncate">{pt}</span>
                     </span>
                     <span className="shrink-0 font-mono text-[10px]">
-                      {checked
-                        ? 'OK'
-                        : lang === 'es'
-                          ? 'MARCAR'
-                          : 'CHECK'}
+                      {checked ? 'OK' : lang === 'es' ? 'MARCAR' : 'CHECK'}
                     </span>
                   </button>
                 );
@@ -249,6 +278,44 @@ export function RightQuickDock({
                     : 'Do not mention prior visits, doctors, or health conditions, and never prompt answers.'}
               </p>
             </div>
+          </div>
+
+          {/* Collapsible Clinical Checks: Vital Signs, Physical Exam & Enhanced Testing */}
+          <div className="rounded-xl border border-[#212E29] bg-[#0E1412]">
+            <button
+              type="button"
+              onClick={() => setVitalsExpandedInDock((prev) => !prev)}
+              className="flex min-h-[38px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-[#E2ECE7]"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Activity className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                <span>
+                  {lang === 'es'
+                    ? 'Signos vitales, examen y pruebas'
+                    : 'Vital Signs, Exam & Testing'}
+                </span>
+              </span>
+              {vitalsExpandedInDock ? (
+                <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[#8FA49C]" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#8FA49C]" />
+              )}
+            </button>
+
+            {vitalsExpandedInDock && (
+              <div className="space-y-2.5 border-t border-[#1D2823] px-3 py-2.5 text-[11px]">
+                {VISIT_EXAM_EXAMPLES.map((group) => (
+                  <div key={group.id}>
+                    <p className="font-semibold text-[#34D399]">
+                      {scriptLang === 'es' ? group.titleEs : group.titleEn}
+                    </p>
+                    <p className="mt-0.5 leading-relaxed text-[#D1DDD8]">
+                      {(scriptLang === 'es' ? group.itemsEs : group.itemsEn).join(' · ')}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Pinned Exact Numbers & Golden Rules (Editable via Settings) */}
@@ -331,7 +398,7 @@ export function RightQuickDock({
         </div>
       )}
 
-      {/* TAB 2: INSTANT OBJECTIONS & 24 APPROVED FAQS */}
+      {/* TAB 2: INSTANT OBJECTIONS & APPROVED FAQS (BILINGUAL EN/ES + VITALS IN WHAT-HAPPENS) */}
       {activeTab === 'objections' && (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="shrink-0 space-y-2 border-b border-[#212E29] p-3 lg:space-y-2.5 lg:p-3.5">
@@ -347,14 +414,14 @@ export function RightQuickDock({
                 }}
                 placeholder={
                   lang === 'es'
-                    ? 'Buscar $150, mascotas, doctor, video...'
-                    : 'Search $150, pets, doctor, video...'
+                    ? 'Buscar $150, vitales, mascotas, doctor, video...'
+                    : 'Search $150, vitals, pets, doctor, video...'
                 }
                 className="h-9 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] pl-8 pr-3 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:h-auto lg:py-1.5"
               />
             </div>
 
-            {/* Category Filter Buttons (Single-line 5-col grid on mobile) */}
+            {/* Category Filter Buttons */}
             <div className="grid grid-cols-5 gap-1 lg:flex lg:flex-wrap">
               {(
                 [
@@ -380,8 +447,19 @@ export function RightQuickDock({
               ))}
             </div>
 
-            {/* 7 Step-4 Quick Concern Jumpers (1-row horizontal rail on mobile, wrap on desktop) */}
+            {/* 7 Step-4 Quick Concern Jumpers + 1-Tap Vitals/What-Happens Jumper */}
             <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:gap-1 lg:overflow-visible lg:pb-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setFaqCategory('all');
+                  onChangeFaqQuery('');
+                  setExpandedFaqId('faq-what-happens');
+                }}
+                className="shrink-0 rounded-md border border-[#10B981]/45 bg-[#11231C] px-2.5 py-1 text-[11px] font-medium text-[#34D399] whitespace-nowrap hover:bg-[#173127] lg:rounded lg:px-2 lg:py-0.5 lg:text-[10px]"
+              >
+                {lang === 'es' ? 'Signos vitales / Qué revisan' : 'Vitals & Checks'}
+              </button>
               {STEP_4_CONCERNS.map((c) => (
                 <button
                   key={c.linkedFaqId}
@@ -393,7 +471,7 @@ export function RightQuickDock({
                   }}
                   className="shrink-0 rounded-md border border-[#24332D] bg-[#0E1412] px-2.5 py-1 text-[11px] text-[#9CAFA7] whitespace-nowrap hover:border-[#10B981]/50 hover:text-[#F3F7F5] lg:rounded lg:px-2 lg:py-0.5 lg:text-[10px]"
                 >
-                  {c.en.replace('The member ', '')}
+                  {scriptLang === 'es' ? c.es : c.en.replace('The member ', '')}
                 </button>
               ))}
             </div>
@@ -409,6 +487,16 @@ export function RightQuickDock({
             ) : (
               filteredFaqs.map((faq) => {
                 const isOpen = expandedFaqId === faq.id;
+                const esTrans = SPANISH_FAQ_TRANSLATIONS[faq.id];
+                const displayQuestion =
+                  scriptLang === 'es' && esTrans ? esTrans.questionEs : faq.question;
+                const displayAnswer =
+                  scriptLang === 'es' && esTrans ? esTrans.answerEs : faq.answer;
+                const displayInstruction =
+                  scriptLang === 'es' && esTrans?.instructionEs
+                    ? esTrans.instructionEs
+                    : faq.instruction;
+
                 return (
                   <div key={faq.id} className="py-2.5">
                     <button
@@ -417,7 +505,7 @@ export function RightQuickDock({
                       className="flex min-h-[36px] w-full items-center justify-between gap-2 text-left lg:min-h-0 lg:items-start"
                     >
                       <span className="text-xs font-semibold leading-snug text-[#FCA5A5]">
-                        {faq.question}
+                        {displayQuestion}
                       </span>
                       <span className="shrink-0 text-[#6E857C] lg:pt-0.5">
                         {isOpen ? (
@@ -431,12 +519,31 @@ export function RightQuickDock({
                     {isOpen && (
                       <div className="mt-2 space-y-2 lg:mt-2.5">
                         <p className="rounded-lg border border-[#212E29] bg-[#0E1412] p-2.5 text-[12.5px] leading-relaxed text-[#F3F7F5] lg:p-3 lg:text-[13px]">
-                          {applyCustomPhonesToText(faq.answer, prefs)}
+                          {applyCustomPhonesToText(displayAnswer, prefs)}
                         </p>
 
-                        {faq.instruction && (
+                        {/* Contextual Clinical Vitals, Physical Exam & Enhanced Testing Reference right inside "What happens during the visit?" */}
+                        {faq.id === 'faq-what-happens' && (
+                          <div className="space-y-2 rounded-lg border border-[#10B981]/35 bg-[#0D1A15] p-2.5 text-[11px]">
+                            {VISIT_EXAM_EXAMPLES.map((group) => (
+                              <div key={group.id}>
+                                <p className="font-semibold text-[#34D399]">
+                                  {scriptLang === 'es' ? group.titleEs : group.titleEn}
+                                </p>
+                                <p className="mt-0.5 leading-snug text-[#D8E5DF]">
+                                  {(scriptLang === 'es'
+                                    ? group.itemsEs
+                                    : group.itemsEn
+                                  ).join(' · ')}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {displayInstruction && (
                           <p className="text-[11px] italic text-[#7CC7A8]">
-                            {faq.instruction}
+                            {displayInstruction}
                           </p>
                         )}
 
@@ -470,33 +577,66 @@ export function RightQuickDock({
         </div>
       )}
 
-      {/* TAB 3: LIVE AUTO-GENERATED CRM SUMMARY & QUICK NOTES */}
+      {/* TAB 3: LIVE AUTO-GENERATED CRM SUMMARY (INDIVIDUAL + COMBINED HOUSEHOLD COPY) */}
       {activeTab === 'crm' && (
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3 lg:cockpit-scroll lg:block lg:space-y-4 lg:overflow-y-auto lg:p-4">
-          <div className="flex shrink-0 items-center justify-between gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-semibold text-[#E2ECE7]">
-              {lang === 'es' ? 'Resumen CRM en vivo' : 'Live CRM Summary'}
+              {members.length > 1
+                ? lang === 'es'
+                  ? `CRM · Persona ${activeMemberIndex + 1} de ${members.length}`
+                  : `CRM · Member ${activeMemberIndex + 1} of ${members.length}`
+                : lang === 'es'
+                  ? 'Resumen CRM en vivo'
+                  : 'Live CRM Summary'}
             </h2>
-            <button
-              type="button"
-              onClick={handleCopyCrm}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#10B981] px-3.5 py-1.5 text-xs font-semibold text-[#051B14] whitespace-nowrap transition-colors hover:bg-[#34D399] lg:min-h-0 lg:px-3"
-            >
-              {copiedCrm ? (
-                <Check className="h-3.5 w-3.5" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleCopyCrmSingle}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#10B981] px-2.5 py-1.5 text-xs font-semibold text-[#051B14] whitespace-nowrap transition-colors hover:bg-[#34D399] lg:min-h-0"
+              >
+                {copiedSingle ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {copiedSingle
+                    ? lang === 'es'
+                      ? 'Copiado'
+                      : 'Copied'
+                    : members.length > 1
+                      ? lang === 'es'
+                        ? 'Este'
+                        : 'This'
+                      : lang === 'es'
+                        ? 'Copiar'
+                        : 'Copy'}
+                </span>
+              </button>
+
+              {members.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handleCopyCrmAll}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#10B981]/50 bg-[#132921] px-2.5 py-1.5 text-xs font-semibold text-[#34D399] whitespace-nowrap transition-colors hover:bg-[#19352B] lg:min-h-0"
+                >
+                  {copiedAll ? (
+                    <Check className="h-3.5 w-3.5" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {copiedAll
+                      ? 'OK'
+                      : lang === 'es'
+                        ? `Todos (${members.length})`
+                        : `All (${members.length})`}
+                  </span>
+                </button>
               )}
-              <span>
-                {copiedCrm
-                  ? lang === 'es'
-                    ? 'Copiado'
-                    : 'Copied'
-                  : lang === 'es'
-                    ? 'Copiar'
-                    : 'Copy'}
-              </span>
-            </button>
+            </div>
           </div>
 
           <pre className="cockpit-scroll min-h-0 flex-1 overflow-y-auto rounded-xl border border-[#212E29] bg-[#0B0F0E] p-3 font-mono text-[11px] leading-[1.45] whitespace-pre-wrap text-[#D8E5DF] lg:flex-none lg:overflow-visible lg:p-3.5 lg:leading-relaxed">

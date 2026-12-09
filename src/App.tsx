@@ -20,7 +20,9 @@ import {
   MobileTextScale,
   VisitTypeOption,
 } from './types';
+import { getCustomScriptKey } from './utils/scriptCustomization';
 import {
+  createHouseholdMemberState,
   createInitialCallState,
   loadAgentPrefs,
   saveAgentPrefs,
@@ -47,7 +49,10 @@ function inferVisitTypeFromNode(nodeId: string): VisitTypeOption | null {
 
 export default function App() {
   const [prefs, setPrefs] = useState<AgentPrefs>(() => loadAgentPrefs());
-  const [call, setCall] = useState<LiveCallState>(() => createInitialCallState());
+  const [members, setMembers] = useState<LiveCallState[]>(() => [
+    createInitialCallState(),
+  ]);
+  const [activeMemberIndex, setActiveMemberIndex] = useState(0);
   const [rightDockTab, setRightDockTab] = useState<RightDockTab>('verify');
   const [mobileModule, setMobileModule] = useState<MobileModule>('script');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -60,8 +65,19 @@ export default function App() {
     saveAgentPrefs(prefs);
   }, [prefs]);
 
+  const safeMemberIndex = Math.min(activeMemberIndex, Math.max(0, members.length - 1));
+  const call = members[safeMemberIndex] ?? members[0];
   const lang: Lang = prefs.lang;
   const activeNode = getNodeById(call.activeNodeId);
+
+  const updateActiveMember = useCallback(
+    (updater: (prev: LiveCallState) => LiveCallState) => {
+      setMembers((prevMembers) =>
+        prevMembers.map((m, idx) => (idx === safeMemberIndex ? updater(m) : m))
+      );
+    },
+    [safeMemberIndex]
+  );
 
   const handleUpdatePrefs = useCallback((patch: Partial<AgentPrefs>) => {
     setPrefs((prev) => ({ ...prev, ...patch }));
@@ -69,12 +85,16 @@ export default function App() {
 
   const handleSaveCustomScript = useCallback((nodeId: string, text: string) => {
     setPrefs((prev) => {
+      const key = getCustomScriptKey(nodeId, prev.scriptLang);
       const trimmed = text.trim();
       const nextMap = { ...prev.customScripts };
       if (!trimmed) {
-        delete nextMap[nodeId];
+        delete nextMap[key];
+        if (prev.scriptLang === 'en') {
+          delete nextMap[nodeId];
+        }
       } else {
-        nextMap[nodeId] = text;
+        nextMap[key] = text;
       }
       return { ...prev, customScripts: nextMap };
     });
@@ -82,8 +102,12 @@ export default function App() {
 
   const handleResetCustomScript = useCallback((nodeId: string) => {
     setPrefs((prev) => {
+      const key = getCustomScriptKey(nodeId, prev.scriptLang);
       const nextMap = { ...prev.customScripts };
-      delete nextMap[nodeId];
+      delete nextMap[key];
+      if (prev.scriptLang === 'en') {
+        delete nextMap[nodeId];
+      }
       return { ...prev, customScripts: nextMap };
     });
   }, []);
@@ -92,8 +116,42 @@ export default function App() {
     setPrefs((prev) => ({ ...prev, customScripts: {} }));
   }, []);
 
-  const handleUpdateCall = useCallback((patch: Partial<LiveCallState>) => {
-    setCall((prev) => ({ ...prev, ...patch }));
+  const handleUpdateCall = useCallback(
+    (patch: Partial<LiveCallState>) => {
+      updateActiveMember((prev) => ({ ...prev, ...patch }));
+    },
+    [updateActiveMember]
+  );
+
+  const handleAddHouseholdMember = useCallback(() => {
+    const source = members[safeMemberIndex] ?? members[0];
+    const nextMember = createHouseholdMemberState(source);
+    const nextIndex = members.length;
+    setMembers((prev) => [...prev, nextMember]);
+    setActiveMemberIndex(nextIndex);
+    setMobileModule('script');
+    setRightDockTab('verify');
+    if (window.innerWidth >= 1024) {
+      window.setTimeout(() => {
+        memberInputRef.current?.focus();
+      }, 40);
+    }
+  }, [members, safeMemberIndex]);
+
+  const handleSelectHouseholdMember = useCallback((idx: number) => {
+    setActiveMemberIndex(idx);
+  }, []);
+
+  const handleRemoveHouseholdMember = useCallback((idx: number) => {
+    setMembers((prev) => {
+      if (prev.length <= 1) return prev;
+      return prev.filter((_, i) => i !== idx);
+    });
+    setActiveMemberIndex((prevIdx) => {
+      if (idx < prevIdx) return prevIdx - 1;
+      if (idx === prevIdx) return Math.max(0, prevIdx - 1);
+      return prevIdx;
+    });
   }, []);
 
   const handleSelectMobileModule = useCallback((nextModule: MobileModule) => {
@@ -127,7 +185,8 @@ export default function App() {
   }, []);
 
   const handleNewCall = useCallback(() => {
-    setCall(createInitialCallState());
+    setMembers([createInitialCallState()]);
+    setActiveMemberIndex(0);
     setFaqQuery('');
     setRightDockTab('verify');
     setMobileModule('script');
@@ -138,52 +197,58 @@ export default function App() {
     }
   }, []);
 
-  const handleToggleVerifyPoint = useCallback((point: string) => {
-    setCall((prev) => {
-      const exists = prev.verifiedPoints.includes(point);
-      const nextPoints = exists
-        ? prev.verifiedPoints.filter((p) => p !== point)
-        : [...prev.verifiedPoints, point];
-      return { ...prev, verifiedPoints: nextPoints };
-    });
-  }, []);
+  const handleToggleVerifyPoint = useCallback(
+    (point: string) => {
+      updateActiveMember((prev) => {
+        const exists = prev.verifiedPoints.includes(point);
+        const nextPoints = exists
+          ? prev.verifiedPoints.filter((p) => p !== point)
+          : [...prev.verifiedPoints, point];
+        return { ...prev, verifiedPoints: nextPoints };
+      });
+    },
+    [updateActiveMember]
+  );
 
   const handleClearVerifyPoints = useCallback(() => {
-    setCall((prev) => ({ ...prev, verifiedPoints: [] }));
-  }, []);
+    updateActiveMember((prev) => ({ ...prev, verifiedPoints: [] }));
+  }, [updateActiveMember]);
 
-  const handleJumpNode = useCallback((nodeId: string) => {
-    setCall((prev) => {
-      const inferredVisit = inferVisitTypeFromNode(nodeId);
-      const patch: Partial<LiveCallState> = {
-        activeNodeId: nodeId,
-        trail:
-          prev.trail[prev.trail.length - 1] === nodeId
-            ? prev.trail
-            : [...prev.trail, nodeId].slice(-16),
-      };
-      if (inferredVisit) {
-        patch.visitType = inferredVisit;
-        if (inferredVisit === 'In-Home') {
-          patch.consentStatus = 'N/A';
+  const handleJumpNode = useCallback(
+    (nodeId: string) => {
+      updateActiveMember((prev) => {
+        const inferredVisit = inferVisitTypeFromNode(nodeId);
+        const patch: Partial<LiveCallState> = {
+          activeNodeId: nodeId,
+          trail:
+            prev.trail[prev.trail.length - 1] === nodeId
+              ? prev.trail
+              : [...prev.trail, nodeId].slice(-16),
+        };
+        if (inferredVisit) {
+          patch.visitType = inferredVisit;
+          if (inferredVisit === 'In-Home') {
+            patch.consentStatus = 'N/A';
+          }
         }
-      }
-      if (nodeId === 'n-voicemail') {
-        patch.outcome = 'voicemail_left';
-      }
-      return { ...prev, ...patch };
-    });
+        if (nodeId === 'n-voicemail') {
+          patch.outcome = 'voicemail_left';
+        }
+        return { ...prev, ...patch };
+      });
 
-    setMobileModule('script');
+      setMobileModule('script');
 
-    if (nodeId === 'n5-verify' || nodeId === 'n5-verified') {
-      setRightDockTab('verify');
-    } else if (nodeId === 'n4-concern') {
-      setRightDockTab('objections');
-    } else if (nodeId === 'n9-acw') {
-      setRightDockTab('crm');
-    }
-  }, []);
+      if (nodeId === 'n5-verify' || nodeId === 'n5-verified') {
+        setRightDockTab('verify');
+      } else if (nodeId === 'n4-concern') {
+        setRightDockTab('objections');
+      } else if (nodeId === 'n9-acw') {
+        setRightDockTab('crm');
+      }
+    },
+    [updateActiveMember]
+  );
 
   const handleChoice = useCallback(
     (choice: DecisionChoice) => {
@@ -215,9 +280,27 @@ export default function App() {
 
       if (!choice.targetNodeId) return;
 
-      setCall((prev) => {
+      updateActiveMember((prev) => {
         let targetId = choice.targetNodeId!;
         const patch: Partial<LiveCallState> = {};
+
+        // Third-party verbal consent granted
+        if (choice.id === 'c-tp-continue') {
+          patch.thirdPartyVerbalConsent = true;
+        }
+
+        // Smart routing after Slot Taken recovery
+        if (choice.id === 'c-st-continue') {
+          if (prev.consentStatus === 'Yes' || prev.visitType === 'In-Home') {
+            patch.outcome = 'scheduled';
+            targetId =
+              prev.visitType === 'In-Home' || prev.visitType === 'Video on Wheels'
+                ? 'n8-recap-inhome'
+                : 'n8-recap-virtual';
+          } else {
+            targetId = 'n7-consent-verbatim';
+          }
+        }
 
         // Smart routing after Verbatim Consent [Yes]
         if (choice.id === 'c-cons-yes-auto' || choice.id === 'c-cr-yes') {
@@ -246,7 +329,11 @@ export default function App() {
           patch.outcome = 'voicemail_left';
         } else if (choice.id === 'c-not-available') {
           patch.outcome = 'not_available';
-        } else if (choice.id === 'c-bad-time') {
+        } else if (
+          choice.id === 'c-bad-time' ||
+          choice.id === 'c-tp-callback' ||
+          choice.id === 'c-st-callback'
+        ) {
           patch.outcome = 'callback';
         } else if (choice.id === 'c-s4-no') {
           patch.outcome = 'declined';
@@ -286,11 +373,11 @@ export default function App() {
         setRightDockTab('crm');
       }
     },
-    [handleNewCall]
+    [handleNewCall, updateActiveMember]
   );
 
   const handleGoBack = useCallback(() => {
-    setCall((prev) => {
+    updateActiveMember((prev) => {
       if (prev.trail.length <= 1) return prev;
       const nextTrail = prev.trail.slice(0, -1);
       return {
@@ -299,19 +386,22 @@ export default function App() {
         activeNodeId: nextTrail[nextTrail.length - 1],
       };
     });
-  }, []);
+  }, [updateActiveMember]);
 
-  const handleJumpTrailIndex = useCallback((index: number) => {
-    setCall((prev) => {
-      const nextTrail = prev.trail.slice(0, index + 1);
-      return {
-        ...prev,
-        trail: nextTrail,
-        activeNodeId: nextTrail[nextTrail.length - 1],
-      };
-    });
-    setMobileModule('script');
-  }, []);
+  const handleJumpTrailIndex = useCallback(
+    (index: number) => {
+      updateActiveMember((prev) => {
+        const nextTrail = prev.trail.slice(0, index + 1);
+        return {
+          ...prev,
+          trail: nextTrail,
+          activeNodeId: nextTrail[nextTrail.length - 1],
+        };
+      });
+      setMobileModule('script');
+    },
+    [updateActiveMember]
+  );
 
   // Global live-call keyboard shortcuts (1-4 branch select, Alt+Left/Backspace back, / objections search)
   useEffect(() => {
@@ -455,7 +545,7 @@ export default function App() {
     },
     {
       id: 'crm',
-      label: 'CRM',
+      label: members.length > 1 ? `CRM (${members.length})` : 'CRM',
       icon: ClipboardList,
     },
   ];
@@ -473,7 +563,7 @@ export default function App() {
           Clover CCV Live
         </button>
 
-        {/* Zone 2 (Mobile): Quiet Unboxed Live Call Step & Verify Readout */}
+        {/* Zone 2 (Mobile): Quiet Unboxed Live Call Step, Verify & Script Lang Readout */}
         <div className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-[#8FA49C] lg:hidden">
           <span className="font-semibold text-[#34D399]">{compactStepCode}</span>
           <span aria-hidden="true" className="text-[#4D615A]">
@@ -482,6 +572,14 @@ export default function App() {
           <span className={isVerified ? 'text-[#34D399]' : 'text-[#FBBF24]'}>
             {verifiedCount}/3
           </span>
+          {prefs.scriptLang === 'es' && (
+            <>
+              <span aria-hidden="true" className="text-[#4D615A]">
+                ·
+              </span>
+              <span className="font-semibold text-[#34D399]">ES</span>
+            </>
+          )}
           {call.visitType && (
             <>
               <span aria-hidden="true" className="hidden text-[#4D615A] sm:inline">
@@ -520,7 +618,11 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            aria-label={lang === 'es' ? 'Configuración del agente y teléfonos' : 'Agent & Clover settings'}
+            aria-label={
+              lang === 'es'
+                ? 'Configuración del agente, idioma del guion y teléfonos'
+                : 'Agent, script language & Clover settings'
+            }
             title={
               needsAgentName
                 ? lang === 'es'
@@ -565,9 +667,13 @@ export default function App() {
         >
           <LeftRouteRail
             lang={lang}
+            scriptLang={prefs.scriptLang}
             agentName={prefs.agentName}
             call={call}
             onChangeLang={(nextLang) => handleUpdatePrefs({ lang: nextLang })}
+            onChangeScriptLang={(nextScriptLang) =>
+              handleUpdatePrefs({ scriptLang: nextScriptLang })
+            }
             onChangeAgentName={(nextName) =>
               handleUpdatePrefs({ agentName: nextName })
             }
@@ -586,12 +692,17 @@ export default function App() {
           <LiveCallStage
             prefs={prefs}
             call={call}
+            members={members}
+            activeMemberIndex={safeMemberIndex}
             node={activeNode}
             canGoBack={call.trail.length > 1}
             memberInputRef={memberInputRef}
             onCycleMobileTextScale={handleCycleMobileTextScale}
             onSaveCustomScript={handleSaveCustomScript}
             onResetCustomScript={handleResetCustomScript}
+            onAddHouseholdMember={handleAddHouseholdMember}
+            onSelectHouseholdMember={handleSelectHouseholdMember}
+            onRemoveHouseholdMember={handleRemoveHouseholdMember}
             onUpdateCall={handleUpdateCall}
             onToggleVerifyPoint={handleToggleVerifyPoint}
             onChoose={handleChoice}
@@ -614,6 +725,8 @@ export default function App() {
           <RightQuickDock
             prefs={prefs}
             call={call}
+            members={members}
+            activeMemberIndex={safeMemberIndex}
             activeTab={rightDockTab}
             faqQuery={faqQuery}
             faqSearchRef={faqSearchRef}

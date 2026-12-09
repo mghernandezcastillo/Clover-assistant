@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Calendar, Check, RotateCcw, X } from 'lucide-react';
 import { Lang } from '../../types';
-import { ENGLISH_MONTHS } from '../../utils/dateBlocks';
+import { ENGLISH_MONTHS, SPANISH_MONTHS } from '../../utils/dateBlocks';
 
 interface PriorCcvPickerModalProps {
   open: boolean;
   lang: Lang;
+  scriptLang: Lang;
   value: string;
   onChange: (nextVal: string) => void;
   onClose: () => void;
@@ -14,6 +15,7 @@ interface PriorCcvPickerModalProps {
 export function PriorCcvPickerModal({
   open,
   lang,
+  scriptLang,
   value,
   onChange,
   onClose,
@@ -24,6 +26,8 @@ export function PriorCcvPickerModal({
     () => [currentYear, currentYear - 1, currentYear - 2, currentYear - 3, currentYear - 4],
     [currentYear]
   );
+
+  const months = scriptLang === 'es' ? SPANISH_MONTHS : ENGLISH_MONTHS;
 
   const [selectedYear, setSelectedYear] = useState<string>(String(currentYear - 1));
   const [selectedMonth, setSelectedMonth] = useState<string>('');
@@ -37,27 +41,31 @@ export function PriorCcvPickerModal({
     } else {
       setSelectedYear(String(currentYear - 1));
     }
-    const foundMonth = ENGLISH_MONTHS.find(
+    const lower = trimmed.toLowerCase();
+    const foundMonth = months.find(
       (m) =>
-        trimmed.toLowerCase().includes(m.full.toLowerCase()) ||
-        trimmed.toLowerCase().startsWith(m.short.toLowerCase())
+        lower.includes(m.full.toLowerCase()) ||
+        lower.startsWith(m.short.toLowerCase())
     );
     setSelectedMonth(foundMonth ? foundMonth.full : '');
-  }, [open, value, currentYear]);
+  }, [open, value, currentYear, months]);
 
   if (!open) return null;
 
+  const formatOutput = (monthFull: string, cleanYear: string) => {
+    if (monthFull && cleanYear.length === 4) {
+      return scriptLang === 'es'
+        ? `${monthFull} de ${cleanYear}`
+        : `${monthFull} ${cleanYear}`;
+    }
+    if (monthFull) return monthFull;
+    if (cleanYear) return cleanYear;
+    return '';
+  };
+
   const commitSelection = (monthFull: string, yearStr: string, closeAfter = false) => {
     const cleanYear = yearStr.replace(/\D/g, '').slice(0, 4);
-    if (monthFull && cleanYear.length === 4) {
-      onChange(`${monthFull} ${cleanYear}`);
-    } else if (monthFull) {
-      onChange(monthFull);
-    } else if (cleanYear) {
-      onChange(cleanYear);
-    } else {
-      onChange('');
-    }
+    onChange(formatOutput(monthFull, cleanYear));
     if (closeAfter) {
       onClose();
     }
@@ -149,15 +157,19 @@ export function PriorCcvPickerModal({
           </div>
         </div>
 
-        {/* Step 2: 12-Month Touch Grid (Outputs English Month + Year) */}
+        {/* Step 2: 12-Month Touch Grid */}
         <div className="mt-3.5 space-y-2">
           <span className="block text-[11px] font-semibold text-[#8FA49C]">
-            {lang === 'es'
-              ? '2. Toca el mes (se inserta en inglés)'
-              : '2. Tap month (auto-fills script)'}
+            {scriptLang === 'es'
+              ? lang === 'es'
+                ? '2. Toca el mes (se inserta en español)'
+                : '2. Tap month (fills script in Spanish)'
+              : lang === 'es'
+                ? '2. Toca el mes (se inserta en inglés)'
+                : '2. Tap month (auto-fills script)'}
           </span>
           <div className="grid grid-cols-4 gap-1.5">
-            {ENGLISH_MONTHS.map((m) => {
+            {months.map((m) => {
               const isSelected = selectedMonth === m.full;
               return (
                 <button
@@ -202,7 +214,7 @@ export function PriorCcvPickerModal({
             <Check className="h-4 w-4" />
             <span>
               {selectedMonth && selectedYear
-                ? `${selectedMonth} ${selectedYear}`
+                ? formatOutput(selectedMonth, selectedYear)
                 : lang === 'es'
                   ? 'Listo'
                   : 'Done'}

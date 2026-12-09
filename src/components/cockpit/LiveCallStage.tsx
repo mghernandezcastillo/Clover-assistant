@@ -1,6 +1,8 @@
 import { RefObject, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  Activity,
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Calendar,
@@ -15,9 +17,12 @@ import {
   RotateCcw,
   Type,
   Unlock,
+  UserCheck,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { DecisionChoice, DecisionNode } from '../../data/decisionGraph';
+import { VISIT_EXAM_EXAMPLES } from '../../data/spanishScripts';
 import {
   AgentPrefs,
   CallOutcome,
@@ -27,12 +32,15 @@ import {
 } from '../../types';
 import {
   buildCrmSummary,
+  buildHouseholdCrmSummary,
   copyTextToClipboard,
   getOutcomeLabel,
   VERIFY_POINT_LABELS,
 } from '../../utils/crmSummary';
 import {
   applyCustomPhonesToText,
+  getCustomScriptForLang,
+  getDefaultSegmentsForLang,
   resolveNodeSegments,
   serializeSegmentsToEditableText,
 } from '../../utils/scriptCustomization';
@@ -43,12 +51,17 @@ import { ScriptEditorModal } from './ScriptEditorModal';
 interface LiveCallStageProps {
   prefs: AgentPrefs;
   call: LiveCallState;
+  members: LiveCallState[];
+  activeMemberIndex: number;
   node: DecisionNode;
   canGoBack: boolean;
   memberInputRef: RefObject<HTMLInputElement | null>;
   onCycleMobileTextScale: () => void;
   onSaveCustomScript: (nodeId: string, text: string) => void;
   onResetCustomScript: (nodeId: string) => void;
+  onAddHouseholdMember: () => void;
+  onSelectHouseholdMember: (idx: number) => void;
+  onRemoveHouseholdMember: (idx: number) => void;
   onUpdateCall: (patch: Partial<LiveCallState>) => void;
   onToggleVerifyPoint: (point: string) => void;
   onChoose: (choice: DecisionChoice) => void;
@@ -68,22 +81,34 @@ const OUTCOME_OPTIONS: CallOutcome[] = [
 ];
 
 const SHORT_VERIFY_LABELS: Record<string, { es: string; en: string }> = {
-  'CPID (Last 4 / Full)': { es: 'CPID', en: 'CPID' },
+  'CPID (Last 4)': { es: 'CPID', en: 'CPID' },
   Address: { es: 'Dir.', en: 'Addr' },
   'Full Name': { es: 'Nombre', en: 'Name' },
-  'Date of Birth': { es: 'DOB', en: 'DOB' },
+  DOB: { es: 'DOB', en: 'DOB' },
   'Phone Number': { es: 'Tel.', en: 'Phone' },
 };
+
+const RELATION_PRESETS = [
+  { value: 'Spouse', labelEs: 'Esposo/a', labelEn: 'Spouse' },
+  { value: 'Son/Daughter', labelEs: 'Hijo/a', labelEn: 'Son/Daughter' },
+  { value: 'Caregiver', labelEs: 'Cuidador/a', labelEn: 'Caregiver' },
+  { value: 'Other', labelEs: 'Otro', labelEn: 'Other' },
+] as const;
 
 export function LiveCallStage({
   prefs,
   call,
+  members,
+  activeMemberIndex,
   node,
   canGoBack,
   memberInputRef,
   onCycleMobileTextScale,
   onSaveCustomScript,
   onResetCustomScript,
+  onAddHouseholdMember,
+  onSelectHouseholdMember,
+  onRemoveHouseholdMember,
   onUpdateCall,
   onToggleVerifyPoint,
   onChoose,
@@ -91,29 +116,38 @@ export function LiveCallStage({
   onJumpNode,
   onNewCall,
 }: LiveCallStageProps) {
-  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [copiedSingle, setCopiedSingle] = useState(false);
+  const [copiedAll, setCopiedAll] = useState(false);
   const [ruleExpandedMobile, setRuleExpandedMobile] = useState(false);
   const [scheduleDrawerOpen, setScheduleDrawerOpen] = useState(false);
   const [priorCcvPickerOpen, setPriorCcvPickerOpen] = useState(false);
   const [scriptEditorOpen, setScriptEditorOpen] = useState(false);
+  const [clinicalChecksOpen, setClinicalChecksOpen] = useState(false);
   const [mobileStep9Tab, setMobileStep9Tab] = useState<'summary' | 'edit'>('summary');
 
   const lang: Lang = prefs.lang;
+  const scriptLang: Lang = prefs.scriptLang;
   const agentName = prefs.agentName;
   const mobileTextScale = prefs.mobileTextScale;
 
-  // Reset transient mobile panels when navigating between steps
+  // Reset transient mobile panels when navigating between steps or household members
   useEffect(() => {
     setRuleExpandedMobile(false);
     setScheduleDrawerOpen(false);
     setPriorCcvPickerOpen(false);
     setScriptEditorOpen(false);
+    setClinicalChecksOpen(false);
     if (node.id === 'n9-acw') {
       setMobileStep9Tab('summary');
     }
-  }, [node.id]);
+  }, [node.id, call.id]);
 
-  const isScriptCustomized = Boolean(prefs.customScripts[node.id]?.trim());
+  const customScriptRaw = getCustomScriptForLang(
+    prefs.customScripts,
+    node.id,
+    scriptLang
+  );
+  const isScriptCustomized = Boolean(customScriptRaw);
 
   const resolvedSegments = useMemo(
     () => resolveNodeSegments(node.id, node.segments, prefs),
@@ -121,11 +155,16 @@ export function LiveCallStage({
   );
 
   const editableInitialText = useMemo(() => {
-    if (prefs.customScripts[node.id]?.trim()) {
-      return prefs.customScripts[node.id];
+    if (customScriptRaw) {
+      return customScriptRaw;
     }
-    return serializeSegmentsToEditableText(node.segments, prefs);
-  }, [node.id, node.segments, prefs]);
+    const baseSegments = getDefaultSegmentsForLang(
+      node.id,
+      node.segments,
+      scriptLang
+    );
+    return serializeSegmentsToEditableText(baseSegments, prefs);
+  }, [customScriptRaw, node.id, node.segments, scriptLang, prefs]);
 
   const complianceText = useMemo(
     () =>
@@ -137,8 +176,13 @@ export function LiveCallStage({
   );
 
   const crmSummaryText = useMemo(
-    () => buildCrmSummary(call, agentName),
-    [call, agentName]
+    () => buildCrmSummary(call, agentName, prefs.cloverReminderPhone),
+    [call, agentName, prefs.cloverReminderPhone]
+  );
+
+  const householdCrmSummaryText = useMemo(
+    () => buildHouseholdCrmSummary(members, agentName, prefs.cloverReminderPhone),
+    [members, agentName, prefs.cloverReminderPhone]
   );
 
   const scriptCharCount = useMemo(
@@ -164,7 +208,6 @@ export function LiveCallStage({
           ? 'text-[14.5px] leading-[1.48]'
           : 'text-[16.5px] leading-[1.55]';
     }
-    // compact (default zero-scroll mobile optimization)
     return isLong
       ? 'text-[12.5px] leading-[1.38]'
       : isMedium
@@ -181,11 +224,19 @@ export function LiveCallStage({
   const textScaleShortLabel =
     mobileTextScale === 'compact' ? 'S' : mobileTextScale === 'normal' ? 'M' : 'L';
 
-  const handleCopySummary = async () => {
+  const handleCopySingleSummary = async () => {
     const ok = await copyTextToClipboard(crmSummaryText);
     if (ok) {
-      setCopiedSummary(true);
-      window.setTimeout(() => setCopiedSummary(false), 2200);
+      setCopiedSingle(true);
+      window.setTimeout(() => setCopiedSingle(false), 2200);
+    }
+  };
+
+  const handleCopyAllSummary = async () => {
+    const ok = await copyTextToClipboard(householdCrmSummaryText);
+    if (ok) {
+      setCopiedAll(true);
+      window.setTimeout(() => setCopiedAll(false), 2200);
     }
   };
 
@@ -201,6 +252,17 @@ export function LiveCallStage({
       return agentName.trim()
         ? { text: agentName.trim(), isFilled: true }
         : { text: seg.text, isFilled: false };
+    }
+    if (key === '<Authorized Rep>') {
+      const repName = call.authorizedRepName.trim();
+      const repRel = call.authorizedRepRelation.trim();
+      if (repName) {
+        return { text: repName, isFilled: true };
+      }
+      if (repRel) {
+        return { text: repRel, isFilled: true };
+      }
+      return { text: seg.text, isFilled: false };
     }
     if (key === '<Year>') {
       return call.memberSinceYear.trim()
@@ -258,12 +320,38 @@ export function LiveCallStage({
     node.id === 'n7-schedule-virtual' ||
     node.id === 'n7-schedule-delivery' ||
     node.id === 'n7-schedule-vow' ||
-    node.id === 'n7-schedule-inhome';
+    node.id === 'n7-schedule-inhome' ||
+    node.id === 'n7-slot-taken';
 
   const isRecapStep =
     node.id === 'n8-recap-virtual' || node.id === 'n8-recap-inhome';
 
+  const showSlotTakenTrigger =
+    (isSchedulingStep && node.id !== 'n7-slot-taken') ||
+    node.id === 'n7-consent-verbatim' ||
+    isRecapStep;
+
+  const showClinicalChecksTrigger =
+    node.id === 'n2-pitch' ||
+    node.id === 'n6-select' ||
+    node.id === 'n6-virtual' ||
+    node.id === 'n6-vow' ||
+    node.id === 'n6-inhome';
+
   const isPhiUnlocked = call.verifiedPoints.length >= 3;
+
+  const hasThirdPartyAuthorized =
+    call.thirdPartyVerbalConsent || Boolean(call.authorizedRepName.trim());
+
+  const thirdPartySummaryLabel = [
+    call.authorizedRepName.trim() ||
+      (lang === 'es' ? 'Tercero autorizado' : 'Authorized rep'),
+    call.authorizedRepRelation.trim()
+      ? `(${call.authorizedRepRelation.trim()})`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const filledScheduleSummary = useMemo(() => {
     const confirmedParts = [
@@ -292,122 +380,202 @@ export function LiveCallStage({
   return (
     <div className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden px-3 py-2 lg:cockpit-scroll lg:block lg:overflow-y-auto lg:px-8 lg:py-6">
       <div className="flex h-full min-h-0 flex-1 flex-col gap-2 lg:mx-auto lg:block lg:h-auto lg:max-w-3xl lg:space-y-5">
-        {/* Persistent Live Member Strip (Compact 1-row on mobile, full strip on desktop) */}
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#212E29] pb-2 lg:flex-wrap lg:gap-3 lg:pb-4">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 lg:gap-2.5">
-            {canGoBack && (
-              <button
-                type="button"
-                onClick={onGoBack}
-                aria-label={lang === 'es' ? 'Paso anterior' : 'Previous step'}
-                title="Alt + ←"
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg border border-[#24332D] bg-[#111816] px-2.5 text-xs font-medium text-[#D1DDD8] whitespace-nowrap transition-colors hover:bg-[#1C2925] active:bg-[#1C2925] lg:hidden"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-              </button>
-            )}
-
-            <label
-              htmlFor="live-member-name"
-              className="hidden shrink-0 text-xs font-medium text-[#8FA49C] sm:inline"
-            >
-              {lang === 'es' ? 'Miembro:' : 'Member:'}
-            </label>
-            <div className="relative flex-1 lg:max-w-[260px]">
-              <input
-                ref={memberInputRef}
-                id="live-member-name"
-                type="text"
-                value={call.memberName}
-                onChange={(e) => onUpdateCall({ memberName: e.target.value })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape' || e.key === 'Enter') {
-                    e.currentTarget.blur();
-                  }
-                }}
-                placeholder={
-                  lang === 'es'
-                    ? 'Nombre del miembro (opcional)'
-                    : 'Member name (optional)'
-                }
-                className="h-9 w-full rounded-lg border border-[#24332D] bg-[#111816] pl-2.5 pr-7 text-xs font-medium text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:h-auto lg:py-1.5 lg:pl-3 lg:pr-8 lg:text-sm"
-              />
-              {call.memberName && (
+        {/* Persistent Live Member Strip (+ Household Member Trigger) */}
+        <div className="shrink-0 space-y-1.5 border-b border-[#212E29] pb-2 lg:space-y-2.5 lg:pb-4">
+          <div className="flex items-center justify-between gap-1.5 lg:flex-wrap lg:gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 lg:gap-2.5">
+              {canGoBack && (
                 <button
                   type="button"
-                  onClick={() => onUpdateCall({ memberName: '' })}
-                  aria-label={lang === 'es' ? 'Borrar nombre' : 'Clear name'}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#6E857C] hover:text-[#F3F7F5]"
+                  onClick={onGoBack}
+                  aria-label={lang === 'es' ? 'Paso anterior' : 'Previous step'}
+                  title="Alt + ←"
+                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg border border-[#24332D] bg-[#111816] px-2.5 text-xs font-medium text-[#D1DDD8] whitespace-nowrap transition-colors hover:bg-[#1C2925] active:bg-[#1C2925] lg:hidden"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <ArrowLeft className="h-3.5 w-3.5" />
                 </button>
               )}
+
+              <label
+                htmlFor="live-member-name"
+                className="hidden shrink-0 text-xs font-medium text-[#8FA49C] sm:inline"
+              >
+                {lang === 'es' ? 'Miembro:' : 'Member:'}
+              </label>
+              <div className="relative flex-1 lg:max-w-[230px]">
+                <input
+                  ref={memberInputRef}
+                  id="live-member-name"
+                  type="text"
+                  value={call.memberName}
+                  onChange={(e) => onUpdateCall({ memberName: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape' || e.key === 'Enter') {
+                      e.currentTarget.blur();
+                    }
+                  }}
+                  placeholder={
+                    members.length > 1
+                      ? lang === 'es'
+                        ? `Nombre familiar #${activeMemberIndex + 1}`
+                        : `Member #${activeMemberIndex + 1} name`
+                      : lang === 'es'
+                        ? 'Nombre del miembro'
+                        : 'Member name (optional)'
+                  }
+                  className="h-9 w-full rounded-lg border border-[#24332D] bg-[#111816] pl-2.5 pr-7 text-xs font-medium text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:h-auto lg:py-1.5 lg:pl-3 lg:pr-8 lg:text-sm"
+                />
+                {call.memberName && (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateCall({ memberName: '' })}
+                    aria-label={lang === 'es' ? 'Borrar nombre' : 'Clear name'}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#6E857C] hover:text-[#F3F7F5]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* + Household Member Quick Button */}
+              <button
+                type="button"
+                onClick={onAddHouseholdMember}
+                title={
+                  lang === 'es'
+                    ? 'Agendar esposa o familiar elegible en esta misma llamada'
+                    : 'Schedule spouse or eligible family member on this same call'
+                }
+                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#24332D] bg-[#111816] px-2 text-[11px] font-semibold text-[#34D399] whitespace-nowrap transition-colors hover:border-[#10B981]/60 hover:bg-[#162822] lg:h-auto lg:px-2.5 lg:py-1.5 lg:text-xs"
+              >
+                <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                <span>{lang === 'es' ? '+ Familiar' : '+ Member'}</span>
+              </button>
+            </div>
+
+            {/* Mobile Compact Text-Scale Toggle */}
+            <button
+              type="button"
+              onClick={onCycleMobileTextScale}
+              title={
+                lang === 'es' ? 'Cambiar tamaño de letra' : 'Cycle script text size'
+              }
+              className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#24332D] bg-[#111816] px-2 font-mono text-[11px] font-semibold text-[#D1DDD8] whitespace-nowrap transition-colors active:bg-[#1C2925] lg:hidden"
+            >
+              <Type className="h-3.5 w-3.5 text-[#34D399]" />
+              <span>{textScaleShortLabel}</span>
+            </button>
+
+            {/* Desktop Right Meta & Back Button */}
+            <div className="hidden items-center gap-3 text-xs text-[#8FA49C] lg:flex">
+              {canGoBack && (
+                <button
+                  type="button"
+                  onClick={onGoBack}
+                  title="Alt + ←"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#24332D] bg-[#111816] px-2.5 py-1.5 text-xs font-medium text-[#D1DDD8] whitespace-nowrap transition-colors hover:bg-[#1C2925]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>{lang === 'es' ? 'Atrás' : 'Back'}</span>
+                </button>
+              )}
+              <span className="font-mono text-[#34D399] whitespace-nowrap">
+                {lang === 'es' ? node.shortLabelEs : node.shortLabelEn}
+              </span>
+              <span className="text-[#5B7068]" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-mono text-[11px] text-[#6E857C]">
+                {scriptLang === 'es' ? 'Guion ES' : 'EN Official'} · 1–4
+              </span>
             </div>
           </div>
 
-          {/* Mobile Compact Text-Scale Toggle */}
-          <button
-            type="button"
-            onClick={onCycleMobileTextScale}
-            title={lang === 'es' ? 'Cambiar tamaño de letra' : 'Cycle script text size'}
-            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#24332D] bg-[#111816] px-2.5 font-mono text-[11px] font-semibold text-[#D1DDD8] whitespace-nowrap transition-colors active:bg-[#1C2925] lg:hidden"
-          >
-            <Type className="h-3.5 w-3.5 text-[#34D399]" />
-            <span>{textScaleShortLabel}</span>
-          </button>
-
-          {/* Desktop Right Meta & Back Button */}
-          <div className="hidden items-center gap-3 text-xs text-[#8FA49C] lg:flex">
-            {canGoBack && (
-              <button
-                type="button"
-                onClick={onGoBack}
-                title="Alt + ←"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#24332D] bg-[#111816] px-2.5 py-1.5 text-xs font-medium text-[#D1DDD8] whitespace-nowrap transition-colors hover:bg-[#1C2925]"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>{lang === 'es' ? 'Atrás' : 'Back'}</span>
-              </button>
-            )}
-            <span className="font-mono text-[#34D399] whitespace-nowrap">
-              {lang === 'es' ? node.shortLabelEs : node.shortLabelEn}
-            </span>
-            <span className="text-[#5B7068]" aria-hidden="true">
-              ·
-            </span>
-            <span className="font-mono text-[11px] text-[#6E857C]">
-              {lang === 'es' ? 'Teclas 1–4 · / Obj' : 'Keys 1–4 · / Obj'}
-            </span>
-          </div>
+          {/* Household Multi-Member Tab Bar (ONLY rendered when 2+ members are active on the call) */}
+          {members.length > 1 && (
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pt-0.5">
+              {members.map((m, idx) => {
+                const isActive = idx === activeMemberIndex;
+                const isDone = m.outcome === 'scheduled';
+                const label =
+                  m.memberName.trim() ||
+                  (idx === 0
+                    ? lang === 'es'
+                      ? 'Miembro 1'
+                      : 'Member 1'
+                    : lang === 'es'
+                      ? `Familiar ${idx + 1}`
+                      : `Member ${idx + 1}`);
+                return (
+                  <div
+                    key={m.id}
+                    className={`inline-flex h-8 shrink-0 items-center rounded-lg border transition-colors ${
+                      isActive
+                        ? 'border-[#10B981]/60 bg-[#13261F] text-[#ECFDF5]'
+                        : 'border-[#24332D] bg-[#0F1513] text-[#8FA49C] hover:text-[#F3F7F5]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSelectHouseholdMember(idx)}
+                      className="inline-flex h-full items-center gap-1.5 px-2.5 text-[11px] font-semibold whitespace-nowrap"
+                    >
+                      <span className="font-mono text-[10px] opacity-75">
+                        {idx + 1}.
+                      </span>
+                      <span className="max-w-[96px] truncate">{label}</span>
+                      {isDone && (
+                        <Check className="h-3 w-3 shrink-0 text-[#34D399]" />
+                      )}
+                    </button>
+                    {idx > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveHouseholdMember(idx)}
+                        aria-label={
+                          lang === 'es' ? 'Quitar familiar' : 'Remove member'
+                        }
+                        className="flex h-full items-center border-l border-[#24332D] px-1.5 text-[#6E857C] hover:text-[#FCA5A5]"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Animated Active Step Content */}
         <AnimatePresence mode="wait">
           <motion.div
-            key={node.id}
+            key={`${call.id}-${node.id}`}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -3 }}
             transition={{ duration: 0.13, ease: [0.16, 1, 0.3, 1] }}
             className="flex min-h-0 flex-1 flex-col gap-2 lg:block lg:space-y-5"
           >
-            {/* Step Heading + Edit Script Action */}
+            {/* Step Heading + Discreet Recovery & Edit Actions */}
             <div className="flex shrink-0 items-center justify-between gap-2">
               <div className="min-w-0">
                 <h1 className="truncate text-[14px] font-bold tracking-tight text-[#F3F7F5] lg:whitespace-normal lg:text-2xl">
                   <span className="lg:hidden">
                     {lang === 'es' ? node.titleEs : node.titleEn}
                   </span>
-                  <span className="hidden lg:inline">{node.titleEn}</span>
+                  <span className="hidden lg:inline">
+                    {scriptLang === 'es' ? node.titleEs : node.titleEn}
+                  </span>
                 </h1>
-                {lang === 'es' && (
+                {lang === 'es' && scriptLang === 'en' && (
                   <p className="mt-1 hidden text-sm text-[#8FA49C] lg:block">
                     {node.titleEs}
                   </p>
                 )}
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
                 {node.isVerbatim && (
                   <span className="shrink-0 font-mono text-[10px] font-semibold text-[#FBBF24] whitespace-nowrap lg:text-xs">
                     <span className="lg:hidden">VERBATIM</span>
@@ -419,11 +587,33 @@ export function LiveCallStage({
                   </span>
                 )}
 
+                {showSlotTakenTrigger && (
+                  <button
+                    type="button"
+                    onClick={() => onJumpNode('n7-slot-taken')}
+                    title={
+                      lang === 'es'
+                        ? 'Si otro agente tomó esta cita justo antes de guardarla'
+                        : 'If another rep took this slot right before locking it'
+                    }
+                    className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-amber-500/45 bg-[#21190B] px-2 text-[11px] font-semibold text-[#FBBF24] whitespace-nowrap transition-colors hover:bg-[#2C210F] lg:h-8 lg:px-2.5"
+                  >
+                    <AlertTriangle className="h-3 w-3 shrink-0" />
+                    <span>
+                      {lang === 'es' ? '¿Cita tomada?' : 'Slot taken?'}
+                    </span>
+                  </button>
+                )}
+
                 {node.id !== 'n9-acw' && (
                   <button
                     type="button"
                     onClick={() => setScriptEditorOpen(true)}
-                    title={lang === 'es' ? 'Editar texto de este guion' : 'Edit this script'}
+                    title={
+                      lang === 'es'
+                        ? 'Editar texto de este guion'
+                        : 'Edit this script'
+                    }
                     className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] font-medium whitespace-nowrap transition-colors lg:h-8 lg:px-2.5 ${
                       isScriptCustomized
                         ? 'border-[#10B981]/50 bg-[#12261F] text-[#34D399]'
@@ -431,7 +621,7 @@ export function LiveCallStage({
                     }`}
                   >
                     <Pencil className="h-3 w-3" />
-                    <span>
+                    <span className="hidden sm:inline">
                       {isScriptCustomized
                         ? lang === 'es'
                           ? 'Editado'
@@ -496,32 +686,63 @@ export function LiveCallStage({
                           : 'Auto-Generated CRM Summary'}
                       </h2>
                       <p className="mt-0.5 text-xs text-[#8FA49C]">
-                        {lang === 'es'
-                          ? 'Generado con las decisiones que marcaste en esta llamada.'
-                          : 'Built automatically from the branches you clicked on this call.'}
+                        {members.length > 1
+                          ? lang === 'es'
+                            ? `${members.length} personas en esta llamada · copia individual o todos juntos.`
+                            : `${members.length} members on this call · copy individual or all together.`
+                          : lang === 'es'
+                            ? 'Generado con las decisiones que marcaste en esta llamada.'
+                            : 'Built automatically from the branches you clicked on this call.'}
                       </p>
                     </div>
-                    <div className="flex w-full items-center gap-2 lg:w-auto">
+                    <div className="flex w-full flex-wrap items-center gap-1.5 lg:w-auto lg:gap-2">
                       <button
                         type="button"
-                        onClick={handleCopySummary}
-                        className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#10B981] px-3 py-2 text-xs font-semibold text-[#051B14] whitespace-nowrap transition-colors hover:bg-[#34D399] lg:min-h-0 lg:flex-none lg:px-4"
+                        onClick={handleCopySingleSummary}
+                        className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#10B981] px-3 py-2 text-xs font-semibold text-[#051B14] whitespace-nowrap transition-colors hover:bg-[#34D399] lg:min-h-0 lg:flex-none lg:px-3.5"
                       >
-                        {copiedSummary ? (
+                        {copiedSingle ? (
                           <Check className="h-3.5 w-3.5" />
                         ) : (
                           <Copy className="h-3.5 w-3.5" />
                         )}
                         <span>
-                          {copiedSummary
+                          {copiedSingle
                             ? lang === 'es'
                               ? 'Copiado'
                               : 'Copied'
-                            : lang === 'es'
-                              ? 'Copiar CRM'
-                              : 'Copy CRM'}
+                            : members.length > 1
+                              ? lang === 'es'
+                                ? 'Copiar este'
+                                : 'Copy This'
+                              : lang === 'es'
+                                ? 'Copiar CRM'
+                                : 'Copy CRM'}
                         </span>
                       </button>
+
+                      {members.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={handleCopyAllSummary}
+                          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#10B981]/50 bg-[#132921] px-3 py-2 text-xs font-semibold text-[#34D399] whitespace-nowrap transition-colors hover:bg-[#19352B] lg:min-h-0 lg:flex-none lg:px-3.5"
+                        >
+                          {copiedAll ? (
+                            <Check className="h-3.5 w-3.5" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                          <span>
+                            {copiedAll
+                              ? lang === 'es'
+                                ? 'Todos copiados'
+                                : 'All Copied'
+                              : lang === 'es'
+                                ? `Copiar todos (${members.length})`
+                                : `Copy All (${members.length})`}
+                          </span>
+                        </button>
+                      )}
 
                       <button
                         type="button"
@@ -556,7 +777,9 @@ export function LiveCallStage({
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:gap-3">
                     <div>
                       <label className="block text-[11px] text-[#8FA49C]">
-                        {lang === 'es' ? 'Resultado / Disposición' : 'Disposition / Outcome'}
+                        {lang === 'es'
+                          ? 'Resultado / Disposición'
+                          : 'Disposition / Outcome'}
                       </label>
                       <select
                         value={call.outcome}
@@ -582,32 +805,52 @@ export function LiveCallStage({
                       <input
                         type="text"
                         value={call.languageNeeds}
-                        onChange={(e) => onUpdateCall({ languageNeeds: e.target.value })}
-                        placeholder={lang === 'es' ? 'Ej. Español, audición...' : 'e.g. Spanish, hard of hearing...'}
+                        onChange={(e) =>
+                          onUpdateCall({ languageNeeds: e.target.value })
+                        }
+                        placeholder={
+                          lang === 'es'
+                            ? 'Ej. Español, audición...'
+                            : 'e.g. Spanish, hard of hearing...'
+                        }
                         className="mt-1 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 py-1.5 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:px-3 lg:py-2"
                       />
                     </div>
 
                     <div>
                       <label className="block text-[11px] text-[#8FA49C]">
-                        {lang === 'es' ? 'Cuidador / Familiar' : 'Caregiver involvement'}
+                        {lang === 'es'
+                          ? 'Cuidador / Familiar'
+                          : 'Caregiver involvement'}
                       </label>
                       <input
                         type="text"
                         value={call.caregiverNotes}
-                        onChange={(e) => onUpdateCall({ caregiverNotes: e.target.value })}
-                        placeholder={lang === 'es' ? 'Ej. Hija ayudará con iPad...' : 'e.g. Daughter helps with device...'}
+                        onChange={(e) =>
+                          onUpdateCall({ caregiverNotes: e.target.value })
+                        }
+                        placeholder={
+                          lang === 'es'
+                            ? 'Ej. Hija ayudará con iPad...'
+                            : 'e.g. Daughter helps with device...'
+                        }
                         className="mt-1 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 py-1.5 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:px-3 lg:py-2"
                       />
                     </div>
 
                     <div>
                       <label className="block text-[11px] text-[#8FA49C]">
-                        {lang === 'es' ? 'Motivo / Callback' : 'Decline / Callback window'}
+                        {lang === 'es'
+                          ? 'Motivo / Callback'
+                          : 'Decline / Callback window'}
                       </label>
                       <input
                         type="text"
-                        value={call.outcome === 'callback' ? call.callbackTime : call.declineReason}
+                        value={
+                          call.outcome === 'callback'
+                            ? call.callbackTime
+                            : call.declineReason
+                        }
                         onChange={(e) =>
                           call.outcome === 'callback'
                             ? onUpdateCall({ callbackTime: e.target.value })
@@ -629,12 +872,16 @@ export function LiveCallStage({
 
                   <div>
                     <label className="block text-[11px] text-[#8FA49C]">
-                      {lang === 'es' ? 'Notas adicionales / Transferencia' : 'Additional member need / notes'}
+                      {lang === 'es'
+                        ? 'Notas adicionales / Transferencia'
+                        : 'Additional member need / notes'}
                     </label>
                     <input
                       type="text"
                       value={call.additionalNotes}
-                      onChange={(e) => onUpdateCall({ additionalNotes: e.target.value })}
+                      onChange={(e) =>
+                        onUpdateCall({ additionalNotes: e.target.value })
+                      }
                       placeholder={
                         lang === 'es'
                           ? 'Ej. Preguntó por LiveHealthy, warm transfer...'
@@ -649,10 +896,12 @@ export function LiveCallStage({
                       <input
                         type="checkbox"
                         checked={call.doNotCall}
-                        onChange={(e) => onUpdateCall({ doNotCall: e.target.checked })}
+                        onChange={(e) =>
+                          onUpdateCall({ doNotCall: e.target.checked })
+                        }
                         className="h-4 w-4 accent-[#DC2626]"
                       />
-                      <span>{lang === 'es' ? 'Do-Not-Call (DNC)' : 'Do-Not-Call (DNC)'}</span>
+                      <span>Do-Not-Call (DNC)</span>
                     </label>
 
                     <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-2 text-[#D1DDD8]">
@@ -660,11 +909,15 @@ export function LiveCallStage({
                         type="checkbox"
                         checked={call.medicinesReadyProvided}
                         onChange={(e) =>
-                          onUpdateCall({ medicinesReadyProvided: e.target.checked })
+                          onUpdateCall({
+                            medicinesReadyProvided: e.target.checked,
+                          })
                         }
                         className="h-4 w-4 accent-[#10B981]"
                       />
-                      <span>{lang === 'es' ? 'Medicinas listas' : 'Medicines-ready'}</span>
+                      <span>
+                        {lang === 'es' ? 'Medicinas listas' : 'Medicines-ready'}
+                      </span>
                     </label>
 
                     <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-2 text-[#D1DDD8]">
@@ -676,7 +929,9 @@ export function LiveCallStage({
                         }
                         className="h-4 w-4 accent-[#10B981]"
                       />
-                      <span>{lang === 'es' ? 'Recordatorio' : 'Reminder explained'}</span>
+                      <span>
+                        {lang === 'es' ? 'Recordatorio' : 'Reminder explained'}
+                      </span>
                     </label>
                   </div>
                 </div>
@@ -723,10 +978,7 @@ export function LiveCallStage({
                     }
                     if (seg.kind === 'branch') {
                       return (
-                        <span
-                          key={idx}
-                          className="font-semibold text-[#FCA5A5]"
-                        >
+                        <span key={idx} className="font-semibold text-[#FCA5A5]">
                           {seg.text}
                         </span>
                       );
@@ -744,6 +996,86 @@ export function LiveCallStage({
                     return <span key={idx}>{seg.text}</span>;
                   })}
                 </div>
+
+                {/* STEP 1 THIRD-PARTY VERBAL CONSENT INLINE CAPTURE */}
+                {node.id === 'n1-third-party-consent' && (
+                  <div className="shrink-0 space-y-2 rounded-xl border border-amber-500/40 bg-[#16140D] px-3 py-2 text-xs lg:space-y-3 lg:p-4">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        value={call.authorizedRepName}
+                        onChange={(e) =>
+                          onUpdateCall({ authorizedRepName: e.target.value })
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') e.currentTarget.blur();
+                        }}
+                        placeholder={
+                          lang === 'es'
+                            ? 'Nombre de quien atiende (ej. Rosa, David)'
+                            : 'Authorized rep name (e.g. Maria, David)'
+                        }
+                        className="h-9 w-full rounded-lg border border-[#2B2E26] bg-[#0B0F0E] px-2.5 text-xs text-[#F3F7F5] placeholder:text-[#6E7A72] focus:border-[#10B981] focus:outline-none"
+                      />
+
+                      <div className="grid grid-cols-4 gap-1">
+                        {RELATION_PRESETS.map((rel) => {
+                          const active = call.authorizedRepRelation === rel.value;
+                          return (
+                            <button
+                              key={rel.value}
+                              type="button"
+                              onClick={() =>
+                                onUpdateCall({
+                                  authorizedRepRelation: active ? '' : rel.value,
+                                })
+                              }
+                              className={`min-h-[36px] rounded-lg border px-1 text-[10px] font-semibold whitespace-nowrap transition-colors lg:text-[11px] ${
+                                active
+                                  ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
+                                  : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
+                              }`}
+                            >
+                              {lang === 'es' ? rel.labelEs : rel.labelEn}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateCall({
+                          thirdPartyVerbalConsent: !call.thirdPartyVerbalConsent,
+                        })
+                      }
+                      className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                        call.thirdPartyVerbalConsent
+                          ? 'border-[#10B981]/60 bg-[#12261F] text-[#ECFDF5]'
+                          : 'border-amber-500/45 bg-[#21190B] text-[#FEF3C7]'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <UserCheck
+                          className={`h-4 w-4 shrink-0 ${
+                            call.thirdPartyVerbalConsent
+                              ? 'text-[#34D399]'
+                              : 'text-[#FBBF24]'
+                          }`}
+                        />
+                        <span>
+                          {lang === 'es'
+                            ? 'Permiso verbal del miembro obtenido (CRM)'
+                            : 'Member verbal permission obtained (CRM)'}
+                        </span>
+                      </span>
+                      <span className="font-mono text-[11px]">
+                        {call.thirdPartyVerbalConsent ? 'OK' : 'MARCAR'}
+                      </span>
+                    </button>
+                  </div>
+                )}
 
                 {/* CONTEXTUAL INLINE LIVE INPUTS */}
                 {node.id === 'n1-member' && (
@@ -763,7 +1095,9 @@ export function LiveCallStage({
                       value={call.memberSinceYear}
                       onChange={(e) =>
                         onUpdateCall({
-                          memberSinceYear: e.target.value.replace(/\D/g, '').slice(0, 4),
+                          memberSinceYear: e.target.value
+                            .replace(/\D/g, '')
+                            .slice(0, 4),
                         })
                       }
                       onKeyDown={(e) => {
@@ -786,7 +1120,7 @@ export function LiveCallStage({
                       htmlFor="step1-callback-time"
                       className="shrink-0 text-[11px] font-medium text-[#8FA49C] lg:text-xs"
                     >
-                      {lang === 'es' ? 'Callback:' : 'Callback:'}
+                      Callback:
                     </label>
                     <input
                       id="step1-callback-time"
@@ -805,6 +1139,63 @@ export function LiveCallStage({
                       }
                       className="min-w-0 flex-1 rounded-md border border-[#24332D] bg-[#0B0F0E] px-2.5 py-1 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:py-1.5 lg:px-3"
                     />
+                  </div>
+                )}
+
+                {/* CLINICAL CHECKS / VITAL SIGNS / ENHANCED TESTING 1-TAP REFERENCE (Steps 2 & 6) */}
+                {showClinicalChecksTrigger && (
+                  <div className="shrink-0 rounded-xl border border-[#212E29] bg-[#0F1513]">
+                    <button
+                      type="button"
+                      onClick={() => setClinicalChecksOpen((prev) => !prev)}
+                      className="flex min-h-[38px] w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-[11px] transition-colors hover:bg-[#141F1B] lg:px-4 lg:py-2.5 lg:text-xs"
+                    >
+                      <span className="inline-flex min-w-0 items-center gap-2 font-semibold text-[#D1DDD8]">
+                        <Activity className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                        <span className="truncate">
+                          {lang === 'es'
+                            ? 'Ejemplos clínicos: Signos vitales · Examen físico · Enhanced testing'
+                            : 'Visit Checks: Vital Signs · Physical Exam · Enhanced Testing'}
+                        </span>
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#34D399] whitespace-nowrap">
+                        <span>
+                          {clinicalChecksOpen
+                            ? lang === 'es'
+                              ? 'Ocultar'
+                              : 'Hide'
+                            : lang === 'es'
+                              ? 'Ver'
+                              : 'View'}
+                        </span>
+                        {clinicalChecksOpen ? (
+                          <ChevronUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        )}
+                      </span>
+                    </button>
+
+                    {/* Desktop inline expansion (mobile uses zero-scroll bottom sheet below) */}
+                    {clinicalChecksOpen && (
+                      <div className="hidden grid-cols-3 gap-3 border-t border-[#212E29] px-4 py-3 text-xs lg:grid">
+                        {VISIT_EXAM_EXAMPLES.map((group) => (
+                          <div key={group.id} className="space-y-1">
+                            <p className="font-semibold text-[#34D399]">
+                              {scriptLang === 'es' ? group.titleEs : group.titleEn}
+                            </p>
+                            <ul className="space-y-0.5 text-[11.5px] leading-snug text-[#D1DDD8]">
+                              {(scriptLang === 'es'
+                                ? group.itemsEs
+                                : group.itemsEn
+                              ).map((item) => (
+                                <li key={item}>• {item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -871,7 +1262,30 @@ export function LiveCallStage({
 
                 {/* STEP 5 INLINE 3-POINT VERIFICATION CHECKER */}
                 {node.id === 'n5-verify' && (
-                  <div className="shrink-0 rounded-xl border border-[#212E29] bg-[#0F1513] px-2.5 py-2 space-y-1.5 lg:p-4 lg:space-y-3">
+                  <div className="shrink-0 space-y-1.5 rounded-xl border border-[#212E29] bg-[#0F1513] px-2.5 py-2 lg:space-y-3 lg:p-4">
+                    {hasThirdPartyAuthorized && (
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#34D399]">
+                        <UserCheck className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">
+                          {lang === 'es'
+                            ? `Atiende: ${thirdPartySummaryLabel} · Permiso verbal ${
+                                call.thirdPartyVerbalConsent ? 'OK' : 'pendiente'
+                              } (verificación flexible)`
+                            : `Caller: ${thirdPartySummaryLabel} · Verbal consent ${
+                                call.thirdPartyVerbalConsent ? 'OK' : 'pending'
+                              } (flexible verify)`}
+                        </span>
+                      </div>
+                    )}
+
+                    {members.length > 1 && activeMemberIndex > 0 && !isPhiUnlocked && (
+                      <p className="text-[11px] text-[#FBBF24]">
+                        {lang === 'es'
+                          ? `Familiar #${activeMemberIndex + 1}: verifica sus propios 3 puntos HIPAA antes de confirmar cita.`
+                          : `Member #${activeMemberIndex + 1}: verify their own 3 HIPAA points before scheduling.`}
+                      </p>
+                    )}
+
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold lg:text-xs">
                         {isPhiUnlocked ? (
@@ -889,8 +1303,8 @@ export function LiveCallStage({
                               ? 'PHI Desbloqueado (3+ puntos)'
                               : 'PHI Unlocked (3+ points)'
                             : lang === 'es'
-                              ? 'Marca 3 puntos que diga el miembro'
-                              : 'Check 3 member-stated points'}
+                              ? 'Marca 3 puntos verificados'
+                              : 'Check 3 verified points'}
                         </span>
                       </div>
                       <span
@@ -962,7 +1376,9 @@ export function LiveCallStage({
                     </div>
                     <div>
                       <span className="block text-[10px] text-[#8FA49C] lg:text-[11px]">
-                        {lang === 'es' ? 'CCV previa (Mes/Año)' : 'Prior CCV (Month/Year)'}
+                        {lang === 'es'
+                          ? 'CCV previa (Mes/Año)'
+                          : 'Prior CCV (Month/Year)'}
                       </span>
                       <button
                         type="button"
@@ -977,7 +1393,9 @@ export function LiveCallStage({
                           }`}
                         >
                           {call.priorCcvDate ||
-                            (lang === 'es' ? 'Elegir mes/año...' : 'Pick month/year...')}
+                            (lang === 'es'
+                              ? 'Elegir mes/año...'
+                              : 'Pick month/year...')}
                         </span>
                         <Calendar className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
                       </button>
@@ -985,25 +1403,45 @@ export function LiveCallStage({
                   </div>
                 )}
 
-                {/* STEP 7 FAST TOUCH SCHEDULER (Bottom Sheet trigger on mobile, Inline on desktop) */}
+                {/* STEP 7 & SLOT-TAKEN FAST TOUCH SCHEDULER */}
                 {isSchedulingStep && (
                   <>
                     <button
                       type="button"
                       onClick={() => setScheduleDrawerOpen(true)}
-                      className="flex min-h-[42px] shrink-0 items-center justify-between gap-2 rounded-xl border border-[#10B981]/50 bg-[#10201A] px-3 py-2 text-left text-xs transition-colors active:bg-[#162C24] lg:hidden"
+                      className={`flex min-h-[42px] shrink-0 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors lg:hidden ${
+                        node.id === 'n7-slot-taken'
+                          ? 'border-amber-500/55 bg-[#21190B] active:bg-[#2C210F]'
+                          : 'border-[#10B981]/50 bg-[#10201A] active:bg-[#162C24]'
+                      }`}
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        <CalendarClock className="h-4 w-4 shrink-0 text-[#34D399]" />
+                        <CalendarClock
+                          className={`h-4 w-4 shrink-0 ${
+                            node.id === 'n7-slot-taken'
+                              ? 'text-[#FBBF24]'
+                              : 'text-[#34D399]'
+                          }`}
+                        />
                         <span className="truncate font-medium text-[#ECFDF5]">
                           {filledScheduleSummary
                             ? filledScheduleSummary
-                            : lang === 'es'
-                              ? 'Elegir día, bloque (8–12 / 12–4 / 4–8) y contacto'
-                              : 'Pick day, block (8–12 / 12–4 / 4–8) & contact'}
+                            : node.id === 'n7-slot-taken'
+                              ? lang === 'es'
+                                ? 'Elegir 2 nuevos horarios de reemplazo'
+                                : 'Pick 2 fresh replacement slots'
+                              : lang === 'es'
+                                ? 'Elegir día, bloque (8–12 / 12–4 / 4–8) y contacto'
+                                : 'Pick day, block (8–12 / 12–4 / 4–8) & contact'}
                         </span>
                       </span>
-                      <span className="shrink-0 font-semibold text-[#34D399] whitespace-nowrap">
+                      <span
+                        className={`shrink-0 font-semibold whitespace-nowrap ${
+                          node.id === 'n7-slot-taken'
+                            ? 'text-[#FBBF24]'
+                            : 'text-[#34D399]'
+                        }`}
+                      >
                         {lang === 'es' ? 'Agendar' : 'Schedule'}
                       </span>
                     </button>
@@ -1011,6 +1449,7 @@ export function LiveCallStage({
                     <div className="hidden lg:block">
                       <FastSchedulePicker
                         lang={lang}
+                        scriptLang={scriptLang}
                         nodeId={node.id}
                         call={call}
                         isMobileSheet={false}
@@ -1028,12 +1467,16 @@ export function LiveCallStage({
                         type="checkbox"
                         checked={call.medicinesReadyProvided}
                         onChange={(e) =>
-                          onUpdateCall({ medicinesReadyProvided: e.target.checked })
+                          onUpdateCall({
+                            medicinesReadyProvided: e.target.checked,
+                          })
                         }
                         className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
                       />
                       <span className="truncate">
-                        {lang === 'es' ? 'Medicinas y preguntas' : 'Medicines & questions'}
+                        {lang === 'es'
+                          ? 'Medicinas y preguntas'
+                          : 'Medicines & questions'}
                       </span>
                     </label>
 
@@ -1099,7 +1542,11 @@ export function LiveCallStage({
                   onClick={() => setRuleExpandedMobile((prev) => !prev)}
                   className="flex w-full shrink-0 items-start justify-between gap-2 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-1.5 text-left text-[11px] leading-snug text-[#B7C7C0] lg:pointer-events-none lg:px-5 lg:py-3 lg:text-xs lg:leading-relaxed"
                 >
-                  <p className={ruleExpandedMobile ? '' : 'line-clamp-1 lg:line-clamp-none'}>
+                  <p
+                    className={
+                      ruleExpandedMobile ? '' : 'line-clamp-1 lg:line-clamp-none'
+                    }
+                  >
                     <span className="font-semibold text-[#34D399]">
                       {lang === 'es' ? 'Regla: ' : 'Rule: '}
                     </span>
@@ -1145,7 +1592,8 @@ export function LiveCallStage({
                               : 'border-[#2D3E37] bg-[#0B0F0E] text-[#9CAFA7]';
 
                       const showMobileHint =
-                        node.choices.length <= 2 && Boolean(choice.hintEs || choice.hintEn);
+                        node.choices.length <= 2 &&
+                        Boolean(choice.hintEs || choice.hintEn);
 
                       return (
                         <button
@@ -1168,11 +1616,15 @@ export function LiveCallStage({
                               {(choice.hintEs || choice.hintEn) && (
                                 <p
                                   className={`${
-                                    showMobileHint ? 'mt-0.5 truncate text-[11px]' : 'hidden'
+                                    showMobileHint
+                                      ? 'mt-0.5 truncate text-[11px]'
+                                      : 'hidden'
                                   } opacity-75 lg:mt-1 lg:block lg:whitespace-normal lg:text-xs`}
                                 >
                                   {applyCustomPhonesToText(
-                                    (lang === 'es' ? choice.hintEs : choice.hintEn) ?? '',
+                                    (lang === 'es'
+                                      ? choice.hintEs
+                                      : choice.hintEn) ?? '',
                                     prefs
                                   )}
                                 </p>
@@ -1191,7 +1643,7 @@ export function LiveCallStage({
         </AnimatePresence>
       </div>
 
-      {/* Mobile Modular Sheet Overlay for Step 7 Fast Scheduler */}
+      {/* Mobile Modular Sheet Overlay for Step 7 / Slot-Taken Fast Scheduler */}
       {isSchedulingStep && scheduleDrawerOpen && (
         <div
           className="fixed inset-0 z-50 flex flex-col justify-end bg-black/70 backdrop-blur-sm lg:hidden"
@@ -1204,6 +1656,7 @@ export function LiveCallStage({
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#2B3E37]" />
             <FastSchedulePicker
               lang={lang}
+              scriptLang={scriptLang}
               nodeId={node.id}
               call={call}
               isMobileSheet={true}
@@ -1214,10 +1667,69 @@ export function LiveCallStage({
         </div>
       )}
 
+      {/* Mobile Bottom Sheet for Clinical Checks, Vital Signs & Enhanced Testing */}
+      {showClinicalChecksTrigger && clinicalChecksOpen && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/70 backdrop-blur-sm lg:hidden"
+          onClick={() => setClinicalChecksOpen(false)}
+        >
+          <div
+            className="max-h-[84dvh] overflow-y-auto rounded-t-2xl border-t border-[#24332D] bg-[#111816] px-4 pb-5 pt-3 shadow-2xl pb-safe"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#2B3E37]" />
+            <div className="flex items-center justify-between gap-2 border-b border-[#212E29] pb-2.5">
+              <div className="flex items-center gap-2">
+                <Activity className="h-4 w-4 text-[#34D399]" />
+                <h3 className="font-display text-sm font-bold text-[#F3F7F5]">
+                  {lang === 'es'
+                    ? 'Signos vitales, examen y pruebas'
+                    : 'Vital Signs, Physical Exam & Testing'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClinicalChecksOpen(false)}
+                aria-label={lang === 'es' ? 'Cerrar' : 'Close'}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#8FA49C] hover:text-[#F3F7F5]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-3 space-y-3 text-xs">
+              {VISIT_EXAM_EXAMPLES.map((group) => (
+                <div
+                  key={group.id}
+                  className="rounded-xl border border-[#212E29] bg-[#0B0F0E] p-3"
+                >
+                  <p className="font-semibold text-[#34D399]">
+                    {scriptLang === 'es' ? group.titleEs : group.titleEn}
+                  </p>
+                  <ul className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[12px] text-[#E2ECE7]">
+                    {(scriptLang === 'es' ? group.itemsEs : group.itemsEn).map(
+                      (item) => (
+                        <li key={item}>• {item}</li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              ))}
+              <p className="text-[11px] italic text-[#7CC7A8]">
+                {lang === 'es'
+                  ? 'Describe únicamente las pruebas aplicables al tipo de visita agendado (los exámenes físicos aplican a visitas presenciales).'
+                  : 'Only describe checks included in the scheduled visit type (physical checks apply to in-person visits).'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Fast 2-Tap Prior CCV Picker Modal */}
       <PriorCcvPickerModal
         open={priorCcvPickerOpen}
         lang={lang}
+        scriptLang={scriptLang}
         value={call.priorCcvDate}
         onChange={(nextVal) => onUpdateCall({ priorCcvDate: nextVal })}
         onClose={() => setPriorCcvPickerOpen(false)}
@@ -1227,6 +1739,7 @@ export function LiveCallStage({
       <ScriptEditorModal
         open={scriptEditorOpen}
         lang={lang}
+        scriptLang={scriptLang}
         nodeTitle={lang === 'es' ? node.titleEs : node.titleEn}
         initialText={editableInitialText}
         isCustomized={isScriptCustomized}

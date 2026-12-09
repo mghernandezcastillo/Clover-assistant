@@ -5,9 +5,11 @@ import { getOutcomeLabel } from '../../utils/crmSummary';
 
 interface LeftRouteRailProps {
   lang: Lang;
+  scriptLang: Lang;
   agentName: string;
   call: LiveCallState;
   onChangeLang: (lang: Lang) => void;
+  onChangeScriptLang: (scriptLang: Lang) => void;
   onChangeAgentName: (name: string) => void;
   onSelectStepNode: (nodeId: string) => void;
   onJumpTrailIndex: (index: number) => void;
@@ -16,9 +18,11 @@ interface LeftRouteRailProps {
 
 export function LeftRouteRail({
   lang,
+  scriptLang,
   agentName,
   call,
   onChangeLang,
+  onChangeScriptLang,
   onChangeAgentName,
   onSelectStepNode,
   onJumpTrailIndex,
@@ -37,19 +41,50 @@ export function LeftRouteRail({
 
   return (
     <aside className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#111816] lg:w-full lg:border-r lg:border-[#212E29]">
-      {/* Persistent Shift Config: Agent Name + Coach Language */}
-      <div className="shrink-0 border-b border-[#212E29] p-3 lg:space-y-3 lg:p-4">
-        <div className="flex items-center gap-2 lg:block lg:space-y-3">
-          {/* Language Switcher */}
-          <div className="flex shrink-0 items-center justify-between gap-2">
-            <span className="hidden text-[11px] font-medium text-[#8FA49C] lg:inline">
-              {lang === 'es' ? 'Idioma guía' : 'Guide language'}
+      {/* Persistent Shift Config: Script Language + Coach Language + Agent Name */}
+      <div className="shrink-0 space-y-2 border-b border-[#212E29] p-3 lg:space-y-2.5 lg:p-4">
+        <div className="grid grid-cols-2 gap-2 lg:block lg:space-y-2">
+          {/* Spoken Script Language Switcher */}
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[11px] font-medium text-[#8FA49C] whitespace-nowrap">
+              {lang === 'es' ? 'Guion' : 'Script'}
             </span>
-            <div className="flex h-9 items-center rounded-lg border border-[#24332D] bg-[#0B0F0E] p-0.5 lg:h-auto lg:rounded-md">
+            <div className="flex h-8 items-center rounded-lg border border-[#24332D] bg-[#0B0F0E] p-0.5 lg:h-auto lg:rounded-md">
+              <button
+                type="button"
+                onClick={() => onChangeScriptLang('en')}
+                className={`h-full rounded-md px-2 text-[11px] font-semibold transition-colors lg:rounded lg:px-2 lg:py-0.5 ${
+                  scriptLang === 'en'
+                    ? 'bg-[#10B981] text-[#051B14]'
+                    : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeScriptLang('es')}
+                className={`h-full rounded-md px-2 text-[11px] font-semibold transition-colors lg:rounded lg:px-2 lg:py-0.5 ${
+                  scriptLang === 'es'
+                    ? 'bg-[#10B981] text-[#051B14]'
+                    : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+                }`}
+              >
+                ES
+              </button>
+            </div>
+          </div>
+
+          {/* Guide Language Switcher */}
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[11px] font-medium text-[#8FA49C] whitespace-nowrap">
+              {lang === 'es' ? 'Guía' : 'Guide'}
+            </span>
+            <div className="flex h-8 items-center rounded-lg border border-[#24332D] bg-[#0B0F0E] p-0.5 lg:h-auto lg:rounded-md">
               <button
                 type="button"
                 onClick={() => onChangeLang('es')}
-                className={`h-full rounded-md px-2.5 text-xs font-semibold transition-colors lg:rounded lg:px-2 lg:py-0.5 lg:text-[11px] ${
+                className={`h-full rounded-md px-2 text-[11px] font-semibold transition-colors lg:rounded lg:px-2 lg:py-0.5 ${
                   lang === 'es'
                     ? 'bg-[#10B981] text-[#051B14]'
                     : 'text-[#8FA49C] hover:text-[#F3F7F5]'
@@ -60,7 +95,7 @@ export function LeftRouteRail({
               <button
                 type="button"
                 onClick={() => onChangeLang('en')}
-                className={`h-full rounded-md px-2.5 text-xs font-semibold transition-colors lg:rounded lg:px-2 lg:py-0.5 lg:text-[11px] ${
+                className={`h-full rounded-md px-2 text-[11px] font-semibold transition-colors lg:rounded lg:px-2 lg:py-0.5 ${
                   lang === 'en'
                     ? 'bg-[#10B981] text-[#051B14]'
                     : 'text-[#8FA49C] hover:text-[#F3F7F5]'
@@ -70,33 +105,33 @@ export function LeftRouteRail({
               </button>
             </div>
           </div>
+        </div>
 
-          {/* Agent Name Input */}
-          <div className="min-w-0 flex-1">
-            <label
-              htmlFor="live-agent-name"
-              className="hidden text-[11px] font-medium text-[#8FA49C] lg:block"
-            >
-              {lang === 'es' ? 'Tu nombre (<Agent Name>)' : 'Your name (<Agent Name>)'}
-            </label>
-            <input
-              id="live-agent-name"
-              type="text"
-              value={agentName}
-              onChange={(e) => onChangeAgentName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape' || e.key === 'Enter') {
-                  e.currentTarget.blur();
-                }
-              }}
-              placeholder={
-                lang === 'es'
-                  ? 'Tu nombre (<Agent Name>)'
-                  : 'Your name (<Agent Name>)'
+        {/* Agent Name Input */}
+        <div className="min-w-0">
+          <label
+            htmlFor="live-agent-name"
+            className="hidden text-[11px] font-medium text-[#8FA49C] lg:block"
+          >
+            {lang === 'es' ? 'Tu nombre (<Agent Name>)' : 'Your name (<Agent Name>)'}
+          </label>
+          <input
+            id="live-agent-name"
+            type="text"
+            value={agentName}
+            onChange={(e) => onChangeAgentName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' || e.key === 'Enter') {
+                e.currentTarget.blur();
               }
-              className="h-9 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:mt-1 lg:h-auto lg:py-1.5"
-            />
-          </div>
+            }}
+            placeholder={
+              lang === 'es'
+                ? 'Tu nombre (<Agent Name>)'
+                : 'Your name (<Agent Name>)'
+            }
+            className="h-9 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:mt-1 lg:h-auto lg:py-1.5"
+          />
         </div>
       </div>
 

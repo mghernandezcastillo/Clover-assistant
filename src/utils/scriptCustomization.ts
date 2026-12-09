@@ -1,4 +1,5 @@
-import { AgentPrefs, ScriptSegment } from '../types';
+import { AgentPrefs, Lang, ScriptSegment } from '../types';
+import { SPANISH_NODE_SEGMENTS } from '../data/spanishScripts';
 import {
   OFFICIAL_CLOVER_CALLBACK_PHONE,
   OFFICIAL_CLOVER_REMINDER_PHONE,
@@ -7,6 +8,7 @@ import {
 const KNOWN_VAR_TOKENS = new Set([
   '<Preferred Name>',
   '<Agent Name>',
+  '<Authorized Rep>',
   '<Year>',
   '<Month/Year>',
   '<Slot 1>',
@@ -16,6 +18,36 @@ const KNOWN_VAR_TOKENS = new Set([
   '<Video / In-home / Video on Wheels / Virtual>',
   '<Confirmed Address / Phone / Email>',
 ]);
+
+export function getCustomScriptKey(nodeId: string, scriptLang: Lang): string {
+  return `${nodeId}:${scriptLang}`;
+}
+
+export function getCustomScriptForLang(
+  customScripts: Record<string, string>,
+  nodeId: string,
+  scriptLang: Lang
+): string | undefined {
+  const scoped = customScripts[getCustomScriptKey(nodeId, scriptLang)];
+  if (scoped && scoped.trim().length > 0) return scoped;
+  // Backward compatibility with existing un-suffixed EN edits
+  if (scriptLang === 'en') {
+    const legacy = customScripts[nodeId];
+    if (legacy && legacy.trim().length > 0) return legacy;
+  }
+  return undefined;
+}
+
+export function getDefaultSegmentsForLang(
+  nodeId: string,
+  defaultEnSegments: ScriptSegment[],
+  scriptLang: Lang
+): ScriptSegment[] {
+  if (scriptLang === 'es' && SPANISH_NODE_SEGMENTS[nodeId]) {
+    return SPANISH_NODE_SEGMENTS[nodeId];
+  }
+  return defaultEnSegments;
+}
 
 export function applyCustomPhonesToText(
   text: string,
@@ -55,7 +87,6 @@ export function parseCustomScriptToSegments(
   prefs: Pick<AgentPrefs, 'cloverCallbackPhone' | 'cloverReminderPhone'>
 ): ScriptSegment[] {
   const withPhones = applyCustomPhonesToText(rawText, prefs);
-  // Match known <Variable> placeholders or [Branch] markers
   const tokenRegex = /(<[^>]+>|\[[^\]]+\])/g;
   const parts = withPhones.split(tokenRegex);
   const segments: ScriptSegment[] = [];
@@ -76,18 +107,28 @@ export function parseCustomScriptToSegments(
 
 export function resolveNodeSegments(
   nodeId: string,
-  defaultSegments: ScriptSegment[],
+  defaultEnSegments: ScriptSegment[],
   prefs: Pick<
     AgentPrefs,
-    'cloverCallbackPhone' | 'cloverReminderPhone' | 'customScripts'
+    'cloverCallbackPhone' | 'cloverReminderPhone' | 'customScripts' | 'scriptLang'
   >
 ): ScriptSegment[] {
-  const custom = prefs.customScripts[nodeId];
-  if (custom && custom.trim().length > 0) {
+  const custom = getCustomScriptForLang(
+    prefs.customScripts,
+    nodeId,
+    prefs.scriptLang
+  );
+  if (custom) {
     return parseCustomScriptToSegments(custom, prefs);
   }
 
-  return defaultSegments.map((seg) => {
+  const baseSegments = getDefaultSegmentsForLang(
+    nodeId,
+    defaultEnSegments,
+    prefs.scriptLang
+  );
+
+  return baseSegments.map((seg) => {
     if (seg.kind === 'variable') return seg;
     return {
       ...seg,

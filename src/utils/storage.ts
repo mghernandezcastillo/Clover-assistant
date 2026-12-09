@@ -10,6 +10,7 @@ export const OFFICIAL_CLOVER_HOURS = 'Mon–Fri · 8:00 am – 6:00 pm ET';
 export const DEFAULT_AGENT_PREFS: AgentPrefs = {
   agentName: '',
   lang: 'es',
+  scriptLang: 'en',
   mobileTextScale: 'compact',
   cloverCallbackPhone: OFFICIAL_CLOVER_CALLBACK_PHONE,
   cloverReminderPhone: OFFICIAL_CLOVER_REMINDER_PHONE,
@@ -17,13 +18,21 @@ export const DEFAULT_AGENT_PREFS: AgentPrefs = {
   customScripts: {},
 };
 
+function generateMemberId(): string {
+  return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
 export function createInitialCallState(): LiveCallState {
   return {
+    id: generateMemberId(),
     activeNodeId: 'n1-entry',
     trail: ['n1-entry'],
     memberName: '',
     memberSinceYear: '',
     priorCcvDate: '',
+    authorizedRepName: '',
+    authorizedRepRelation: '',
+    thirdPartyVerbalConsent: false,
     verifiedPoints: [],
     visitType: '',
     slotOption1: '',
@@ -48,6 +57,27 @@ export function createInitialCallState(): LiveCallState {
     teachBackConfirmed: false,
     additionalNotes: '',
     outcome: 'in_progress',
+  };
+}
+
+export function createHouseholdMemberState(source: LiveCallState): LiveCallState {
+  const base = createInitialCallState();
+  return {
+    ...base,
+    activeNodeId: 'n5-verify',
+    trail: ['n5-verify'],
+    visitType: source.visitType,
+    confirmedContact: source.confirmedContact,
+    linkMethod: source.linkMethod,
+    includeWeekends: source.includeWeekends,
+    confirmedDate: source.confirmedDate,
+    confirmedTime: source.confirmedTime,
+    confirmedMeta: { ...source.confirmedMeta },
+    consentStatus: source.visitType === 'In-Home' ? 'N/A' : 'Pending',
+    languageNeeds: source.languageNeeds,
+    additionalNotes: source.memberName.trim()
+      ? `Scheduled on same call with ${source.memberName.trim()}`
+      : 'Scheduled on same household call',
   };
 }
 
@@ -76,6 +106,7 @@ export function loadAgentPrefs(): AgentPrefs {
     return {
       agentName: typeof parsed.agentName === 'string' ? parsed.agentName : '',
       lang: parsed.lang === 'en' ? 'en' : 'es',
+      scriptLang: parsed.scriptLang === 'es' ? 'es' : 'en',
       mobileTextScale: validScale,
       cloverCallbackPhone:
         typeof parsed.cloverCallbackPhone === 'string' &&

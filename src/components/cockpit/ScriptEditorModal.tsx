@@ -5,6 +5,7 @@ import { Lang } from '../../types';
 interface ScriptEditorModalProps {
   open: boolean;
   lang: Lang;
+  scriptLang: Lang;
   nodeTitle: string;
   initialText: string;
   isCustomized: boolean;
@@ -16,6 +17,7 @@ interface ScriptEditorModalProps {
 const QUICK_VARIABLES = [
   '<Preferred Name>',
   '<Agent Name>',
+  '<Authorized Rep>',
   '<Slot 1>',
   '<Slot 2>',
   '<Day of week, Date>',
@@ -26,6 +28,7 @@ const QUICK_VARIABLES = [
 export function ScriptEditorModal({
   open,
   lang,
+  scriptLang,
   nodeTitle,
   initialText,
   isCustomized,
@@ -82,7 +85,7 @@ export function ScriptEditorModal({
               </h2>
             </div>
             <p className="mt-0.5 truncate text-[11px] text-[#8FA49C]">
-              {nodeTitle}
+              {nodeTitle} · {scriptLang === 'es' ? 'ES Español' : 'EN Oficial'}
             </p>
           </div>
           <button
