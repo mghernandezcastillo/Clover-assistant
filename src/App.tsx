@@ -551,9 +551,9 @@ export default function App() {
   ];
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#0B0F0E] text-[#F3F7F5]">
+    <div className="flex h-[100dvh] w-full max-w-full flex-col overflow-hidden bg-[#0B0F0E] text-[#F3F7F5]">
       {/* Strict 3-Zone Top Navigation Bar (Compact 44px on mobile, 56px on desktop) */}
-      <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[#212E29] bg-[#0E1412] px-3 sm:px-5 lg:h-14 lg:gap-8 lg:px-6">
+      <header className="flex h-11 w-full min-w-0 shrink-0 items-center justify-between gap-2 overflow-hidden border-b border-[#212E29] bg-[#0E1412] px-3 sm:px-5 lg:h-14 lg:gap-8 lg:px-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
@@ -564,7 +564,7 @@ export default function App() {
         </button>
 
         {/* Zone 2 (Mobile): Quiet Unboxed Live Call Step, Verify & Script Lang Readout */}
-        <div className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-[#8FA49C] lg:hidden">
+        <div className="flex min-w-0 items-center gap-1.5 overflow-hidden font-mono text-[11px] tabular-nums text-[#8FA49C] lg:hidden">
           <span className="font-semibold text-[#34D399]">{compactStepCode}</span>
           <span aria-hidden="true" className="text-[#4D615A]">
             ·
@@ -658,11 +658,13 @@ export default function App() {
       </header>
 
       {/* Modular Single-Viewport Workspace (1 active module on mobile, 3 columns on desktop) */}
-      <div className="flex min-h-0 flex-1 overflow-hidden lg:flex-row">
+      <div className="flex min-h-0 min-w-0 w-full flex-1 overflow-hidden lg:flex-row">
         {/* Column 1 / Mobile Module: Call Flow & Persistent Shift Config */}
         <div
           className={`${
-            mobileModule === 'flow' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'
+            mobileModule === 'flow'
+              ? 'flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden'
+              : 'hidden'
           } lg:flex lg:h-full lg:w-[252px] lg:shrink-0`}
         >
           <LeftRouteRail
@@ -686,7 +688,9 @@ export default function App() {
         {/* Column 2 / Mobile Default Module: Live Teleprompter Stage */}
         <main
           className={`${
-            mobileModule === 'script' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'
+            mobileModule === 'script'
+              ? 'flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden'
+              : 'hidden'
           } bg-[#0B0F0E] lg:flex lg:h-full lg:min-w-0 lg:flex-1 lg:overflow-hidden`}
         >
           <LiveCallStage
@@ -718,7 +722,7 @@ export default function App() {
             mobileModule === 'verify' ||
             mobileModule === 'faqs' ||
             mobileModule === 'crm'
-              ? 'flex flex-1 min-h-0 flex-col'
+              ? 'flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden'
               : 'hidden'
           } lg:flex lg:h-full lg:w-[356px] lg:shrink-0`}
         >

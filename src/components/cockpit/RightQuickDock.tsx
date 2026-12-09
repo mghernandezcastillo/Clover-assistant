@@ -126,7 +126,7 @@ export function RightQuickDock({
   const isPhiUnlocked = verifiedCount >= 3;
 
   return (
-    <aside className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#111816] lg:w-full lg:border-l lg:border-[#212E29]">
+    <aside className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-[#111816] lg:w-full lg:border-l lg:border-[#212E29]">
       {/* Desktop 3-Tab Live Support Switcher (Mobile uses dedicated bottom dock tabs) */}
       <div className="hidden shrink-0 border-b border-[#212E29] p-3 lg:block">
         <div className="grid grid-cols-3 gap-1 rounded-lg border border-[#212E29] bg-[#0B0F0E] p-1 text-xs">
@@ -400,8 +400,8 @@ export function RightQuickDock({
 
       {/* TAB 2: INSTANT OBJECTIONS & APPROVED FAQS (BILINGUAL EN/ES + VITALS IN WHAT-HAPPENS) */}
       {activeTab === 'objections' && (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="shrink-0 space-y-2 border-b border-[#212E29] p-3 lg:space-y-2.5 lg:p-3.5">
+        <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="w-full min-w-0 shrink-0 space-y-2 border-b border-[#212E29] p-3 lg:space-y-2.5 lg:p-3.5">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6E857C]" />
               <input
@@ -436,7 +436,7 @@ export function RightQuickDock({
                   key={id}
                   type="button"
                   onClick={() => setFaqCategory(id)}
-                  className={`min-h-[32px] rounded-md px-1.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors lg:min-h-0 lg:px-2 ${
+                  className={`min-h-[32px] min-w-0 truncate rounded-md px-1.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors lg:min-h-0 lg:px-2 ${
                     faqCategory === id
                       ? 'bg-[#10B981] text-[#051B14]'
                       : 'bg-[#16201D] text-[#8FA49C] hover:text-[#F3F7F5]'
@@ -448,7 +448,7 @@ export function RightQuickDock({
             </div>
 
             {/* 7 Step-4 Quick Concern Jumpers + 1-Tap Vitals/What-Happens Jumper */}
-            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:gap-1 lg:overflow-visible lg:pb-0">
+            <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:gap-1 lg:overflow-visible lg:pb-0">
               <button
                 type="button"
                 onClick={() => {
@@ -518,7 +518,7 @@ export function RightQuickDock({
 
                     {isOpen && (
                       <div className="mt-2 space-y-2 lg:mt-2.5">
-                        <p className="rounded-lg border border-[#212E29] bg-[#0E1412] p-2.5 text-[12.5px] leading-relaxed text-[#F3F7F5] lg:p-3 lg:text-[13px]">
+                        <p className="break-words rounded-lg border border-[#212E29] bg-[#0E1412] p-2.5 text-[12.5px] leading-relaxed text-[#F3F7F5] lg:p-3 lg:text-[13px]">
                           {applyCustomPhonesToText(displayAnswer, prefs)}
                         </p>
 
@@ -639,7 +639,7 @@ export function RightQuickDock({
             </div>
           </div>
 
-          <pre className="cockpit-scroll min-h-0 flex-1 overflow-y-auto rounded-xl border border-[#212E29] bg-[#0B0F0E] p-3 font-mono text-[11px] leading-[1.45] whitespace-pre-wrap text-[#D8E5DF] lg:flex-none lg:overflow-visible lg:p-3.5 lg:leading-relaxed">
+          <pre className="cockpit-scroll min-h-0 w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden rounded-xl border border-[#212E29] bg-[#0B0F0E] p-3 font-mono text-[11px] leading-[1.45] whitespace-pre-wrap break-words text-[#D8E5DF] lg:flex-none lg:overflow-visible lg:p-3.5 lg:leading-relaxed">
             {crmSummaryText}
           </pre>
 

@@ -174,8 +174,8 @@ export function FastSchedulePicker({
     <div
       className={
         isMobileSheet
-          ? 'space-y-3 text-xs'
-          : 'rounded-xl border border-[#212E29] bg-[#0F1513] p-4 space-y-3.5 text-xs'
+          ? 'w-full min-w-0 space-y-3 text-xs'
+          : 'w-full min-w-0 rounded-xl border border-[#212E29] bg-[#0F1513] p-4 space-y-3.5 text-xs'
       }
     >
       {/* Header + 3-Tab Target Switcher */}
@@ -323,7 +323,7 @@ export function FastSchedulePicker({
         </div>
 
         {/* Horizontal 14-day carousel */}
-        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+        <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-1.5 overflow-x-auto pb-0.5">
           {upcomingDays.map((d) => {
             const isSelected = activeMeta.dateIso === d.iso;
             return (
@@ -524,7 +524,7 @@ export function FastSchedulePicker({
                   : 'Tap to complete email domain instantly:'}
               </span>
             </span>
-            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+            <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-1.5 overflow-x-auto pb-0.5">
               {EMAIL_DOMAIN_PRESETS.map((domain) => {
                 const isCurrent = call.confirmedContact
                   .toLowerCase()

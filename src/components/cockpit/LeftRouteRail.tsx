@@ -40,7 +40,7 @@ export function LeftRouteRail({
   const isVerified = call.verifiedPoints.length >= 3;
 
   return (
-    <aside className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#111816] lg:w-full lg:border-r lg:border-[#212E29]">
+    <aside className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-[#111816] lg:w-full lg:border-r lg:border-[#212E29]">
       {/* Persistent Shift Config: Script Language + Coach Language + Agent Name */}
       <div className="shrink-0 space-y-2 border-b border-[#212E29] p-3 lg:space-y-2.5 lg:p-4">
         <div className="grid grid-cols-2 gap-2 lg:block lg:space-y-2">

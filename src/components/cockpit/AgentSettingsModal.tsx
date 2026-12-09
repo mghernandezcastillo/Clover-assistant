@@ -61,7 +61,7 @@ export function AgentSettingsModal({
       onClick={onClose}
     >
       <div
-        className="w-full rounded-t-2xl border-t border-[#24332D] bg-[#111816] px-4 pb-5 pt-3 shadow-2xl pb-safe lg:max-w-md lg:rounded-2xl lg:border lg:p-6"
+        className="cockpit-scroll max-h-[90dvh] w-full overflow-y-auto overflow-x-hidden rounded-t-2xl border-t border-[#24332D] bg-[#111816] px-4 pb-5 pt-3 shadow-2xl pb-safe lg:max-w-md lg:rounded-2xl lg:border lg:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#2B3E37] lg:hidden" />
@@ -188,8 +188,8 @@ export function AgentSettingsModal({
             </div>
 
             {/* Spoken Call Script Language (EN Official vs ES Spanish Call) */}
-            <div className="flex items-center justify-between gap-3 border-t border-[#212E29] pt-3">
-              <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[#212E29] pt-3">
+              <div className="min-w-0 flex-1">
                 <span className="block text-xs font-semibold text-[#E2ECE7]">
                   {lang === 'es'
                     ? 'Idioma del guion hablado'

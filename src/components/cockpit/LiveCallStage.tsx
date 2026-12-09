@@ -90,8 +90,8 @@ const SHORT_VERIFY_LABELS: Record<string, { es: string; en: string }> = {
 
 const RELATION_PRESETS = [
   { value: 'Spouse', labelEs: 'Esposo/a', labelEn: 'Spouse' },
-  { value: 'Son/Daughter', labelEs: 'Hijo/a', labelEn: 'Son/Daughter' },
-  { value: 'Caregiver', labelEs: 'Cuidador/a', labelEn: 'Caregiver' },
+  { value: 'Son/Daughter', labelEs: 'Hijo/a', labelEn: 'Child' },
+  { value: 'Caregiver', labelEs: 'Cuidador', labelEn: 'Caregiver' },
   { value: 'Other', labelEs: 'Otro', labelEn: 'Other' },
 ] as const;
 
@@ -378,11 +378,11 @@ export function LiveCallStage({
   ]);
 
   return (
-    <div className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden px-3 py-2 lg:cockpit-scroll lg:block lg:overflow-y-auto lg:px-8 lg:py-6">
-      <div className="flex h-full min-h-0 flex-1 flex-col gap-2 lg:mx-auto lg:block lg:h-auto lg:max-w-3xl lg:space-y-5">
+    <div className="relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-3 py-2 lg:cockpit-scroll lg:block lg:overflow-y-auto lg:overflow-x-hidden lg:px-8 lg:py-6">
+      <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-2 lg:mx-auto lg:block lg:h-auto lg:max-w-3xl lg:space-y-5">
         {/* Persistent Live Member Strip (+ Household Member Trigger) */}
-        <div className="shrink-0 space-y-1.5 border-b border-[#212E29] pb-2 lg:space-y-2.5 lg:pb-4">
-          <div className="flex items-center justify-between gap-1.5 lg:flex-wrap lg:gap-3">
+        <div className="w-full min-w-0 shrink-0 space-y-1.5 border-b border-[#212E29] pb-2 lg:space-y-2.5 lg:pb-4">
+          <div className="flex w-full min-w-0 items-center justify-between gap-1.5 lg:flex-wrap lg:gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-1.5 lg:gap-2.5">
               {canGoBack && (
                 <button
@@ -402,7 +402,7 @@ export function LiveCallStage({
               >
                 {lang === 'es' ? 'Miembro:' : 'Member:'}
               </label>
-              <div className="relative flex-1 lg:max-w-[230px]">
+              <div className="relative min-w-0 flex-1 lg:max-w-[230px]">
                 <input
                   ref={memberInputRef}
                   id="live-member-name"
@@ -493,7 +493,7 @@ export function LiveCallStage({
 
           {/* Household Multi-Member Tab Bar (ONLY rendered when 2+ members are active on the call) */}
           {members.length > 1 && (
-            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pt-0.5">
+            <div className="no-scrollbar flex w-full max-w-full min-w-0 items-center gap-1.5 overflow-x-auto pt-0.5">
               {members.map((m, idx) => {
                 const isActive = idx === activeMemberIndex;
                 const isDone = m.outcome === 'scheduled';
@@ -555,11 +555,11 @@ export function LiveCallStage({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -3 }}
             transition={{ duration: 0.13, ease: [0.16, 1, 0.3, 1] }}
-            className="flex min-h-0 flex-1 flex-col gap-2 lg:block lg:space-y-5"
+            className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2 lg:block lg:space-y-5"
           >
             {/* Step Heading + Discreet Recovery & Edit Actions */}
-            <div className="flex shrink-0 items-center justify-between gap-2">
-              <div className="min-w-0">
+            <div className="flex w-full min-w-0 shrink-0 items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
                 <h1 className="truncate text-[14px] font-bold tracking-tight text-[#F3F7F5] lg:whitespace-normal lg:text-2xl">
                   <span className="lg:hidden">
                     {lang === 'es' ? node.titleEs : node.titleEn}
@@ -755,7 +755,7 @@ export function LiveCallStage({
                     </div>
                   </div>
 
-                  <pre className="cockpit-scroll mt-2.5 min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap font-mono text-[11px] leading-[1.45] text-[#D8E5DF] lg:mt-4 lg:overflow-x-auto lg:text-xs lg:leading-relaxed">
+                  <pre className="cockpit-scroll mt-2.5 min-h-0 w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words font-mono text-[11px] leading-[1.45] text-[#D8E5DF] lg:mt-4 lg:text-xs lg:leading-relaxed">
                     {crmSummaryText}
                   </pre>
                 </div>
@@ -940,7 +940,7 @@ export function LiveCallStage({
               <>
                 {/* PRIMARY LIVE TELEPROMPTER SURFACE */}
                 <div
-                  className={`cockpit-scroll min-h-0 flex-1 overflow-y-auto rounded-xl border px-3.5 py-3 whitespace-pre-line lg:flex-none lg:overflow-visible lg:px-7 lg:py-7 ${mobileTeleprompterClass} lg:text-[21px] lg:leading-[1.72] ${
+                  className={`cockpit-scroll min-h-0 w-full min-w-0 max-w-full flex-1 overflow-y-auto overflow-x-hidden rounded-xl border px-3.5 py-3 whitespace-pre-line break-words lg:flex-none lg:overflow-visible lg:px-7 lg:py-7 ${mobileTeleprompterClass} lg:text-[21px] lg:leading-[1.72] ${
                     node.isVerbatim
                       ? 'border-[#D97706]/70 bg-[#21190B] text-[#FEF3C7]'
                       : 'border-[#212E29] bg-[#111816] text-[#F3F7F5]'
@@ -958,8 +958,8 @@ export function LiveCallStage({
                           title={seg.varKey}
                           className={
                             resolved.isFilled
-                              ? 'font-semibold text-[#34D399] underline decoration-[#10B981]/50 underline-offset-4'
-                              : 'font-semibold text-[#E879F9]'
+                              ? 'break-words font-semibold text-[#34D399] underline decoration-[#10B981]/50 underline-offset-4'
+                              : 'break-words font-semibold text-[#E879F9]'
                           }
                         >
                           {resolved.text}
@@ -999,8 +999,8 @@ export function LiveCallStage({
 
                 {/* STEP 1 THIRD-PARTY VERBAL CONSENT INLINE CAPTURE */}
                 {node.id === 'n1-third-party-consent' && (
-                  <div className="shrink-0 space-y-2 rounded-xl border border-amber-500/40 bg-[#16140D] px-3 py-2 text-xs lg:space-y-3 lg:p-4">
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="w-full min-w-0 shrink-0 space-y-2 rounded-xl border border-amber-500/40 bg-[#16140D] px-3 py-2 text-xs lg:space-y-3 lg:p-4">
+                    <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                       <input
                         type="text"
                         value={call.authorizedRepName}
@@ -1015,10 +1015,10 @@ export function LiveCallStage({
                             ? 'Nombre de quien atiende (ej. Rosa, David)'
                             : 'Authorized rep name (e.g. Maria, David)'
                         }
-                        className="h-9 w-full rounded-lg border border-[#2B2E26] bg-[#0B0F0E] px-2.5 text-xs text-[#F3F7F5] placeholder:text-[#6E7A72] focus:border-[#10B981] focus:outline-none"
+                        className="h-9 w-full min-w-0 rounded-lg border border-[#2B2E26] bg-[#0B0F0E] px-2.5 text-xs text-[#F3F7F5] placeholder:text-[#6E7A72] focus:border-[#10B981] focus:outline-none"
                       />
 
-                      <div className="grid grid-cols-4 gap-1">
+                      <div className="grid w-full min-w-0 grid-cols-4 gap-1">
                         {RELATION_PRESETS.map((rel) => {
                           const active = call.authorizedRepRelation === rel.value;
                           return (
@@ -1030,7 +1030,7 @@ export function LiveCallStage({
                                   authorizedRepRelation: active ? '' : rel.value,
                                 })
                               }
-                              className={`min-h-[36px] rounded-lg border px-1 text-[10px] font-semibold whitespace-nowrap transition-colors lg:text-[11px] ${
+                              className={`min-h-[36px] min-w-0 truncate rounded-lg border px-1 text-[10px] font-semibold transition-colors lg:text-[11px] ${
                                 active
                                   ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
                                   : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
@@ -1050,13 +1050,13 @@ export function LiveCallStage({
                           thirdPartyVerbalConsent: !call.thirdPartyVerbalConsent,
                         })
                       }
-                      className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                      className={`flex min-h-[38px] w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left text-xs font-semibold transition-colors ${
                         call.thirdPartyVerbalConsent
                           ? 'border-[#10B981]/60 bg-[#12261F] text-[#ECFDF5]'
                           : 'border-amber-500/45 bg-[#21190B] text-[#FEF3C7]'
                       }`}
                     >
-                      <span className="inline-flex items-center gap-2">
+                      <span className="inline-flex min-w-0 flex-1 items-center gap-2">
                         <UserCheck
                           className={`h-4 w-4 shrink-0 ${
                             call.thirdPartyVerbalConsent
@@ -1064,13 +1064,13 @@ export function LiveCallStage({
                               : 'text-[#FBBF24]'
                           }`}
                         />
-                        <span>
+                        <span className="min-w-0 break-words leading-snug">
                           {lang === 'es'
                             ? 'Permiso verbal del miembro obtenido (CRM)'
                             : 'Member verbal permission obtained (CRM)'}
                         </span>
                       </span>
-                      <span className="font-mono text-[11px]">
+                      <span className="shrink-0 font-mono text-[11px]">
                         {call.thirdPartyVerbalConsent ? 'OK' : 'MARCAR'}
                       </span>
                     </button>
@@ -1144,15 +1144,20 @@ export function LiveCallStage({
 
                 {/* CLINICAL CHECKS / VITAL SIGNS / ENHANCED TESTING 1-TAP REFERENCE (Steps 2 & 6) */}
                 {showClinicalChecksTrigger && (
-                  <div className="shrink-0 rounded-xl border border-[#212E29] bg-[#0F1513]">
+                  <div className="w-full min-w-0 shrink-0 overflow-hidden rounded-xl border border-[#212E29] bg-[#0F1513]">
                     <button
                       type="button"
                       onClick={() => setClinicalChecksOpen((prev) => !prev)}
-                      className="flex min-h-[38px] w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-[11px] transition-colors hover:bg-[#141F1B] lg:px-4 lg:py-2.5 lg:text-xs"
+                      className="flex min-h-[38px] w-full min-w-0 items-center justify-between gap-2 px-3 py-1.5 text-left text-[11px] transition-colors hover:bg-[#141F1B] lg:px-4 lg:py-2.5 lg:text-xs"
                     >
-                      <span className="inline-flex min-w-0 items-center gap-2 font-semibold text-[#D1DDD8]">
+                      <span className="inline-flex min-w-0 flex-1 items-center gap-2 font-semibold text-[#D1DDD8]">
                         <Activity className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
-                        <span className="truncate">
+                        <span className="min-w-0 truncate sm:hidden">
+                          {lang === 'es'
+                            ? 'Signos vitales · Examen · Pruebas'
+                            : 'Vitals · Physical Exam · Testing'}
+                        </span>
+                        <span className="hidden min-w-0 truncate sm:inline">
                           {lang === 'es'
                             ? 'Ejemplos clínicos: Signos vitales · Examen físico · Enhanced testing'
                             : 'Visit Checks: Vital Signs · Physical Exam · Enhanced Testing'}
@@ -1409,13 +1414,13 @@ export function LiveCallStage({
                     <button
                       type="button"
                       onClick={() => setScheduleDrawerOpen(true)}
-                      className={`flex min-h-[42px] shrink-0 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors lg:hidden ${
+                      className={`flex min-h-[42px] w-full min-w-0 shrink-0 items-center justify-between gap-2 overflow-hidden rounded-xl border px-3 py-2 text-left text-xs transition-colors lg:hidden ${
                         node.id === 'n7-slot-taken'
                           ? 'border-amber-500/55 bg-[#21190B] active:bg-[#2C210F]'
                           : 'border-[#10B981]/50 bg-[#10201A] active:bg-[#162C24]'
                       }`}
                     >
-                      <span className="flex min-w-0 items-center gap-2">
+                      <span className="flex min-w-0 flex-1 items-center gap-2">
                         <CalendarClock
                           className={`h-4 w-4 shrink-0 ${
                             node.id === 'n7-slot-taken'
@@ -1540,12 +1545,12 @@ export function LiveCallStage({
                 <button
                   type="button"
                   onClick={() => setRuleExpandedMobile((prev) => !prev)}
-                  className="flex w-full shrink-0 items-start justify-between gap-2 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-1.5 text-left text-[11px] leading-snug text-[#B7C7C0] lg:pointer-events-none lg:px-5 lg:py-3 lg:text-xs lg:leading-relaxed"
+                  className="flex w-full min-w-0 shrink-0 items-start justify-between gap-2 overflow-hidden rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-1.5 text-left text-[11px] leading-snug text-[#B7C7C0] lg:pointer-events-none lg:px-5 lg:py-3 lg:text-xs lg:leading-relaxed"
                 >
                   <p
-                    className={
+                    className={`min-w-0 flex-1 break-words ${
                       ruleExpandedMobile ? '' : 'line-clamp-1 lg:line-clamp-none'
-                    }
+                    }`}
                   >
                     <span className="font-semibold text-[#34D399]">
                       {lang === 'es' ? 'Regla: ' : 'Rule: '}
@@ -1562,7 +1567,7 @@ export function LiveCallStage({
                 </button>
 
                 {/* PINNED THUMB-ZONE DECISION BRANCHING BUTTONS */}
-                <div className="shrink-0 lg:pt-1">
+                <div className="w-full min-w-0 shrink-0 lg:pt-1">
                   <div className="hidden items-center justify-between lg:flex">
                     <h2 className="text-xs font-semibold text-[#8FA49C]">
                       {lang === 'es'
@@ -1571,7 +1576,7 @@ export function LiveCallStage({
                     </h2>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-1.5 lg:mt-3 lg:grid-cols-2 lg:gap-3">
+                  <div className="grid w-full min-w-0 grid-cols-1 gap-1.5 lg:mt-3 lg:grid-cols-2 lg:gap-3">
                     {node.choices.map((choice, idx) => {
                       const toneStyles =
                         choice.tone === 'primary'
@@ -1600,17 +1605,17 @@ export function LiveCallStage({
                           key={choice.id}
                           type="button"
                           onClick={() => onChoose(choice)}
-                          className={`group flex min-h-[44px] items-center justify-between gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors lg:min-h-[64px] lg:gap-3 lg:px-4 lg:py-3.5 ${toneStyles}`}
+                          className={`group flex min-h-[44px] w-full min-w-0 items-center justify-between gap-2.5 overflow-hidden rounded-xl border px-3 py-2 text-left transition-colors lg:min-h-[64px] lg:gap-3 lg:px-4 lg:py-3.5 ${toneStyles}`}
                         >
-                          <div className="flex min-w-0 items-center gap-2.5 lg:items-start lg:gap-3">
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:items-start lg:gap-3">
                             <span
                               aria-hidden="true"
                               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border font-mono text-[11px] font-semibold tabular-nums lg:mt-0.5 lg:h-6 lg:w-6 lg:text-xs ${badgeStyles}`}
                             >
                               {idx + 1}
                             </span>
-                            <div className="min-w-0">
-                              <p className="text-[13px] font-semibold leading-tight lg:text-[15px] lg:leading-snug">
+                            <div className="min-w-0 flex-1">
+                              <p className="break-words text-[13px] font-semibold leading-tight lg:text-[15px] lg:leading-snug">
                                 {lang === 'es' ? choice.labelEs : choice.labelEn}
                               </p>
                               {(choice.hintEs || choice.hintEn) && (
