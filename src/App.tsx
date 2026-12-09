@@ -1,0 +1,610 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ClipboardList,
+  FileText,
+  GitBranch,
+  MessageSquareText,
+  ShieldCheck,
+} from 'lucide-react';
+import { LeftRouteRail } from './components/cockpit/LeftRouteRail';
+import { LiveCallStage } from './components/cockpit/LiveCallStage';
+import { RightDockTab, RightQuickDock } from './components/cockpit/RightQuickDock';
+import { DecisionChoice, getNodeById } from './data/decisionGraph';
+import {
+  AgentPrefs,
+  Lang,
+  LiveCallState,
+  MobileModule,
+  MobileTextScale,
+  VisitTypeOption,
+} from './types';
+import {
+  createInitialCallState,
+  loadAgentPrefs,
+  saveAgentPrefs,
+} from './utils/storage';
+
+function inferVisitTypeFromNode(nodeId: string): VisitTypeOption | null {
+  switch (nodeId) {
+    case 'n6-virtual':
+    case 'n7-schedule-virtual':
+      return 'Virtual (Video)';
+    case 'n6-ipad-nj-ga':
+    case 'n7-schedule-delivery':
+      return 'Virtual (iPad Delivery - NJ/GA)';
+    case 'n6-vow':
+    case 'n7-schedule-vow':
+      return 'Video on Wheels';
+    case 'n6-inhome':
+    case 'n7-schedule-inhome':
+      return 'In-Home';
+    default:
+      return null;
+  }
+}
+
+export default function App() {
+  const [prefs, setPrefs] = useState<AgentPrefs>(() => loadAgentPrefs());
+  const [call, setCall] = useState<LiveCallState>(() => createInitialCallState());
+  const [rightDockTab, setRightDockTab] = useState<RightDockTab>('verify');
+  const [mobileModule, setMobileModule] = useState<MobileModule>('script');
+  const [faqQuery, setFaqQuery] = useState('');
+
+  const memberInputRef = useRef<HTMLInputElement | null>(null);
+  const faqSearchRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    saveAgentPrefs(prefs);
+  }, [prefs]);
+
+  const lang: Lang = prefs.lang;
+  const activeNode = getNodeById(call.activeNodeId);
+
+  const handleUpdateCall = useCallback((patch: Partial<LiveCallState>) => {
+    setCall((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const handleSelectMobileModule = useCallback((nextModule: MobileModule) => {
+    setMobileModule(nextModule);
+    if (nextModule === 'verify') {
+      setRightDockTab('verify');
+    } else if (nextModule === 'faqs') {
+      setRightDockTab('objections');
+    } else if (nextModule === 'crm') {
+      setRightDockTab('crm');
+    }
+  }, []);
+
+  const handleChangeRightDockTab = useCallback((tab: RightDockTab) => {
+    setRightDockTab(tab);
+    if (tab === 'verify') {
+      setMobileModule((prev) => (prev === 'script' || prev === 'flow' ? prev : 'verify'));
+    } else if (tab === 'objections') {
+      setMobileModule((prev) => (prev === 'script' || prev === 'flow' ? prev : 'faqs'));
+    } else if (tab === 'crm') {
+      setMobileModule((prev) => (prev === 'script' || prev === 'flow' ? prev : 'crm'));
+    }
+  }, []);
+
+  const handleCycleMobileTextScale = useCallback(() => {
+    setPrefs((prev) => {
+      const order: MobileTextScale[] = ['compact', 'normal', 'large'];
+      const next = order[(order.indexOf(prev.mobileTextScale) + 1) % order.length];
+      return { ...prev, mobileTextScale: next };
+    });
+  }, []);
+
+  const handleNewCall = useCallback(() => {
+    setCall(createInitialCallState());
+    setFaqQuery('');
+    setRightDockTab('verify');
+    setMobileModule('script');
+    if (window.innerWidth >= 1024) {
+      window.setTimeout(() => {
+        memberInputRef.current?.focus();
+      }, 30);
+    }
+  }, []);
+
+  const handleToggleVerifyPoint = useCallback((point: string) => {
+    setCall((prev) => {
+      const exists = prev.verifiedPoints.includes(point);
+      const nextPoints = exists
+        ? prev.verifiedPoints.filter((p) => p !== point)
+        : [...prev.verifiedPoints, point];
+      return { ...prev, verifiedPoints: nextPoints };
+    });
+  }, []);
+
+  const handleClearVerifyPoints = useCallback(() => {
+    setCall((prev) => ({ ...prev, verifiedPoints: [] }));
+  }, []);
+
+  const handleJumpNode = useCallback((nodeId: string) => {
+    setCall((prev) => {
+      const inferredVisit = inferVisitTypeFromNode(nodeId);
+      const patch: Partial<LiveCallState> = {
+        activeNodeId: nodeId,
+        trail:
+          prev.trail[prev.trail.length - 1] === nodeId
+            ? prev.trail
+            : [...prev.trail, nodeId].slice(-16),
+      };
+      if (inferredVisit) {
+        patch.visitType = inferredVisit;
+        if (inferredVisit === 'In-Home') {
+          patch.consentStatus = 'N/A';
+        }
+      }
+      if (nodeId === 'n-voicemail') {
+        patch.outcome = 'voicemail_left';
+      }
+      return { ...prev, ...patch };
+    });
+
+    setMobileModule('script');
+
+    if (nodeId === 'n5-verify' || nodeId === 'n5-verified') {
+      setRightDockTab('verify');
+    } else if (nodeId === 'n4-concern') {
+      setRightDockTab('objections');
+    } else if (nodeId === 'n9-acw') {
+      setRightDockTab('crm');
+    }
+  }, []);
+
+  const handleChoice = useCallback(
+    (choice: DecisionChoice) => {
+      if (choice.id === 'c-s9-restart') {
+        handleNewCall();
+        return;
+      }
+
+      if (choice.openRightTab) {
+        const mappedTab: RightDockTab =
+          choice.openRightTab === 'acw' ? 'crm' : choice.openRightTab;
+        setRightDockTab(mappedTab);
+
+        if (!choice.targetNodeId) {
+          if (mappedTab === 'objections') {
+            setMobileModule('faqs');
+            if (window.innerWidth >= 1024) {
+              window.setTimeout(() => faqSearchRef.current?.focus(), 40);
+            }
+          } else if (mappedTab === 'verify') {
+            setMobileModule('verify');
+          } else if (mappedTab === 'crm') {
+            setMobileModule('crm');
+          }
+        } else if (mappedTab === 'objections' && window.innerWidth >= 1024) {
+          window.setTimeout(() => faqSearchRef.current?.focus(), 40);
+        }
+      }
+
+      if (!choice.targetNodeId) return;
+
+      setCall((prev) => {
+        let targetId = choice.targetNodeId!;
+        const patch: Partial<LiveCallState> = {};
+
+        // Smart routing after Verbatim Consent [Yes]
+        if (choice.id === 'c-cons-yes-auto' || choice.id === 'c-cr-yes') {
+          patch.consentStatus = 'Yes';
+          patch.outcome = 'scheduled';
+          targetId =
+            prev.visitType === 'Video on Wheels'
+              ? 'n8-recap-inhome'
+              : 'n8-recap-virtual';
+        }
+
+        if (choice.id === 'c-s7ih-step8') {
+          patch.consentStatus = 'N/A';
+          patch.outcome = 'scheduled';
+        }
+
+        if (choice.id === 'c-cr-stillno') {
+          patch.consentStatus = 'No';
+          patch.outcome = 'declined';
+          if (!prev.declineReason.trim()) {
+            patch.declineReason = 'Declined telehealth consent';
+          }
+        }
+
+        if (choice.id === 'c-voicemail') {
+          patch.outcome = 'voicemail_left';
+        } else if (choice.id === 'c-not-available') {
+          patch.outcome = 'not_available';
+        } else if (choice.id === 'c-bad-time') {
+          patch.outcome = 'callback';
+        } else if (choice.id === 'c-s4-no') {
+          patch.outcome = 'declined';
+        } else if (choice.id === 'c-s5-refused' || choice.id === 'c-s5w-no') {
+          patch.outcome = 'ended_unverified';
+        } else if (choice.id === 'c-s8v-close' || choice.id === 'c-s8ih-close') {
+          patch.outcome = 'scheduled';
+          patch.medicinesReadyProvided = true;
+        } else if (choice.id === 'c-s8-acw') {
+          patch.outcome = 'scheduled';
+          patch.reminderExplained = true;
+          patch.teachBackConfirmed = true;
+        }
+
+        const inferredVisit = inferVisitTypeFromNode(targetId);
+        if (inferredVisit) {
+          patch.visitType = inferredVisit;
+          if (inferredVisit === 'In-Home') {
+            patch.consentStatus = 'N/A';
+          }
+        }
+
+        return {
+          ...prev,
+          ...patch,
+          activeNodeId: targetId,
+          trail:
+            prev.trail[prev.trail.length - 1] === targetId
+              ? prev.trail
+              : [...prev.trail, targetId].slice(-16),
+        };
+      });
+
+      setMobileModule('script');
+
+      if (choice.targetNodeId === 'n9-acw') {
+        setRightDockTab('crm');
+      }
+    },
+    [handleNewCall]
+  );
+
+  const handleGoBack = useCallback(() => {
+    setCall((prev) => {
+      if (prev.trail.length <= 1) return prev;
+      const nextTrail = prev.trail.slice(0, -1);
+      return {
+        ...prev,
+        trail: nextTrail,
+        activeNodeId: nextTrail[nextTrail.length - 1],
+      };
+    });
+  }, []);
+
+  const handleJumpTrailIndex = useCallback((index: number) => {
+    setCall((prev) => {
+      const nextTrail = prev.trail.slice(0, index + 1);
+      return {
+        ...prev,
+        trail: nextTrail,
+        activeNodeId: nextTrail[nextTrail.length - 1],
+      };
+    });
+    setMobileModule('script');
+  }, []);
+
+  // Global live-call keyboard shortcuts (1-4 branch select, Alt+Left/Backspace back, / objections search)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey) return;
+
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if (isTyping) return;
+
+      if (e.key === '/') {
+        e.preventDefault();
+        setRightDockTab('objections');
+        setMobileModule('faqs');
+        window.setTimeout(() => faqSearchRef.current?.focus(), 20);
+        return;
+      }
+
+      if ((e.altKey && e.key === 'ArrowLeft') || e.key === 'Backspace') {
+        if (call.trail.length > 1) {
+          e.preventDefault();
+          handleGoBack();
+        }
+        return;
+      }
+
+      if (!e.altKey && call.activeNodeId !== 'n9-acw') {
+        const digit = Number(e.key);
+        if (digit >= 1 && digit <= 4) {
+          const choice = activeNode.choices[digit - 1];
+          if (choice) {
+            e.preventDefault();
+            handleChoice(choice);
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeNode, call.activeNodeId, call.trail.length, handleChoice, handleGoBack]);
+
+  const navShortcuts: Array<{
+    id: string;
+    labelEs: string;
+    labelEn: string;
+    active: boolean;
+    onClick: () => void;
+  }> = [
+    {
+      id: 'step1',
+      labelEs: 'Paso 1',
+      labelEn: 'Step 1',
+      active: activeNode.stepNumber === 1,
+      onClick: () => handleJumpNode('n1-entry'),
+    },
+    {
+      id: 'verify',
+      labelEs: 'Verificar',
+      labelEn: 'Verify',
+      active: activeNode.stepNumber === 5,
+      onClick: () => handleJumpNode('n5-verify'),
+    },
+    {
+      id: 'objections',
+      labelEs: 'Objeciones',
+      labelEn: 'Objections',
+      active: rightDockTab === 'objections',
+      onClick: () => {
+        setRightDockTab('objections');
+        setMobileModule('faqs');
+        window.setTimeout(() => faqSearchRef.current?.focus(), 20);
+      },
+    },
+    {
+      id: 'voicemail',
+      labelEs: 'Buzón',
+      labelEn: 'Voicemail',
+      active: activeNode.stepNumber === 0,
+      onClick: () => handleJumpNode('n-voicemail'),
+    },
+    {
+      id: 'crm',
+      labelEs: 'Resumen CRM',
+      labelEn: 'CRM Summary',
+      active: activeNode.id === 'n9-acw',
+      onClick: () => handleJumpNode('n9-acw'),
+    },
+  ];
+
+  const verifiedCount = call.verifiedPoints.length;
+  const isVerified = verifiedCount >= 3;
+  const compactStepCode =
+    activeNode.stepNumber === 0
+      ? lang === 'es'
+        ? 'Buzón'
+        : 'VM'
+      : `${lang === 'es' ? 'P' : 'S'}${activeNode.stepNumber}`;
+
+  const mobileTabs: Array<{
+    id: MobileModule;
+    label: string;
+    icon: typeof FileText;
+    accent?: 'emerald' | 'amber';
+  }> = [
+    {
+      id: 'script',
+      label: lang === 'es' ? 'Guion' : 'Script',
+      icon: FileText,
+    },
+    {
+      id: 'flow',
+      label: lang === 'es' ? 'Flujo' : 'Flow',
+      icon: GitBranch,
+    },
+    {
+      id: 'verify',
+      label: `${lang === 'es' ? 'Verif' : 'Verify'} ${verifiedCount}/3`,
+      icon: ShieldCheck,
+      accent: isVerified ? 'emerald' : 'amber',
+    },
+    {
+      id: 'faqs',
+      label: 'FAQs',
+      icon: MessageSquareText,
+    },
+    {
+      id: 'crm',
+      label: 'CRM',
+      icon: ClipboardList,
+    },
+  ];
+
+  return (
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#0B0F0E] text-[#F3F7F5]">
+      {/* Strict 3-Zone Top Navigation Bar (Compact 44px on mobile, 56px on desktop) */}
+      <header className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-[#212E29] bg-[#0E1412] px-3 sm:px-5 lg:h-14 lg:gap-8 lg:px-6">
+        {/* Zone 1: Single-line Brand Wordmark */}
+        <button
+          type="button"
+          onClick={() => handleJumpNode('n1-entry')}
+          className="font-display text-sm font-bold tracking-tight text-[#F3F7F5] whitespace-nowrap shrink-0 lg:text-base"
+        >
+          Clover CCV Live
+        </button>
+
+        {/* Zone 2 (Mobile): Quiet Unboxed Live Call Step & Verify Readout */}
+        <div className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-[#8FA49C] lg:hidden">
+          <span className="font-semibold text-[#34D399]">{compactStepCode}</span>
+          <span aria-hidden="true" className="text-[#4D615A]">
+            ·
+          </span>
+          <span className={isVerified ? 'text-[#34D399]' : 'text-[#FBBF24]'}>
+            {verifiedCount}/3
+          </span>
+          {call.visitType && (
+            <>
+              <span aria-hidden="true" className="hidden text-[#4D615A] sm:inline">
+                ·
+              </span>
+              <span className="hidden max-w-[110px] truncate text-[#D1DDD8] sm:inline">
+                {call.visitType}
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Zone 2 (Desktop): 5 Concise Single-Line Live Jump Links */}
+        <nav
+          aria-label="Live call shortcuts"
+          className="hidden lg:flex items-center gap-6 text-sm font-medium"
+        >
+          {navShortcuts.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={item.onClick}
+              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors ${
+                item.active
+                  ? 'border-b-2 border-[#10B981] font-semibold text-[#F3F7F5]'
+                  : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+              }`}
+            >
+              {lang === 'es' ? item.labelEs : item.labelEn}
+            </button>
+          ))}
+        </nav>
+
+        {/* Zone 3: 1 Primary Action CTA */}
+        <div className="shrink-0">
+          <button
+            type="button"
+            onClick={handleNewCall}
+            className="rounded-lg bg-[#10B981] px-3 py-1.5 text-xs font-semibold text-[#051B14] whitespace-nowrap shrink-0 transition-colors hover:bg-[#34D399] active:scale-[0.98] lg:px-4"
+          >
+            {lang === 'es' ? 'Nueva' : 'New Call'}
+            <span className="hidden lg:inline">
+              {lang === 'es' ? ' llamada' : ''}
+            </span>
+          </button>
+        </div>
+      </header>
+
+      {/* Modular Single-Viewport Workspace (1 active module on mobile, 3 columns on desktop) */}
+      <div className="flex min-h-0 flex-1 overflow-hidden lg:flex-row">
+        {/* Column 1 / Mobile Module: Call Flow & Persistent Shift Config */}
+        <div
+          className={`${
+            mobileModule === 'flow' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'
+          } lg:flex lg:h-full lg:w-[252px] lg:shrink-0`}
+        >
+          <LeftRouteRail
+            lang={lang}
+            agentName={prefs.agentName}
+            call={call}
+            onChangeLang={(nextLang) => setPrefs((p) => ({ ...p, lang: nextLang }))}
+            onChangeAgentName={(nextName) =>
+              setPrefs((p) => ({ ...p, agentName: nextName }))
+            }
+            onSelectStepNode={handleJumpNode}
+            onJumpTrailIndex={handleJumpTrailIndex}
+            onNewCall={handleNewCall}
+          />
+        </div>
+
+        {/* Column 2 / Mobile Default Module: Live Teleprompter Stage */}
+        <main
+          className={`${
+            mobileModule === 'script' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'
+          } bg-[#0B0F0E] lg:flex lg:h-full lg:min-w-0 lg:flex-1 lg:overflow-hidden`}
+        >
+          <LiveCallStage
+            lang={lang}
+            agentName={prefs.agentName}
+            mobileTextScale={prefs.mobileTextScale}
+            call={call}
+            node={activeNode}
+            canGoBack={call.trail.length > 1}
+            memberInputRef={memberInputRef}
+            onCycleMobileTextScale={handleCycleMobileTextScale}
+            onUpdateCall={handleUpdateCall}
+            onToggleVerifyPoint={handleToggleVerifyPoint}
+            onChoose={handleChoice}
+            onGoBack={handleGoBack}
+            onJumpNode={handleJumpNode}
+            onNewCall={handleNewCall}
+          />
+        </main>
+
+        {/* Column 3 / Mobile Modules (Verify, FAQs, CRM): Quick Support Dock */}
+        <div
+          className={`${
+            mobileModule === 'verify' ||
+            mobileModule === 'faqs' ||
+            mobileModule === 'crm'
+              ? 'flex flex-1 min-h-0 flex-col'
+              : 'hidden'
+          } lg:flex lg:h-full lg:w-[356px] lg:shrink-0`}
+        >
+          <RightQuickDock
+            lang={lang}
+            agentName={prefs.agentName}
+            call={call}
+            activeTab={rightDockTab}
+            faqQuery={faqQuery}
+            faqSearchRef={faqSearchRef}
+            onChangeTab={handleChangeRightDockTab}
+            onChangeFaqQuery={setFaqQuery}
+            onToggleVerifyPoint={handleToggleVerifyPoint}
+            onClearVerifyPoints={handleClearVerifyPoints}
+            onUpdateCall={handleUpdateCall}
+            onNewCall={handleNewCall}
+          />
+        </div>
+      </div>
+
+      {/* Mobile Bottom 5-Module Thumb Navigation Dock (<= 52px + safe area) */}
+      <nav
+        aria-label={lang === 'es' ? 'Módulos de llamada' : 'Call modules'}
+        className="shrink-0 border-t border-[#212E29] bg-[#0E1412]/95 backdrop-blur-md pb-safe lg:hidden"
+      >
+        <div className="grid h-[52px] grid-cols-5 items-stretch">
+          {mobileTabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = mobileModule === tab.id;
+            const iconColor = isActive
+              ? 'text-[#34D399]'
+              : tab.accent === 'emerald'
+                ? 'text-[#34D399]/80'
+                : tab.accent === 'amber'
+                  ? 'text-[#FBBF24]/80'
+                  : 'text-[#8FA49C]';
+
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleSelectMobileModule(tab.id)}
+                className={`relative flex flex-col items-center justify-center gap-0.5 px-1 transition-colors active:bg-[#16201D] ${
+                  isActive
+                    ? 'bg-[#12221C] text-[#ECFDF5]'
+                    : 'text-[#8FA49C] hover:text-[#E2ECE7]'
+                }`}
+              >
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-3 top-0 h-[2px] rounded-full bg-[#10B981]"
+                  />
+                )}
+                <Icon className={`h-[18px] w-[18px] shrink-0 ${iconColor}`} />
+                <span className="max-w-full truncate text-[10px] font-semibold leading-none tracking-tight tabular-nums whitespace-nowrap">
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}

@@ -1,0 +1,233 @@
+export type Lang = 'es' | 'en';
+
+export type ViewTab = 'map' | 'memorize' | 'simulator' | 'faqs';
+
+export type SegmentKind =
+  | 'spoken'
+  | 'instruction'
+  | 'branch'
+  | 'jump'
+  | 'variable'
+  | 'note';
+
+export interface ScriptSegment {
+  kind: SegmentKind;
+  text: string;
+  targetSectionId?: string;
+  varKey?: string;
+}
+
+export interface ScriptBlock {
+  id: string;
+  titleEn: string;
+  titleEs: string;
+  isVerbatim?: boolean;
+  isHighlightedReview?: boolean;
+  reviewNoteEs?: string;
+  reviewNoteEn?: string;
+  segments: ScriptSegment[];
+  memorizeText: string;
+  keyTokens: string[];
+  complianceRuleEs?: string;
+  complianceRuleEn?: string;
+}
+
+export interface ScriptSection {
+  id: string;
+  stepLabelEn: string;
+  stepLabelEs: string;
+  titleEn: string;
+  titleEs: string;
+  summaryEs: string;
+  summaryEn: string;
+  pageNumber: number;
+  nextSectionIds: string[];
+  blocks: ScriptBlock[];
+  acwChecklist?: string[];
+}
+
+export type FaqCategory = 'general' | 'visit-types' | 'rewards' | 'scheduling';
+
+export interface FaqItem {
+  id: string;
+  category: FaqCategory;
+  question: string;
+  answer: string;
+  instruction?: string;
+  keyTokens: string[];
+  coachingTipEs: string;
+  coachingTipEn: string;
+}
+
+export interface MemberProfile {
+  fullName: string;
+  preferredName: string;
+  dob: string;
+  address: string;
+  phone: string;
+  cpidLast4: string;
+  cpidFull: string;
+  state: 'NJ' | 'GA' | 'PA' | 'TX';
+  memberSince: string;
+  recommendedVisitType: 'Virtual' | 'Video on Wheels' | 'In-home';
+  priorCcvDate?: string;
+  phiNotes: string;
+  hasDevice: boolean;
+  hasPet?: boolean;
+  answeredByOther?: {
+    name: string;
+    relation: string;
+  };
+}
+
+export interface SimulationScenario {
+  id: string;
+  titleEs: string;
+  titleEn: string;
+  subtitleEs: string;
+  subtitleEn: string;
+  difficulty: 'core' | 'intermediate' | 'advanced';
+  isVoicemail?: boolean;
+  voiceName: 'Kore' | 'Charon' | 'Fenrir' | 'Puck' | 'Zephyr';
+  voiceStyle: string;
+  openingLine: string;
+  personaPrompt: string;
+  focusSteps: string[];
+  objectivesEs: string[];
+  objectivesEn: string[];
+  member: MemberProfile;
+}
+
+export interface CallMessage {
+  id: string;
+  sender: 'member' | 'agent' | 'system';
+  text: string;
+  timestamp: string;
+  audioBase64?: string;
+  coachNote?: string;
+  complianceWarning?: string;
+}
+
+export interface ComplianceState {
+  currentStep: number;
+  recordingDisclosed: boolean;
+  verificationPoints: string[];
+  verificationComplete: boolean;
+  visitTypeRecommended: boolean;
+  verbatimConsentDone: boolean;
+  teachBackDone: boolean;
+  warnings: string[];
+  callOutcome: 'in_progress' | 'scheduled' | 'callback' | 'declined' | 'voicemail_left' | 'ended_unverified';
+}
+
+export interface AcwFormState {
+  verificationCompleted: 'Yes' | 'No';
+  visitScheduled: 'Yes' | 'No';
+  visitType: string;
+  appointmentDateTime: string;
+  contactConfirmed: string;
+  consentObtained: 'Yes' | 'No' | 'N/A';
+  languageAccessibility: string;
+  caregiverRequested: string;
+  memberConcernOrGoal: string;
+  medicinesReadyProvided: boolean;
+  reminderProcessExplained: boolean;
+  callbackScheduled: string;
+  declineReason: string;
+  doNotCallRequest: boolean;
+  additionalNeedDisposition: string;
+}
+
+export interface RubricCriterion {
+  name: string;
+  score: number;
+  maxScore: number;
+  status: 'pass' | 'partial' | 'miss';
+  feedback: string;
+}
+
+export interface CallEvaluation {
+  overallScore: number;
+  readinessLabel: string;
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  complianceViolations: string[];
+  criteria: RubricCriterion[];
+}
+
+export interface CallHistoryEntry {
+  id: string;
+  scenarioId: string;
+  scenarioTitle: string;
+  dateIso: string;
+  overallScore: number;
+  outcome: string;
+}
+
+export interface StudyProgress {
+  agentName: string;
+  lang: Lang;
+  masteredBlockIds: string[];
+  masteredFaqIds: string[];
+  callHistory: CallHistoryEntry[];
+}
+
+export type CallOutcome =
+  | 'in_progress'
+  | 'scheduled'
+  | 'callback'
+  | 'declined'
+  | 'voicemail_left'
+  | 'ended_unverified'
+  | 'not_available';
+
+export type VisitTypeOption =
+  | ''
+  | 'Virtual (Video)'
+  | 'Virtual (iPad Delivery - NJ/GA)'
+  | 'Video on Wheels'
+  | 'In-Home';
+
+export type ConsentStatus = 'Pending' | 'Yes' | 'No' | 'N/A';
+
+export type LinkMethod = '' | 'Text' | 'Email';
+
+export type MobileTextScale = 'compact' | 'normal' | 'large';
+
+export type MobileModule = 'script' | 'flow' | 'verify' | 'faqs' | 'crm';
+
+export interface AgentPrefs {
+  agentName: string;
+  lang: Lang;
+  mobileTextScale: MobileTextScale;
+}
+
+export interface LiveCallState {
+  activeNodeId: string;
+  trail: string[];
+  memberName: string;
+  memberSinceYear: string;
+  priorCcvDate: string;
+  verifiedPoints: string[];
+  visitType: VisitTypeOption;
+  slotOption1: string;
+  slotOption2: string;
+  confirmedDate: string;
+  confirmedTime: string;
+  linkMethod: LinkMethod;
+  confirmedContact: string;
+  consentStatus: ConsentStatus;
+  callbackTime: string;
+  declineReason: string;
+  doNotCall: boolean;
+  languageNeeds: string;
+  caregiverNotes: string;
+  memberConcern: string;
+  medicinesReadyProvided: boolean;
+  reminderExplained: boolean;
+  teachBackConfirmed: boolean;
+  additionalNotes: string;
+  outcome: CallOutcome;
+}
+

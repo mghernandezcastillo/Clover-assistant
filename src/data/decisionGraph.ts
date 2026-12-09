@@ -1,0 +1,1374 @@
+import { ScriptSegment } from '../types';
+
+export interface DecisionChoice {
+  id: string;
+  labelEn: string;
+  labelEs: string;
+  hintEn?: string;
+  hintEs?: string;
+  targetNodeId?: string;
+  openRightTab?: 'verify' | 'objections' | 'acw';
+  tone?: 'primary' | 'neutral' | 'caution' | 'danger';
+}
+
+export interface DecisionNode {
+  id: string;
+  stepNumber: number; // 1..9, 0 = Voicemail
+  shortLabelEn: string;
+  shortLabelEs: string;
+  titleEn: string;
+  titleEs: string;
+  isVerbatim?: boolean;
+  isCritical?: boolean;
+  isHighlightedReview?: boolean;
+  reviewNoteEs?: string;
+  reviewNoteEn?: string;
+  segments: ScriptSegment[];
+  memorizeText: string;
+  keyTokens: string[];
+  complianceEs: string;
+  complianceEn: string;
+  choices: DecisionChoice[];
+}
+
+export const PIPELINE_STEPS = [
+  { stepNumber: 1, defaultNodeId: 'n1-entry', labelEn: '1. Introduction', labelEs: '1. Introducción' },
+  { stepNumber: 2, defaultNodeId: 'n2-pitch', labelEn: '2. Explain CCV', labelEs: '2. Explicar CCV' },
+  { stepNumber: 3, defaultNodeId: 'n3-fork', labelEn: '3. Respond', labelEs: '3. Responder' },
+  { stepNumber: 4, defaultNodeId: 'n4-concern', labelEn: '4. Concern', labelEs: '4. Objeción' },
+  { stepNumber: 5, defaultNodeId: 'n5-verify', labelEn: '5. Verify (3 pts)', labelEs: '5. Verificar (3 pts)' },
+  { stepNumber: 6, defaultNodeId: 'n6-select', labelEn: '6. Visit Type', labelEs: '6. Tipo de visita' },
+  { stepNumber: 7, defaultNodeId: 'n7-schedule-virtual', labelEn: '7. Schedule & Consent', labelEs: '7. Agenda y Cons.' },
+  { stepNumber: 8, defaultNodeId: 'n8-recap-virtual', labelEn: '8. Confirm & Close', labelEs: '8. Confirmar y Cerrar' },
+  { stepNumber: 9, defaultNodeId: 'n9-acw', labelEn: '9. After-Call Work', labelEs: '9. After-Call Work' },
+  { stepNumber: 0, defaultNodeId: 'n-voicemail', labelEn: 'Voicemail Script', labelEs: 'Buzón de voz' },
+];
+
+export const DECISION_NODES: DecisionNode[] = [
+  // STEP 1
+  {
+    id: 'n1-entry',
+    stepNumber: 1,
+    shortLabelEn: 'S1 · Answer Check',
+    shortLabelEs: 'P1 · ¿Quién contesta?',
+    titleEn: 'Step 1: Confirm Who Answered',
+    titleEs: 'Paso 1: Confirmar quién contestó',
+    segments: [
+      { kind: 'spoken', text: 'Hello. Is this ' },
+      { kind: 'variable', text: '<Preferred Name>', varKey: '<Preferred Name>' },
+      { kind: 'spoken', text: '?\n' },
+      {
+        kind: 'instruction',
+        text: 'Speak slowly. Use short sentences. Listen before responding. Do not explain the reason for the call to another person. Never say you are a nurse unless authorized.',
+      },
+    ],
+    memorizeText: 'Hello. Is this <Preferred Name>?',
+    keyTokens: ['<Preferred Name>'],
+    complianceEs: 'Regla HIPAA inmediata: Si contesta otra persona, NUNCA menciones Clover Health ni el motivo médico de la llamada.',
+    complianceEn: 'Immediate HIPAA rule: If someone else answers, NEVER explain the reason for the call.',
+    choices: [
+      {
+        id: 'c-member-answers',
+        labelEn: 'Yes, speaking (Member on line)',
+        labelEs: 'Sí, soy yo (Miembro en línea)',
+        hintEn: 'Deliver intro + recording disclosure',
+        hintEs: 'Presentación + aviso de grabación',
+        targetNodeId: 'n1-member',
+        tone: 'primary',
+      },
+      {
+        id: 'c-other-answers',
+        labelEn: 'Someone else answered',
+        labelEs: 'Contestó un familiar u otra persona',
+        hintEn: 'Ask if member is available (no details)',
+        hintEs: 'Pedir al miembro sin dar detalles',
+        targetNodeId: 'n1-someone-else',
+        tone: 'caution',
+      },
+      {
+        id: 'c-voicemail',
+        labelEn: 'No answer — Voicemail beep',
+        labelEs: 'No contestan — Entra buzón de voz',
+        hintEn: 'Jump to approved Voicemail script',
+        hintEs: 'Ir al guion oficial de Voicemail',
+        targetNodeId: 'n-voicemail',
+        tone: 'neutral',
+      },
+    ],
+  },
+  {
+    id: 'n1-someone-else',
+    stepNumber: 1,
+    shortLabelEn: 'S1 · Third Party',
+    shortLabelEs: 'P1 · Tercero contesta',
+    titleEn: 'If Someone Else Answers',
+    titleEs: 'Si contesta otra persona',
+    isCritical: true,
+    segments: [
+      { kind: 'instruction', text: 'Do not explain the reason for the call to another person.\n' },
+      { kind: 'branch', text: '[If not] ' },
+      { kind: 'spoken', text: 'Is ' },
+      { kind: 'variable', text: '<Preferred Name>', varKey: '<Preferred Name>' },
+      { kind: 'spoken', text: ' available?' },
+    ],
+    memorizeText: 'Hello. Is this <Preferred Name>? Is <Preferred Name> available?',
+    keyTokens: ['<Preferred Name>', 'available'],
+    complianceEs: 'Aunque te pregunten "¿de parte de quién o sobre qué es?", no reveles información de salud ni motivo de la visita.',
+    complianceEn: 'Even if asked what the call is about, do not reveal call purpose to anyone other than the member.',
+    choices: [
+      {
+        id: 'c-member-joins',
+        labelEn: 'Member picks up the phone',
+        labelEs: 'El miembro toma el teléfono',
+        targetNodeId: 'n1-member',
+        tone: 'primary',
+      },
+      {
+        id: 'c-not-available',
+        labelEn: 'Member is not available',
+        labelEs: 'No está disponible ahora',
+        targetNodeId: 'n1-callback',
+        tone: 'neutral',
+      },
+    ],
+  },
+  {
+    id: 'n1-member',
+    stepNumber: 1,
+    shortLabelEn: 'S1 · Intro & Recording',
+    shortLabelEs: 'P1 · Intro y Grabación',
+    titleEn: 'When the Member Is on the Phone',
+    titleEs: 'Presentación y aviso de grabación',
+    isCritical: true,
+    segments: [
+      { kind: 'spoken', text: 'Hello, ' },
+      { kind: 'variable', text: '<Preferred Name>', varKey: '<Preferred Name>' },
+      { kind: 'spoken', text: '. My name is ' },
+      { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
+      {
+        kind: 'spoken',
+        text: ', and I’m calling from Dr. Mark Spektor’s office, the medical director of Clover Health, your Medicare Advantage health plan.\n',
+      },
+      { kind: 'branch', text: '[If we know when they joined Clover] ' },
+      { kind: 'spoken', text: 'Thank you for being a Clover Member since ' },
+      { kind: 'variable', text: '<Year>', varKey: '<Year>' },
+      {
+        kind: 'spoken',
+        text: '.\n\nThis call may be recorded for quality and training purposes. Is this a good time to talk?',
+      },
+    ],
+    memorizeText:
+      'Hello, <Preferred Name>. My name is <Agent Name>, and I\'m calling from Dr. Mark Spektor\'s office, the medical director of Clover Health, your Medicare Advantage health plan. Thank you for being a Clover Member since <Year>. This call may be recorded for quality and training purposes. Is this a good time to talk?',
+    keyTokens: [
+      'Dr. Mark Spektor\'s',
+      'medical director',
+      'Clover Health',
+      'Medicare Advantage',
+      'recorded',
+      'quality and training',
+      'good time to talk',
+    ],
+    complianceEs: 'Obligatorio: nombrar la oficina del Dr. Mark Spektor (medical director of Clover Health) y dar el aviso de grabación.',
+    complianceEn: 'Mandatory: state Dr. Mark Spektor’s office (medical director of Clover Health) and deliver the recording disclosure.',
+    choices: [
+      {
+        id: 'c-good-time',
+        labelEn: 'Yes, it’s a good time to talk',
+        labelEs: 'Sí, es buen momento para hablar',
+        hintEn: 'Go to Step 2: Explain CCV',
+        hintEs: 'Ir a Paso 2: Explicar CCV',
+        targetNodeId: 'n2-pitch',
+        tone: 'primary',
+      },
+      {
+        id: 'c-bad-time',
+        labelEn: 'No, I’m busy right now',
+        labelEs: 'No, estoy ocupado ahora',
+        hintEn: 'Schedule callback time',
+        hintEs: 'Preguntar horario de callback',
+        targetNodeId: 'n1-callback',
+        tone: 'caution',
+      },
+    ],
+  },
+  {
+    id: 'n1-callback',
+    stepNumber: 1,
+    shortLabelEn: 'S1 · Callback',
+    shortLabelEs: 'P1 · Callback',
+    titleEn: 'Ask for a Callback Time',
+    titleEs: 'Solicitar hora para devolver la llamada',
+    segments: [
+      { kind: 'branch', text: '[If not] ' },
+      { kind: 'spoken', text: 'When would be a good time to call back?' },
+    ],
+    memorizeText: 'When would be a good time to call back?',
+    keyTokens: ['good time', 'call back'],
+    complianceEs: 'Registra la hora de callback en el Paso 9 (After-Call Work) sin presionar al miembro.',
+    complianceEn: 'Log the callback window in Step 9 (After-Call Work) without pressuring the member.',
+    choices: [
+      {
+        id: 'c-cb-acw',
+        labelEn: 'Log Callback in Step 9 ACW',
+        labelEs: 'Registrar Callback en Paso 9 ACW',
+        targetNodeId: 'n9-acw',
+        openRightTab: 'acw',
+        tone: 'primary',
+      },
+      {
+        id: 'c-cb-continue',
+        labelEn: 'Member says "Actually, go ahead"',
+        labelEs: 'El miembro dice "Bueno, dime rápido"',
+        targetNodeId: 'n2-pitch',
+        tone: 'neutral',
+      },
+    ],
+  },
+
+  // STEP 2
+  {
+    id: 'n2-pitch',
+    stepNumber: 2,
+    shortLabelEn: 'S2 · Explain CCV',
+    shortLabelEs: 'P2 · Explicar CCV',
+    titleEn: 'Step 2: Explain the Clover Care Visit',
+    titleEs: 'Paso 2: Explicar la Clover Care Visit',
+    segments: [
+      {
+        kind: 'spoken',
+        text: 'I’m reaching out to see if you would like to schedule your no-charge wellness visit that is part of your Clover benefits.\n\nA Clover care provider will spend about 30 minutes with you in the comfort of your own home, so you do not need to travel. They can review your medicines, answer your questions, and help with any care or support you may need.\n\nThe visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need.\n\nThere is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
+      },
+    ],
+    memorizeText:
+      'I\'m reaching out to see if you would like to schedule your no-charge wellness visit that is part of your Clover benefits. A Clover care provider will spend about 30 minutes with you in the comfort of your own home, so you do not need to travel. They can review your medicines, answer your questions, and help with any care or support you may need. The visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need. There is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
+    keyTokens: [
+      'no-charge wellness visit',
+      '30 minutes',
+      'comfort of your own home',
+      'travel',
+      'review your medicines',
+      'overall health',
+      'no cost',
+      '$150 reward',
+      'eligible visit',
+    ],
+    complianceEs: 'Usa lenguaje aprobado: "no-charge wellness visit", "about 30 minutes", "$150 reward" por una "eligible visit". NUNCA digas "cash".',
+    complianceEn: 'Approved phrasing: no-charge wellness visit, about 30 minutes, $150 reward for an eligible visit. NEVER say cash.',
+    choices: [
+      {
+        id: 'c-s2-interested',
+        labelEn: 'Interested — "Yes, let’s schedule it"',
+        labelEs: 'Interesado — "Sí, busquemos un horario"',
+        hintEn: 'Step 3 → Straight to Step 5 Verification',
+        hintEs: 'Paso 3 → Directo a Paso 5 Verificación',
+        targetNodeId: 'n3-interested',
+        tone: 'primary',
+      },
+      {
+        id: 'c-s2-unsure',
+        labelEn: 'Unsure / Not interested',
+        labelEs: 'Dudoso / No interesado',
+        hintEn: 'Step 3 → Step 4 (Do NOT repeat pitch)',
+        hintEs: 'Paso 3 → Paso 4 (NO repetir el pitch)',
+        targetNodeId: 'n3-unsure',
+        tone: 'caution',
+      },
+      {
+        id: 'c-s2-faq',
+        labelEn: 'Member asks a specific question / $150 FAQ',
+        labelEs: 'Hace pregunta puntual / Bono $150',
+        hintEn: 'Opens 24 Objections & FAQs on right dock',
+        hintEs: 'Abre Objeciones y FAQs en el panel derecho',
+        openRightTab: 'objections',
+        tone: 'neutral',
+      },
+    ],
+  },
+
+  // STEP 3
+  {
+    id: 'n3-fork',
+    stepNumber: 3,
+    shortLabelEn: 'S3 · Decision Fork',
+    shortLabelEs: 'P3 · Bifurcación',
+    titleEn: 'Step 3: Respond to the Member',
+    titleEs: 'Paso 3: Responder al Miembro',
+    segments: [
+      { kind: 'branch', text: '[Interested] ' },
+      {
+        kind: 'spoken',
+        text: 'Great. I can help you look at the available visit times. Before I open your information and schedule the visit, I need to make sure I’m speaking with the right person.\n\n',
+      },
+      { kind: 'branch', text: '[Unsure / Not interested] ' },
+      {
+        kind: 'spoken',
+        text: 'That’s okay. Can I ask what does not sound helpful, or what might make the visit hard for you?\n',
+      },
+      { kind: 'instruction', text: 'Listen for the real concern. Do not immediately repeat the original pitch.' },
+    ],
+    memorizeText:
+      'Great. I can help you look at the available visit times. Before I open your information and schedule the visit, I need to make sure I\'m speaking with the right person. That\'s okay. Can I ask what does not sound helpful, or what might make the visit hard for you?',
+    keyTokens: ['available visit times', 'open your information', 'right person', 'not sound helpful', 'make the visit hard'],
+    complianceEs: 'Dos caminos limpios: Interesado salta directo al Paso 5; Dudoso va al Paso 4 escuchando la objeción real.',
+    complianceEn: 'Two clear paths: Interested skips straight to Step 5; Unsure/Not Interested moves to Step 4 to hear the real concern.',
+    choices: [
+      {
+        id: 'c-s3-go5',
+        labelEn: 'Interested → Proceed to Step 5',
+        labelEs: 'Interesado → Ir a Paso 5 Verificación',
+        targetNodeId: 'n5-verify',
+        openRightTab: 'verify',
+        tone: 'primary',
+      },
+      {
+        id: 'c-s3-go4',
+        labelEn: 'Unsure / Not interested → Step 4',
+        labelEs: 'Dudoso / No interesado → Ir a Paso 4',
+        targetNodeId: 'n4-concern',
+        openRightTab: 'objections',
+        tone: 'caution',
+      },
+    ],
+  },
+  {
+    id: 'n3-interested',
+    stepNumber: 3,
+    shortLabelEn: 'S3 · Interested',
+    shortLabelEs: 'P3 · Interesado',
+    titleEn: 'Step 3A: Member Is Interested',
+    titleEs: 'Paso 3A: Miembro interesado',
+    segments: [
+      { kind: 'branch', text: '[Interested] ' },
+      {
+        kind: 'spoken',
+        text: 'Great. I can help you look at the available visit times. Before I open your information and schedule the visit, I need to make sure I’m speaking with the right person.',
+      },
+    ],
+    memorizeText:
+      'Great. I can help you look at the available visit times. Before I open your information and schedule the visit, I need to make sure I\'m speaking with the right person.',
+    keyTokens: ['available visit times', 'open your information', 'right person'],
+    complianceEs: 'Salta el Paso 4 y avanza directo al Paso 5 para verificar 3 puntos de identidad.',
+    complianceEn: 'Skip Step 4 and move straight to Step 5 to verify 3 points of ID.',
+    choices: [
+      {
+        id: 'c-s3a-next',
+        labelEn: 'Proceed to Step 5: Member Verification',
+        labelEs: 'Avanzar a Paso 5: Verificación del Miembro',
+        targetNodeId: 'n5-verify',
+        openRightTab: 'verify',
+        tone: 'primary',
+      },
+    ],
+  },
+  {
+    id: 'n3-unsure',
+    stepNumber: 3,
+    shortLabelEn: 'S3 · Unsure',
+    shortLabelEs: 'P3 · Dudoso',
+    titleEn: 'Step 3B: Member Is Unsure or Not Interested',
+    titleEs: 'Paso 3B: Dudoso o no interesado',
+    segments: [
+      { kind: 'branch', text: '[Unsure / Not interested] ' },
+      {
+        kind: 'spoken',
+        text: 'That’s okay. Can I ask what does not sound helpful, or what might make the visit hard for you?\n',
+      },
+      { kind: 'instruction', text: 'Listen for the real concern. Do not immediately repeat the original pitch.' },
+    ],
+    memorizeText:
+      'That\'s okay. Can I ask what does not sound helpful, or what might make the visit hard for you?',
+    keyTokens: ['That\'s okay', 'not sound helpful', 'make the visit hard'],
+    complianceEs: 'Escucha primero la preocupación real. No repitas el discurso inicial de memoria.',
+    complianceEn: 'Listen for the real concern first. Do not repeat the original pitch.',
+    choices: [
+      {
+        id: 'c-s3b-next',
+        labelEn: 'Proceed to Step 4: Understand the Concern',
+        labelEs: 'Avanzar a Paso 4: Entender la Preocupación',
+        targetNodeId: 'n4-concern',
+        openRightTab: 'objections',
+        tone: 'caution',
+      },
+    ],
+  },
+
+  // STEP 4
+  {
+    id: 'n4-concern',
+    stepNumber: 4,
+    shortLabelEn: 'S4 · Concern',
+    shortLabelEs: 'P4 · Objeción',
+    titleEn: 'Step 4: Understand the Concern',
+    titleEs: 'Paso 4: Entender y resolver la preocupación',
+    segments: [
+      { kind: 'spoken', text: 'Can you tell me a little more about what is giving you pause?\n\n' },
+      {
+        kind: 'instruction',
+        text: 'Acknowledge the concern, ask one helpful question, offer one relevant solution, and ask once whether that solution would work. Use the Objections dock on the right for the 7 common concerns & 24 approved FAQ answers.\n\n',
+      },
+      { kind: 'spoken', text: 'Would you like me to look at the available times?\n' },
+      { kind: 'branch', text: '[Yes] ' },
+      {
+        kind: 'spoken',
+        text: 'Great. Before I schedule it, I need to verify that I’m speaking with the right person.',
+      },
+    ],
+    memorizeText:
+      'Can you tell me a little more about what is giving you pause? Would you like me to look at the available times? Great. Before I schedule it, I need to verify that I\'m speaking with the right person.',
+    keyTokens: ['giving you pause', 'available times', 'verify', 'right person'],
+    complianceEs: 'Regla 1-1-1: Reconoce la objeción, haz 1 pregunta útil, da 1 solución relevante (usa el panel de Objeciones a la derecha) y pregunta una sola vez.',
+    complianceEn: 'Acknowledge, ask one helpful question, offer one relevant solution (see Right Objections Dock), and ask once.',
+    choices: [
+      {
+        id: 'c-s4-yes',
+        labelEn: 'Yes — Proceed to Step 5 Verification',
+        labelEs: 'Sí acepta — Ir a Paso 5 Verificación',
+        targetNodeId: 'n5-verify',
+        openRightTab: 'verify',
+        tone: 'primary',
+      },
+      {
+        id: 'c-s4-no',
+        labelEn: 'No — Still declines the visit',
+        labelEs: 'No — Sigue declinando la visita',
+        hintEn: 'Give callback number 201-620-9983 (TTY 711)',
+        hintEs: 'Dar teléfono 201-620-9983 (TTY 711)',
+        targetNodeId: 'n4-decline',
+        tone: 'danger',
+      },
+      {
+        id: 'c-s4-faqs',
+        labelEn: 'Open 7 Concerns & 24 FAQs on Right Dock',
+        labelEs: 'Abrir 7 Objeciones y 24 FAQs a la derecha',
+        openRightTab: 'objections',
+        tone: 'neutral',
+      },
+    ],
+  },
+  {
+    id: 'n4-decline',
+    stepNumber: 4,
+    shortLabelEn: 'S4 · Polite Decline',
+    shortLabelEs: 'P4 · Cierre cortés',
+    titleEn: 'Step 4: Polite Decline Close',
+    titleEs: 'Paso 4: Cierre cortés si declina',
+    isCritical: true,
+    segments: [
+      { kind: 'branch', text: '[No] ' },
+      {
+        kind: 'spoken',
+        text: 'I understand. Thank you for taking the time to speak with me. If you change your mind, you can call 201-620-9983 (TTY 711) or the number on the back of your Clover member ID card, Monday to Friday from 8 am to 6 pm Eastern time.',
+      },
+    ],
+    memorizeText:
+      'I understand. Thank you for taking the time to speak with me. If you change your mind, you can call 201-620-9983 (TTY 711) or the number on the back of your Clover member ID card, Monday to Friday from 8 am to 6 pm Eastern time.',
+    keyTokens: ['201-620-9983', 'TTY 711', 'back of your Clover member ID card', 'Monday to Friday', '8 am to 6 pm Eastern time'],
+    complianceEs: 'Memoriza el número exacto 201-620-9983 (TTY 711) y el horario Monday to Friday, 8 am to 6 pm Eastern time.',
+    complianceEn: 'Always provide exact number 201-620-9983 (TTY 711) and Monday to Friday, 8 am to 6 pm Eastern time.',
+    choices: [
+      {
+        id: 'c-s4d-acw',
+        labelEn: 'Log Decline Reason in Step 9 ACW',
+        labelEs: 'Registrar motivo en Paso 9 ACW',
+        targetNodeId: 'n9-acw',
+        openRightTab: 'acw',
+        tone: 'primary',
+      },
+    ],
+  },
+
+  // STEP 5
+  {
+    id: 'n5-verify',
+    stepNumber: 5,
+    shortLabelEn: 'S5 · 3-Point Verify',
+    shortLabelEs: 'P5 · Verificar 3 pts',
+    titleEn: 'Step 5: Member Verification (3 Points Required)',
+    titleEs: 'Paso 5: Verificación de Identidad (3 puntos)',
+    isCritical: true,
+    segments: [
+      {
+        kind: 'spoken',
+        text: 'To get you scheduled and protect your privacy, can you please verify your address and date of birth, OR the last 4 digits of your Clover Health member ID number, from your Clover ID card?\n\n',
+      },
+      {
+        kind: 'instruction',
+        text: 'Require 3 points of member identification: CPID, Address, Full name, DOB, Phone number. Do not mention prior visits, doctors, health conditions, or other personal information until verification is complete. Do not tell the member the answers and ask them to agree.',
+      },
+    ],
+    memorizeText:
+      'To get you scheduled and protect your privacy, can you please verify your address and date of birth, OR the last 4 digits of your Clover Health member ID number, from your Clover ID card?',
+    keyTokens: ['protect your privacy', 'address', 'date of birth', 'last 4 digits', 'Clover Health member ID number'],
+    complianceEs: 'CRÍTICO HIPAA: Marca los 3 puntos en el panel derecho. Nunca le dictes el dato para que confirme ni reveles visitas previas o doctores antes de verificar.',
+    complianceEn: 'CRITICAL HIPAA: Track 3 points on the right dock. Never prompt answers or disclose prior visits/doctors before verification.',
+    choices: [
+      {
+        id: 'c-s5-verified',
+        labelEn: 'Member verifies 3 points → Thank you',
+        labelEs: 'Verificó 3 puntos → Continuar',
+        hintEn: 'Unlocks Optional Trust Builder & Step 6',
+        hintEs: 'Desbloquea Trust Builder y Paso 6',
+        targetNodeId: 'n5-verified',
+        openRightTab: 'verify',
+        tone: 'primary',
+      },
+      {
+        id: 'c-s5-worried',
+        labelEn: 'Member is worried about giving info',
+        labelEs: 'Desconfía / Preocupado por privacidad',
+        hintEn: 'Never ask SSN, bank, or credit card',
+        hintEs: 'Aclarar: nunca pedimos SSN, banco ni tarjeta',
+        targetNodeId: 'n5-worried',
+        tone: 'caution',
+      },
+      {
+        id: 'c-s5-refused',
+        labelEn: 'Member will NOT verify',
+        labelEs: 'Se niega a verificar identidad',
+        hintEn: 'Cannot discuss or schedule — End call',
+        hintEs: 'No agendar ni discutir datos — Fin',
+        targetNodeId: 'n5-refused',
+        tone: 'danger',
+      },
+    ],
+  },
+  {
+    id: 'n5-worried',
+    stepNumber: 5,
+    shortLabelEn: 'S5 · Privacy Worry',
+    shortLabelEs: 'P5 · Duda privacidad',
+    titleEn: 'If Member Is Worried About Verification',
+    titleEs: 'Si el miembro desconfía de verificar datos',
+    isCritical: true,
+    segments: [
+      { kind: 'branch', text: '[Member is worried about verification] ' },
+      {
+        kind: 'spoken',
+        text: 'I understand. It is always smart to be careful. I will never ask for your Social Security number, bank information, or credit card number. We use these questions to protect your information and make sure we schedule the right person.\n\nIf you would rather call Clover yourself, you can call the number on the back of your Clover member ID card and ask about a Clover Care Visit. Would you like to continue now, or would you rather call us back?',
+      },
+    ],
+    memorizeText:
+      'I understand. It is always smart to be careful. I will never ask for your Social Security number, bank information, or credit card number. We use these questions to protect your information and make sure we schedule the right person. If you would rather call Clover yourself, you can call the number on the back of your Clover member ID card and ask about a Clover Care Visit. Would you like to continue now, or would you rather call us back?',
+    keyTokens: ['smart to be careful', 'Social Security number', 'bank information', 'credit card number', 'back of your Clover member ID card'],
+    complianceEs: 'Nombra los 3 datos prohibidos exactos: Social Security number, bank information, credit card number.',
+    complianceEn: 'State all three never-asked items: Social Security number, bank information, or credit card number.',
+    choices: [
+      {
+        id: 'c-s5w-yes',
+        labelEn: 'Reassured — Member verifies 3 points now',
+        labelEs: 'Tranquilo — Verifica los 3 puntos ahora',
+        targetNodeId: 'n5-verified',
+        tone: 'primary',
+      },
+      {
+        id: 'c-s5w-no',
+        labelEn: 'Prefers to call back / Will not verify',
+        labelEs: 'Prefiere llamar luego / No verifica',
+        targetNodeId: 'n5-refused',
+        tone: 'danger',
+      },
+    ],
+  },
+  {
+    id: 'n5-refused',
+    stepNumber: 5,
+    shortLabelEn: 'S5 · Unverified End',
+    shortLabelEs: 'P5 · Sin verificar',
+    titleEn: 'Member Will Not Verify (End Call)',
+    titleEs: 'Si no verifica — Terminar llamada cortésmente',
+    isCritical: true,
+    segments: [
+      { kind: 'branch', text: '[Member will not verify] ' },
+      {
+        kind: 'spoken',
+        text: 'That’s okay. We cannot discuss your information or schedule the visit without verifying who you are. You can call the number on the back of your Clover member ID card and ask about a Clover Care Visit. Thank you for your time.\n',
+      },
+      { kind: 'instruction', text: 'End the call.' },
+    ],
+    memorizeText:
+      'That\'s okay. We cannot discuss your information or schedule the visit without verifying who you are. You can call the number on the back of your Clover member ID card and ask about a Clover Care Visit. Thank you for your time.',
+    keyTokens: ['cannot discuss your information', 'without verifying', 'Clover member ID card'],
+    complianceEs: 'No agendes ni comentes nada del expediente. Cierra cortésmente y registra Verification: No en ACW.',
+    complianceEn: 'Never discuss PHI or schedule unverified. End politely and log Verification: No in ACW.',
+    choices: [
+      {
+        id: 'c-s5r-acw',
+        labelEn: 'Complete Step 9 ACW (Unverified)',
+        labelEs: 'Completar Paso 9 ACW (Sin verificar)',
+        targetNodeId: 'n9-acw',
+        openRightTab: 'acw',
+        tone: 'primary',
+      },
+    ],
+  },
+  {
+    id: 'n5-verified',
+    stepNumber: 5,
+    shortLabelEn: 'S5 · Verified + Trust',
+    shortLabelEs: 'P5 · Verificado',
+    titleEn: 'Verified — Optional Trust Builder & Route to Step 6',
+    titleEs: 'Identidad verificada — Trust Builder opcional',
+    segments: [
+      { kind: 'branch', text: '[Member verifies] ' },
+      { kind: 'spoken', text: 'Thank you.\n\n' },
+      { kind: 'note', text: 'Optional Trust Builder After Verification\n' },
+      {
+        kind: 'instruction',
+        text: 'Use only if approved. Do not name the member’s doctors unless there is a clear care-related reason to do so.\n',
+      },
+      { kind: 'spoken', text: 'Thank you. And thank you for being a Clover member since ' },
+      { kind: 'variable', text: '<Year>', varKey: '<Year>' },
+      { kind: 'spoken', text: '.\n' },
+      { kind: 'branch', text: '[Prior CCV] ' },
+      { kind: 'spoken', text: 'I see that you had a Clover Care Visit in ' },
+      { kind: 'variable', text: '<Month/Year>', varKey: '<Month/Year>' },
+      { kind: 'spoken', text: '. This visit will be similar.' },
+    ],
+    memorizeText:
+      'Thank you. And thank you for being a Clover member since <Year>. I see that you had a Clover Care Visit in <Month/Year>. This visit will be similar.',
+    keyTokens: ['<Year>', '<Month/Year>', 'Clover Care Visit', 'similar'],
+    complianceEs: 'Solo ahora (post-verificación) puedes mencionar una CCV previa. No nombres doctores sin razón clínica clara. Ahora elige el tipo recomendado por Clover:',
+    complianceEn: 'Only mention prior CCV AFTER verification. Do not name doctors unless care-related. Lead with Clover’s recommended visit type:',
+    choices: [
+      {
+        id: 'c-s6-pick-virtual',
+        labelEn: 'Clover recommends: Virtual Visit',
+        labelEs: 'Clover recomienda: Visita Virtual',
+        targetNodeId: 'n6-virtual',
+        tone: 'primary',
+      },
+      {
+        id: 'c-s6-pick-vow',
+        labelEn: 'Clover recommends: Video on Wheels',
+        labelEs: 'Clover recomienda: Video on Wheels',
+        targetNodeId: 'n6-vow',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-s6-pick-inhome',
+        labelEn: 'Clover recommends: In-Home Visit',
+        labelEs: 'Clover recomienda: Visita In-Home',
+        targetNodeId: 'n6-inhome',
+        tone: 'neutral',
+      },
+    ],
+  },
+
+  // STEP 6
+  {
+    id: 'n6-select',
+    stepNumber: 6,
+    shortLabelEn: 'S6 · Choose Rec.',
+    shortLabelEs: 'P6 · Tipo recomendado',
+    titleEn: 'Step 6: Recommend the Visit Type',
+    titleEs: 'Paso 6: Recomendar el Tipo de Visita',
+    segments: [
+      {
+        kind: 'instruction',
+        text: 'Begin with the visit type Clover recommends for the member or campaign. Do not start by asking the member to choose among every available type. Do not promise an option until eligibility and availability are confirmed.',
+      },
+    ],
+    memorizeText:
+      'Begin with the visit type Clover recommends for the member or campaign. Do not start by asking the member to choose among every available type. Do not promise an option until eligibility and availability are confirmed.',
+    keyTokens: ['visit type Clover recommends', 'not start by asking', 'eligibility and availability'],
+    complianceEs: 'Regla clave del Paso 6: Nunca ofrezcas un menú libre de los 3 tipos al principio. Selecciona el tipo recomendado abajo:',
+    complianceEn: 'Key Step 6 rule: Never ask the member to pick from all types upfront. Select Clover’s recommended type below:',
+    choices: [
+      {
+        id: 'c-6s-virtual',
+        labelEn: 'Virtual (Video) Visit Recommended',
+        labelEs: 'Visita Virtual (Video) recomendada',
+        targetNodeId: 'n6-virtual',
+        tone: 'primary',
+      },
+      {
+        id: 'c-6s-vow',
+        labelEn: 'Video on Wheels Recommended',
+        labelEs: 'Video on Wheels recomendada',
+        targetNodeId: 'n6-vow',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-6s-inhome',
+        labelEn: 'In-Home Visit Recommended',
+        labelEs: 'Visita In-Home recomendada',
+        targetNodeId: 'n6-inhome',
+        tone: 'neutral',
+      },
+    ],
+  },
+  {
+    id: 'n6-virtual',
+    stepNumber: 6,
+    shortLabelEn: 'S6 · Virtual Visit',
+    shortLabelEs: 'P6 · Visita Virtual',
+    titleEn: 'Step 6A: Virtual (Video) Visit Recommended',
+    titleEs: 'Paso 6A: Visita Virtual (Video)',
+    segments: [
+      {
+        kind: 'spoken',
+        text: 'The visit option we recommend for you is a video visit. You can complete the whole visit from home using a smartphone, tablet, or computer. You do not need to travel anywhere. Do you, or does anyone in the household, have a device you can use? You can use a device belonging to a relative, caretaker, or friend, if you don’t have your own.\n\n',
+      },
+      { kind: 'branch', text: '[If yes] ' },
+      { kind: 'spoken', text: 'I can check the next available times for you. Is a morning or afternoon usually better?\n\n' },
+      { kind: 'branch', text: '[Does not want virtual] ' },
+      {
+        kind: 'spoken',
+        text: 'I understand. Can I ask what about a video visit would not work for you? Is it using the technology, not having a device, or wanting someone there with you?\n',
+      },
+      {
+        kind: 'note',
+        text: 'Note: A friend or family member (son, daughter, grandson, granddaughter, neighbor) can help with technology.',
+      },
+    ],
+    memorizeText:
+      'The visit option we recommend for you is a video visit. You can complete the whole visit from home using a smartphone, tablet, or computer. You do not need to travel anywhere. Do you, or does anyone in the household, have a device you can use? You can use a device belonging to a relative, caretaker, or friend, if you don\'t have your own. I can check the next available times for you. Is a morning or afternoon usually better?',
+    keyTokens: ['video visit', 'smartphone, tablet, or computer', 'relative, caretaker, or friend', 'morning or afternoon'],
+    complianceEs: 'Pregunta si alguien en casa tiene dispositivo (o familiar/cuidador/amigo). Si vive en NJ/GA sin dispositivo → ofrece iPad delivery.',
+    complianceEn: 'Check if anyone in the household has a device (or relative/caretaker/friend). If NJ/GA with no device → offer iPad delivery.',
+    choices: [
+      {
+        id: 'c-v-yes',
+        labelEn: 'Yes, has device → Schedule Virtual (Step 7)',
+        labelEs: 'Sí tiene dispositivo → Agendar Virtual (Paso 7)',
+        targetNodeId: 'n7-schedule-virtual',
+        tone: 'primary',
+      },
+      {
+        id: 'c-v-njga',
+        labelEn: 'NJ & GA Only — No device (iPad Delivery)',
+        labelEs: 'Solo NJ y GA — Sin dispositivo (Entrega iPad)',
+        hintEn: 'Disinfected iPad delivered & picked up',
+        hintEs: 'Entrega y recolección de iPad desinfectado',
+        targetNodeId: 'n6-ipad-nj-ga',
+        tone: 'caution',
+      },
+      {
+        id: 'c-v-vow',
+        labelEn: 'Cannot do virtual → Move to Video on Wheels',
+        labelEs: 'No puede virtual → Pasar a Video on Wheels',
+        targetNodeId: 'n6-vow',
+        tone: 'neutral',
+      },
+    ],
+  },
+  {
+    id: 'n6-ipad-nj-ga',
+    stepNumber: 6,
+    shortLabelEn: 'S6 · NJ/GA iPad',
+    shortLabelEs: 'P6 · iPad NJ/GA',
+    titleEn: 'New Jersey & Georgia Only — Device Delivery',
+    titleEs: 'Solo Nueva Jersey y Georgia — Entrega de iPad',
+    isCritical: true,
+    segments: [
+      { kind: 'branch', text: '[New Jersey & Georgia only - does not have a device] ' },
+      {
+        kind: 'spoken',
+        text: 'No problem. We also offer a service where someone can deliver an iPad that has been disinfected and connect you with the nurse practitioner. They will pick up the device after the visit. Does this sound OK to you?\n\n',
+      },
+      {
+        kind: 'instruction',
+        text: 'If the member cannot do virtual, even with device delivery, then move on to Video on Wheels.',
+      },
+    ],
+    memorizeText:
+      'No problem. We also offer a service where someone can deliver an iPad that has been disinfected and connect you with the nurse practitioner. They will pick up the device after the visit. Does this sound OK to you?',
+    keyTokens: ['deliver an iPad', 'disinfected', 'nurse practitioner', 'pick up the device'],
+    complianceEs: 'Aplica ÚNICAMENTE a miembros en New Jersey y Georgia. Recuerda que también requiere el Consentimiento Verbatim en Paso 7.',
+    complianceEn: 'Available for New Jersey & Georgia ONLY. Still requires Verbatim Telehealth Consent in Step 7.',
+    choices: [
+      {
+        id: 'c-ipad-ok',
+        labelEn: 'Sounds OK → Schedule Device Delivery (Step 7)',
+        labelEs: 'Acepta → Agendar entrega de tableta (Paso 7)',
+        targetNodeId: 'n7-schedule-delivery',
+        tone: 'primary',
+      },
+      {
+        id: 'c-ipad-fallback',
+        labelEn: 'Still cannot do virtual → Video on Wheels',
+        labelEs: 'Aun así no puede → Video on Wheels',
+        targetNodeId: 'n6-vow',
+        tone: 'caution',
+      },
+    ],
+  },
+  {
+    id: 'n6-vow',
+    stepNumber: 6,
+    shortLabelEn: 'S6 · Video on Wheels',
+    shortLabelEs: 'P6 · Video on Wheels',
+    titleEn: 'Step 6B: Video on Wheels Recommended',
+    titleEs: 'Paso 6B: Video on Wheels',
+    isHighlightedReview: true,
+    reviewNoteEs: 'Resaltado en azul en tu PDF de entrenamiento (verifica elegibilidad y capacidad local de Video on Wheels).',
+    reviewNoteEn: 'Highlighted in cyan in your PDF script (confirm local Video on Wheels eligibility/capacity).',
+    segments: [
+      {
+        kind: 'spoken',
+        text: 'The visit option we recommend is a Video on Wheels visit. For this visit, a medical assistant will come to your home and may also connect to another care provider over video while they are in your house. You do not need your own device, and you do not need to travel.\n\nI can check the next available times for you. Is a morning or afternoon usually better?\n\n',
+      },
+      { kind: 'branch', text: '[Does not want Video on Wheels] ' },
+      { kind: 'spoken', text: 'I understand. Can I ask what about that type of visit would not work for you?\n' },
+      {
+        kind: 'instruction',
+        text: 'Listen for concerns about having someone in the home, pets, privacy, timing, or wanting a fully in-person provider. Concern with virtual part → offer In-Home. Concern with people in house → offer Virtual.',
+      },
+    ],
+    memorizeText:
+      'The visit option we recommend is a Video on Wheels visit. For this visit, a medical assistant will come to your home and may also connect to another care provider over video while they are in your house. You do not need your own device, and you do not need to travel. I can check the next available times for you. Is a morning or afternoon usually better?',
+    keyTokens: ['Video on Wheels', 'medical assistant', 'connect to another care provider over video', 'not need your own device', 'not need to travel'],
+    complianceEs: 'Respaldo exacto: problema con el video → ofrece In-Home; problema con alguien en casa → ofrece Virtual. Requiere Consentimiento Verbatim.',
+    complianceEn: 'Exact fallback: dislikes video → offer In-Home; dislikes person in home → offer Virtual. Requires Verbatim Consent.',
+    choices: [
+      {
+        id: 'c-vow-ok',
+        labelEn: 'Agrees → Schedule Video on Wheels (Step 7)',
+        labelEs: 'Acepta → Agendar Video on Wheels (Paso 7)',
+        targetNodeId: 'n7-schedule-vow',
+        tone: 'primary',
+      },
+      {
+        id: 'c-vow-inhome',
+        labelEn: 'Dislikes video part → Offer In-Home',
+        labelEs: 'No quiere video → Ofrecer In-Home',
+        targetNodeId: 'n6-inhome',
+        tone: 'caution',
+      },
+      {
+        id: 'c-vow-virtual',
+        labelEn: 'Does not want person in home → Offer Virtual',
+        labelEs: 'No quiere personas en casa → Ofrecer Virtual',
+        targetNodeId: 'n6-virtual',
+        tone: 'caution',
+      },
+    ],
+  },
+  {
+    id: 'n6-inhome',
+    stepNumber: 6,
+    shortLabelEn: 'S6 · In-Home',
+    shortLabelEs: 'P6 · In-Home',
+    titleEn: 'Step 6C: In-Home Visit Recommended',
+    titleEs: 'Paso 6C: Visita In-Home (a domicilio)',
+    segments: [
+      {
+        kind: 'spoken',
+        text: 'The visit option we recommend for you is an in-home visit. A member of the care team will come to your home. You can complete the visit in a place that is comfortable for you, and you do not need to travel.\n\nI can check the next available times for you. Is a morning or afternoon usually better?\n\n',
+      },
+      { kind: 'branch', text: '[Does not want someone in the home] ' },
+      { kind: 'spoken', text: 'I understand. Can I ask what makes an in-home visit difficult for you?\n' },
+      {
+        kind: 'instruction',
+        text: 'See whether the concern can be managed. If not, offer a virtual visit. If the concern is timing, offer another date or time. Do not pressure the member to explain.',
+      },
+    ],
+    memorizeText:
+      'The visit option we recommend for you is an in-home visit. A member of the care team will come to your home. You can complete the visit in a place that is comfortable for you, and you do not need to travel. I can check the next available times for you. Is a morning or afternoon usually better?',
+    keyTokens: ['in-home visit', 'care team', 'comfortable for you', 'not need to travel', 'morning or afternoon'],
+    complianceEs: 'No presiones al miembro a explicarse. Si no quiere visitas en casa o tiene mascotas que no puede separar → ofrece Virtual.',
+    complianceEn: 'Never pressure the member to explain. If home entry or pets are an issue → offer a Virtual visit.',
+    choices: [
+      {
+        id: 'c-ih-ok',
+        labelEn: 'Agrees → Schedule In-Home (Step 7)',
+        labelEs: 'Acepta → Agendar In-Home (Paso 7)',
+        targetNodeId: 'n7-schedule-inhome',
+        tone: 'primary',
+      },
+      {
+        id: 'c-ih-virtual',
+        labelEn: 'Does not want anyone in home → Offer Virtual',
+        labelEs: 'No quiere nadie en casa → Ofrecer Virtual',
+        targetNodeId: 'n6-virtual',
+        tone: 'caution',
+      },
+    ],
+  },
+
+  // STEP 7
+  {
+    id: 'n7-schedule-virtual',
+    stepNumber: 7,
+    shortLabelEn: 'S7 · Slot (Virtual)',
+    shortLabelEs: 'P7 · Cita Virtual',
+    titleEn: 'Step 7: Schedule Virtual Visit & Link Method',
+    titleEs: 'Paso 7: Agendar Visita Virtual y enlace',
+    segments: [
+      { kind: 'spoken', text: 'Which is usually easier for you: morning or afternoon?\n' },
+      { kind: 'instruction', text: 'Offer two specific appointments after the member answers.\n' },
+      { kind: 'spoken', text: 'I have ' },
+      { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
+      { kind: 'spoken', text: ' or ' },
+      { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 2>' },
+      { kind: 'spoken', text: '. Which works better for you?\n' },
+      { kind: 'branch', text: '[Neither works] ' },
+      { kind: 'spoken', text: 'No problem. What day of the week usually works best?\n\n' },
+      { kind: 'note', text: 'Additional for virtual:\n' },
+      {
+        kind: 'spoken',
+        text: 'We will send you a link by text or email. Which would you prefer?\nWhat phone number or email address should we use?\n',
+      },
+      { kind: 'instruction', text: 'Let the member know the care team can help with connection problems.' },
+    ],
+    memorizeText:
+      'Which is usually easier for you: morning or afternoon? I have <Day, Date, Time Window> or <Day, Date, Time Window>. Which works better for you? No problem. What day of the week usually works best? We will send you a link by text or email. Which would you prefer? What phone number or email address should we use?',
+    keyTokens: ['morning or afternoon', 'works better for you', 'day of the week', 'link by text or email', 'phone number or email address'],
+    complianceEs: 'Ofrece siempre 2 citas específicas. Confirma text o email y recuerda que el equipo ayuda con problemas de conexión. Siguiente obligatorio: Consentimiento Verbatim.',
+    complianceEn: 'Always offer 2 specific slots, confirm text vs. email, and mention connection help. Mandatory next: Verbatim Consent.',
+    choices: [
+      {
+        id: 'c-s7v-consent',
+        labelEn: 'Slot picked → MANDATORY Read Verbatim Consent',
+        labelEs: 'Horario elegido → OBLIGATORIO Consentimiento Verbatim',
+        targetNodeId: 'n7-consent-verbatim',
+        tone: 'caution',
+      },
+    ],
+  },
+  {
+    id: 'n7-schedule-delivery',
+    stepNumber: 7,
+    shortLabelEn: 'S7 · Slot (iPad)',
+    shortLabelEs: 'P7 · Cita iPad',
+    titleEn: 'Step 7: Schedule Device Delivery Visit',
+    titleEs: 'Paso 7: Agendar con entrega de tableta',
+    segments: [
+      { kind: 'spoken', text: 'Which is usually easier for you: morning or afternoon?\n' },
+      { kind: 'instruction', text: 'Offer two specific appointments after the member answers.\n' },
+      { kind: 'spoken', text: 'I have ' },
+      { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
+      { kind: 'spoken', text: ' or ' },
+      { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 2>' },
+      { kind: 'spoken', text: '. Which works better for you?\n' },
+      { kind: 'branch', text: '[Neither works] ' },
+      { kind: 'spoken', text: 'No problem. What day of the week usually works best?\n\n' },
+      { kind: 'note', text: 'Additional for device delivery:\n' },
+      {
+        kind: 'spoken',
+        text: 'A member of our team will bring a tablet and help you connect. The care provider will join the visit by video.',
+      },
+    ],
+    memorizeText:
+      'Which is usually easier for you: morning or afternoon? I have <Day, Date, Time Window> or <Day, Date, Time Window>. Which works better for you? A member of our team will bring a tablet and help you connect. The care provider will join the visit by video.',
+    keyTokens: ['morning or afternoon', 'bring a tablet', 'help you connect', 'join the visit by video'],
+    complianceEs: 'Confirma que un miembro del equipo llevará la tableta y ayudará a conectar. Siguiente obligatorio: Consentimiento Verbatim.',
+    complianceEn: 'Confirm our team brings the tablet and helps connect. Mandatory next: Verbatim Telehealth Consent.',
+    choices: [
+      {
+        id: 'c-s7d-consent',
+        labelEn: 'Slot picked → MANDATORY Read Verbatim Consent',
+        labelEs: 'Horario elegido → OBLIGATORIO Consentimiento Verbatim',
+        targetNodeId: 'n7-consent-verbatim',
+        tone: 'caution',
+      },
+    ],
+  },
+  {
+    id: 'n7-schedule-vow',
+    stepNumber: 7,
+    shortLabelEn: 'S7 · Slot (VoW)',
+    shortLabelEs: 'P7 · Cita VoW',
+    titleEn: 'Step 7: Schedule Video on Wheels Visit',
+    titleEs: 'Paso 7: Agendar Video on Wheels',
+    segments: [
+      { kind: 'spoken', text: 'Which is usually easier for you: morning or afternoon?\n' },
+      { kind: 'instruction', text: 'Offer two specific appointments after the member answers.\n' },
+      { kind: 'spoken', text: 'I have ' },
+      { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
+      { kind: 'spoken', text: ' or ' },
+      { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 2>' },
+      { kind: 'spoken', text: '. Which works better for you?\n' },
+      { kind: 'branch', text: '[Neither works] ' },
+      { kind: 'spoken', text: 'No problem. What day of the week usually works best?' },
+    ],
+    memorizeText:
+      'Which is usually easier for you: morning or afternoon? I have <Day, Date, Time Window> or <Day, Date, Time Window>. Which works better for you? No problem. What day of the week usually works best?',
+    keyTokens: ['morning or afternoon', 'works better for you', 'day of the week'],
+    complianceEs: 'Video on Wheels SIEMPRE requiere leer el Consentimiento de Telesalud palabra por palabra.',
+    complianceEn: 'Video on Wheels ALWAYS requires reading the Verbatim Telehealth Consent Statement.',
+    choices: [
+      {
+        id: 'c-s7w-consent',
+        labelEn: 'Slot picked → MANDATORY Read Verbatim Consent',
+        labelEs: 'Horario elegido → OBLIGATORIO Consentimiento Verbatim',
+        targetNodeId: 'n7-consent-verbatim',
+        tone: 'caution',
+      },
+    ],
+  },
+  {
+    id: 'n7-schedule-inhome',
+    stepNumber: 7,
+    shortLabelEn: 'S7 · Slot (In-Home)',
+    shortLabelEs: 'P7 · Cita In-Home',
+    titleEn: 'Step 7: Schedule In-Home Visit',
+    titleEs: 'Paso 7: Agendar Visita In-Home',
+    segments: [
+      { kind: 'spoken', text: 'Which is usually easier for you: morning or afternoon?\n' },
+      { kind: 'instruction', text: 'Offer two specific appointments after the member answers.\n' },
+      { kind: 'spoken', text: 'I have ' },
+      { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 1>' },
+      { kind: 'spoken', text: ' or ' },
+      { kind: 'variable', text: '<Day, Date, Time Window>', varKey: '<Slot 2>' },
+      { kind: 'spoken', text: '. Which works better for you?\n' },
+      { kind: 'branch', text: '[Neither works] ' },
+      { kind: 'spoken', text: 'No problem. What day of the week usually works best?\n\n' },
+      { kind: 'instruction', text: 'Telehealth Consent Statement applies to Virtual and Video on Wheels ONLY — proceed to Step 8 for In-Home.' },
+    ],
+    memorizeText:
+      'Which is usually easier for you: morning or afternoon? I have <Day, Date, Time Window> or <Day, Date, Time Window>. Which works better for you? No problem. What day of the week usually works best?',
+    keyTokens: ['morning or afternoon', 'works better for you', 'day of the week'],
+    complianceEs: 'Para In-Home puro no se lee el consentimiento de telesalud; pasa directo a Confirmar y Cerrar (con aviso de mascotas y llamada previa).',
+    complianceEn: 'Pure In-Home does not require Telehealth Consent; proceed to Step 8 (with call-before-arriving and pet safety instructions).',
+    choices: [
+      {
+        id: 'c-s7ih-step8',
+        labelEn: 'Slot confirmed → Step 8 Confirm (In-Home)',
+        labelEs: 'Horario confirmado → Paso 8 Confirmar (In-Home)',
+        targetNodeId: 'n8-recap-inhome',
+        tone: 'primary',
+      },
+    ],
+  },
+  {
+    id: 'n7-consent-verbatim',
+    stepNumber: 7,
+    shortLabelEn: 'S7 · VERBATIM Consent',
+    shortLabelEs: 'P7 · Consentimiento',
+    titleEn: 'Consent Statement — Virtual & Video on Wheels Only',
+    titleEs: 'Consentimiento de Telesalud (LECTURA LITERAL)',
+    isVerbatim: true,
+    isCritical: true,
+    segments: [
+      {
+        kind: 'spoken',
+        text: 'READ VERBATIM: All Clover Health members have access to our Clover Care Visit program. During the Clover Care Visit, a Nurse Practitioner will review and discuss your medical history, based on the information available.\n\nYour Clover Care Visit will occur via telehealth or telemedicine, which means they’ll be using telephone or video calls to support clinical care. While there are many benefits to telehealth, including ease of access to medical care, there are some potential risks.\n\nTo help prevent a breach of privacy of personal medical information, please try to choose a private location. This will reduce the risk of privacy concerns if there are no persons nearby that may overhear you.\n\nDo you authorize Clover Health to share your medical information with your doctors, as appropriate, to coordinate your care?',
+      },
+    ],
+    memorizeText:
+      'All Clover Health members have access to our Clover Care Visit program. During the Clover Care Visit, a Nurse Practitioner will review and discuss your medical history, based on the information available. Your Clover Care Visit will occur via telehealth or telemedicine, which means they\'ll be using telephone or video calls to support clinical care. While there are many benefits to telehealth, including ease of access to medical care, there are some potential risks. To help prevent a breach of privacy of personal medical information, please try to choose a private location. This will reduce the risk of privacy concerns if there are no persons nearby that may overhear you. Do you authorize Clover Health to share your medical information with your doctors, as appropriate, to coordinate your care?',
+    keyTokens: [
+      'Nurse Practitioner',
+      'medical history',
+      'telehealth or telemedicine',
+      'telephone or video calls',
+      'potential risks',
+      'breach of privacy',
+      'private location',
+      'overhear you',
+      'authorize Clover Health',
+      'share your medical information',
+      'coordinate your care',
+    ],
+    complianceEs: 'OBLIGATORIO LEER PALABRA POR PALABRA sin resumir ni omitir riesgos de privacidad ni la pregunta final de autorización.',
+    complianceEn: 'MUST BE READ WORD FOR WORD. Do not summarize risks, private location advice, or the authorization question.',
+    choices: [
+      {
+        id: 'c-cons-yes-auto',
+        labelEn: '[Yes] Authorizes → Step 8 Confirm Visit',
+        labelEs: '[Sí] Autoriza → Paso 8 Confirmar Visita',
+        hintEn: 'Routes automatically to Video or Video on Wheels prep',
+        hintEs: 'Va directo a preparación de Video o Video on Wheels',
+        targetNodeId: 'n8-recap-virtual',
+        tone: 'primary',
+      },
+      {
+        id: 'c-cons-no',
+        labelEn: '[No] Member hesitates or says No',
+        labelEs: '[No] Duda o dice que no autoriza',
+        hintEn: 'Clarify permission is required and ask once more',
+        hintEs: 'Aclarar que se requiere permiso y repetir una vez',
+        targetNodeId: 'n7-consent-retry',
+        tone: 'danger',
+      },
+    ],
+  },
+  {
+    id: 'n7-consent-retry',
+    stepNumber: 7,
+    shortLabelEn: 'S7 · Consent [No]',
+    shortLabelEs: 'P7 · Cons. [No]',
+    titleEn: 'If Member Says [No] to Consent (Ask Once More)',
+    titleEs: 'Si dice [No] al consentimiento (preguntar 1 vez más)',
+    isCritical: true,
+    segments: [
+      { kind: 'branch', text: '[No] ' },
+      {
+        kind: 'spoken',
+        text: 'I understand. We do need your permission to schedule this type of visit. Do you authorize Clover Health to share your medical information with your doctors, as appropriate, to coordinate your care?',
+      },
+    ],
+    memorizeText:
+      'I understand. We do need your permission to schedule this type of visit. Do you authorize Clover Health to share your medical information with your doctors, as appropriate, to coordinate your care?',
+    keyTokens: ['need your permission', 'authorize Clover Health', 'coordinate your care'],
+    complianceEs: 'Aclara con respeto que necesitamos ese permiso para agendar esta modalidad y repite la pregunta una sola vez.',
+    complianceEn: 'Calmly clarify permission is required for this visit type and ask once more.',
+    choices: [
+      {
+        id: 'c-cr-yes',
+        labelEn: '[Yes] Now authorizes → Step 8 Confirm',
+        labelEs: '[Sí] Ahora autoriza → Paso 8 Confirmar',
+        targetNodeId: 'n8-recap-virtual',
+        tone: 'primary',
+      },
+      {
+        id: 'c-cr-stillno',
+        labelEn: '[If still no] Cannot schedule',
+        labelEs: '[Si sigue diciendo No] No se puede agendar',
+        targetNodeId: 'n7-consent-denied',
+        tone: 'danger',
+      },
+    ],
+  },
+  {
+    id: 'n7-consent-denied',
+    stepNumber: 7,
+    shortLabelEn: 'S7 · Still No',
+    shortLabelEs: 'P7 · Cons. Rechazado',
+    titleEn: 'If Still No — Cannot Schedule Without Permission',
+    titleEs: 'Si sigue diciendo No — Cierre sin agendar',
+    isCritical: true,
+    segments: [
+      { kind: 'branch', text: '[If still no] ' },
+      {
+        kind: 'spoken',
+        text: 'I understand. Unfortunately, we cannot schedule this type of visit without this permission. If you change your mind, please call us back at 201-620-9983 (TTY 711) or the number on the back of your Clover member ID card, on Monday to Friday from 8 am to 6 pm Eastern time. Thank you for choosing Clover Health.',
+      },
+    ],
+    memorizeText:
+      'I understand. Unfortunately, we cannot schedule this type of visit without this permission. If you change your mind, please call us back at 201-620-9983 (TTY 711) or the number on the back of your Clover member ID card, on Monday to Friday from 8 am to 6 pm Eastern time. Thank you for choosing Clover Health.',
+    keyTokens: ['cannot schedule', 'without this permission', '201-620-9983', 'TTY 711', '8 am to 6 pm Eastern time'],
+    complianceEs: 'No agendes la visita. Entrega el teléfono 201-620-9983 (TTY 711), horario ET y documenta en ACW.',
+    complianceEn: 'Do not schedule. Provide 201-620-9983 (TTY 711), Eastern hours, and document in ACW.',
+    choices: [
+      {
+        id: 'c-cd-acw',
+        labelEn: 'Log Consent Declined in Step 9 ACW',
+        labelEs: 'Documentar en Paso 9 ACW',
+        targetNodeId: 'n9-acw',
+        openRightTab: 'acw',
+        tone: 'primary',
+      },
+    ],
+  },
+
+  // STEP 8
+  {
+    id: 'n8-recap-virtual',
+    stepNumber: 8,
+    shortLabelEn: 'S8 · Recap (Video)',
+    shortLabelEs: 'P8 · Resumen Video',
+    titleEn: 'Step 8: Confirm Details & Video Prep',
+    titleEs: 'Paso 8: Confirmar cita y preparación (Video)',
+    segments: [
+      { kind: 'spoken', text: 'Great. Your Clover Care Visit is scheduled.\n• Date: ' },
+      { kind: 'variable', text: '<Day of week, Date>', varKey: '<Day of week, Date>' },
+      { kind: 'spoken', text: '\n• Time: ' },
+      { kind: 'variable', text: '<Time or Time Window>', varKey: '<Time or Time Window>' },
+      { kind: 'spoken', text: '\n• Visit type: ' },
+      { kind: 'variable', text: '<Video / In-home / Video on Wheels / Virtual>', varKey: '<Video / In-home / Video on Wheels / Virtual>' },
+      { kind: 'spoken', text: '\n• Location or contact method: ' },
+      { kind: 'variable', text: '<Confirmed Address / Phone / Email>', varKey: '<Confirmed Address / Phone / Email>' },
+      {
+        kind: 'spoken',
+        text: '\n\nThe visit will take about 30 minutes. Please have your medicine bottles or an up-to-date medicine list ready. Please also write down any questions you want to ask.\n\n',
+      },
+      { kind: 'note', text: 'For a video visit:\n' },
+      {
+        kind: 'spoken',
+        text: 'Please charge your phone or tablet before the visit. Our nurse will call you about 15 minutes before to tell you when to join the video visit.',
+      },
+    ],
+    memorizeText:
+      'Great. Your Clover Care Visit is scheduled. The visit will take about 30 minutes. Please have your medicine bottles or an up-to-date medicine list ready. Please also write down any questions you want to ask. Please charge your phone or tablet before the visit. Our nurse will call you about 15 minutes before to tell you when to join the video visit.',
+    keyTokens: ['30 minutes', 'medicine bottles', 'up-to-date medicine list', 'write down any questions', 'charge your phone or tablet', '15 minutes before'],
+    complianceEs: 'Recapitula los 4 datos de la cita, pide medicinas + preguntas, indica cargar el dispositivo y avisa la llamada 15 minutos antes.',
+    complianceEn: 'Recap all 4 appointment fields, medicine bottles/list + questions, charge device, and nurse call 15 minutes before.',
+    choices: [
+      {
+        id: 'c-s8v-close',
+        labelEn: 'Continue to Reminder, Teach-Back & Close',
+        labelEs: 'Seguir a Recordatorio, Teach-Back y Cierre',
+        targetNodeId: 'n8-close',
+        tone: 'primary',
+      },
+    ],
+  },
+  {
+    id: 'n8-recap-inhome',
+    stepNumber: 8,
+    shortLabelEn: 'S8 · Recap (Home)',
+    shortLabelEs: 'P8 · Resumen Casa',
+    titleEn: 'Step 8: Confirm Details & In-Home / VoW Prep',
+    titleEs: 'Paso 8: Confirmar cita (In-Home o Video on Wheels)',
+    segments: [
+      { kind: 'spoken', text: 'Great. Your Clover Care Visit is scheduled.\n• Date: ' },
+      { kind: 'variable', text: '<Day of week, Date>', varKey: '<Day of week, Date>' },
+      { kind: 'spoken', text: '\n• Time: ' },
+      { kind: 'variable', text: '<Time or Time Window>', varKey: '<Time or Time Window>' },
+      { kind: 'spoken', text: '\n• Visit type: ' },
+      { kind: 'variable', text: '<Video / In-home / Video on Wheels / Virtual>', varKey: '<Video / In-home / Video on Wheels / Virtual>' },
+      { kind: 'spoken', text: '\n• Location or contact method: ' },
+      { kind: 'variable', text: '<Confirmed Address / Phone / Email>', varKey: '<Confirmed Address / Phone / Email>' },
+      {
+        kind: 'spoken',
+        text: '\n\nThe visit will take about 30 minutes. Please have your medicine bottles or an up-to-date medicine list ready. Please also write down any questions you want to ask.\n\n',
+      },
+      { kind: 'note', text: 'For an in-home or Video on Wheels visit:\n' },
+      {
+        kind: 'spoken',
+        text: 'A medical professional from our care team will call before arriving. If you have pets, please keep them in another room or a secure area during the visit.',
+      },
+    ],
+    memorizeText:
+      'Great. Your Clover Care Visit is scheduled. The visit will take about 30 minutes. Please have your medicine bottles or an up-to-date medicine list ready. Please also write down any questions you want to ask. A medical professional from our care team will call before arriving. If you have pets, please keep them in another room or a secure area during the visit.',
+    keyTokens: ['30 minutes', 'medicine bottles', 'up-to-date medicine list', 'call before arriving', 'pets', 'secure area'],
+    complianceEs: 'En visitas presenciales (In-Home o Video on Wheels) avisa SIEMPRE que llamarán antes de llegar y que asegure mascotas.',
+    complianceEn: 'For In-Home or Video on Wheels, ALWAYS mention calling before arriving and keeping pets in another room or secure area.',
+    choices: [
+      {
+        id: 'c-s8ih-close',
+        labelEn: 'Continue to Reminder, Teach-Back & Close',
+        labelEs: 'Seguir a Recordatorio, Teach-Back y Cierre',
+        targetNodeId: 'n8-close',
+        tone: 'primary',
+      },
+    ],
+  },
+  {
+    id: 'n8-close',
+    stepNumber: 8,
+    shortLabelEn: 'S8 · Teach-Back & Close',
+    shortLabelEs: 'P8 · Cierre y Teach-Back',
+    titleEn: 'Step 8: Reminder Numbers, Teach-Back & Goodbye',
+    titleEs: 'Paso 8: Teléfonos, Teach-Back y Despedida',
+    isCritical: true,
+    segments: [
+      {
+        kind: 'spoken',
+        text: 'You will receive a reminder call the day before from 1-888-254-7488. You may want to save that number in your phone. If you need to change the appointment, call 201-620-9983 (TTY 711) or the number on the back of your Clover ID card.\n\nJust to make sure I explained everything clearly, can you tell me the day and type of visit we scheduled?\n',
+      },
+      { kind: 'instruction', text: 'Correct any misunderstanding and confirm again.\n\n' },
+      { kind: 'spoken', text: 'Thank you for taking the time to schedule your visit, ' },
+      { kind: 'variable', text: '<Preferred Name>', varKey: '<Preferred Name>' },
+      {
+        kind: 'spoken',
+        text: '. We look forward to speaking with you. Before we finish, is there anything else you need help with from Clover?\n',
+      },
+      { kind: 'instruction', text: 'Answer the question or offer an approved warm transfer.\n' },
+      { kind: 'spoken', text: 'Thank you for being a Clover member. Have a good day.' },
+    ],
+    memorizeText:
+      'You will receive a reminder call the day before from 1-888-254-7488. You may want to save that number in your phone. If you need to change the appointment, call 201-620-9983 (TTY 711) or the number on the back of your Clover ID card. Just to make sure I explained everything clearly, can you tell me the day and type of visit we scheduled? Thank you for taking the time to schedule your visit, <Preferred Name>. We look forward to speaking with you. Before we finish, is there anything else you need help with from Clover? Thank you for being a Clover member. Have a good day.',
+    keyTokens: ['1-888-254-7488', 'save that number', '201-620-9983', 'TTY 711', 'day and type of visit', 'anything else you need help with'],
+    complianceEs: 'Dos números distintos: Recordatorio = 1-888-254-7488 | Cambios = 201-620-9983 (TTY 711). Haz el teach-back antes de despedirte.',
+    complianceEn: 'Keep numbers distinct: Reminder = 1-888-254-7488 | Reschedule = 201-620-9983 (TTY 711). Always run teach-back.',
+    choices: [
+      {
+        id: 'c-s8-acw',
+        labelEn: 'Call Complete → Step 9 After-Call Work',
+        labelEs: 'Llamada finalizada → Paso 9 ACW',
+        targetNodeId: 'n9-acw',
+        openRightTab: 'acw',
+        tone: 'primary',
+      },
+    ],
+  },
+
+  // STEP 9
+  {
+    id: 'n9-acw',
+    stepNumber: 9,
+    shortLabelEn: 'S9 · ACW (15 items)',
+    shortLabelEs: 'P9 · ACW (15 ítems)',
+    titleEn: 'Step 9: After-Call Work (15 Documentation Fields)',
+    titleEs: 'Paso 9: Trabajo Post-Llamada (15 campos)',
+    segments: [
+      {
+        kind: 'instruction',
+        text: 'Document all 15 official items in the ACW panel on the right before placing your next call:\n1. Verification completed (Yes/No) · 2. Visit scheduled (Yes/No) · 3. Visit type · 4. Appointment date & time · 5. Address or virtual contact confirmed · 6. Consent obtained (when required) · 7. Language or accessibility needs · 8. Caregiver involvement requested · 9. Member’s stated concern or goal · 10. Medicines-ready instruction provided · 11. Reminder process explained · 12. Callback scheduled · 13. Decline reason · 14. Do-not-call request · 15. Additional member need & disposition.',
+      },
+    ],
+    memorizeText:
+      'Verification completed, Visit scheduled, Visit type, Appointment date and time, Address or virtual contact confirmed, Consent obtained when required, Language or accessibility needs, Caregiver involvement requested, Member stated concern or goal, Medicines-ready instruction provided, Reminder process explained, Callback scheduled, Decline reason, Do-not-call request, Additional member need and disposition.',
+    keyTokens: ['Verification completed', 'Visit type', 'Consent obtained', 'Language or accessibility', 'Caregiver involvement', 'Medicines-ready', 'Reminder process', 'Do-not-call', 'disposition'],
+    complianceEs: 'Completa la lista interactiva de 15 puntos en el panel derecho (pestaña ACW) para cerrar la disposición sin omisiones.',
+    complianceEn: 'Check off all applicable fields in the Right Dock ACW tab before starting your next call.',
+    choices: [
+      {
+        id: 'c-s9-open-acw',
+        labelEn: 'Open 15-Item ACW Checklist on Right Dock',
+        labelEs: 'Abrir checklist ACW en el panel derecho',
+        openRightTab: 'acw',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-s9-restart',
+        labelEn: 'Start Another Call Flow from Step 1',
+        labelEs: 'Iniciar nuevo recorrido desde Paso 1',
+        targetNodeId: 'n1-entry',
+        tone: 'primary',
+      },
+    ],
+  },
+
+  // VOICEMAIL
+  {
+    id: 'n-voicemail',
+    stepNumber: 0,
+    shortLabelEn: 'Voicemail',
+    shortLabelEs: 'Buzón de voz',
+    titleEn: 'Approved Outbound Voicemail Script',
+    titleEs: 'Guion Oficial de Buzón de Voz',
+    isVerbatim: true,
+    isCritical: true,
+    segments: [
+      { kind: 'spoken', text: 'Hello. This message is for ' },
+      { kind: 'variable', text: '<Preferred Name>', varKey: '<Preferred Name>' },
+      { kind: 'spoken', text: '.\n\nMy name is ' },
+      { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
+      {
+        kind: 'spoken',
+        text: ', and I’m calling from Clover Health about a no-cost benefit available to Clover members. These services may make you eligible to receive up to $150 reward dollars.\n\nPlease call us back at your earliest convenience at 201-620-9983 (TTY 711). We are available Monday through Friday from 8:00 am to 6 pm Eastern Time. You may also call the number on the back of your Clover member ID card and ask about a Clover Care Visit. Have a wonderful day!',
+      },
+    ],
+    memorizeText:
+      'Hello. This message is for <Preferred Name>. My name is <Agent Name>, and I\'m calling from Clover Health about a no-cost benefit available to Clover members. These services may make you eligible to receive up to $150 reward dollars. Please call us back at your earliest convenience at 201-620-9983 (TTY 711). We are available Monday through Friday from 8:00 am to 6 pm Eastern Time. You may also call the number on the back of your Clover member ID card and ask about a Clover Care Visit. Have a wonderful day!',
+    keyTokens: [
+      '<Preferred Name>',
+      '<Agent Name>',
+      'Clover Health',
+      'no-cost benefit',
+      'up to $150 reward dollars',
+      '201-620-9983',
+      'TTY 711',
+      'Monday through Friday',
+      '8:00 am to 6 pm Eastern Time',
+      'Clover Care Visit',
+    ],
+    complianceEs: 'Deja el mensaje completo despacio y sin mencionar condiciones de salud ni visitas previas (HIPAA).',
+    complianceEn: 'Deliver slowly and verbatim without mentioning any personal medical info (HIPAA safe).',
+    choices: [
+      {
+        id: 'c-vm-acw',
+        labelEn: 'Message Left → Step 9 ACW',
+        labelEs: 'Mensaje dejado → Paso 9 ACW',
+        targetNodeId: 'n9-acw',
+        openRightTab: 'acw',
+        tone: 'primary',
+      },
+      {
+        id: 'c-vm-back',
+        labelEn: 'Back to Step 1',
+        labelEs: 'Volver a Paso 1',
+        targetNodeId: 'n1-entry',
+        tone: 'neutral',
+      },
+    ],
+  },
+];
+
+export function getNodeById(id: string): DecisionNode {
+  return DECISION_NODES.find((n) => n.id === id) ?? DECISION_NODES[0];
+}
