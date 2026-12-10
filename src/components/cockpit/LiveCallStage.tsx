@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useMemo, useState } from 'react';
+import { RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Activity,
@@ -6,15 +6,18 @@ import {
   ArrowLeft,
   ArrowRight,
   Calendar,
-  CalendarClock,
   Check,
   ChevronDown,
   ChevronUp,
+  Clock,
   Copy,
   Lock,
+  Pause,
   Pencil,
   PhoneForwarded,
   RotateCcw,
+  Sun,
+  Sunset,
   Type,
   Unlock,
   UserCheck,
@@ -28,6 +31,7 @@ import {
   CallOutcome,
   Lang,
   LiveCallState,
+  PreferredTimeOfDay,
   ScriptSegment,
 } from '../../types';
 import {
@@ -37,6 +41,7 @@ import {
   getOutcomeLabel,
   VERIFY_POINT_LABELS,
 } from '../../utils/crmSummary';
+import { buildSlotScriptString } from '../../utils/dateBlocks';
 import {
   applyCustomPhonesToText,
   getCustomScriptForLang,
@@ -45,7 +50,12 @@ import {
   resolveNodeSegments,
   serializeSegmentsToEditableText,
 } from '../../utils/scriptCustomization';
-import { FastSchedulePicker } from './FastSchedulePicker';
+import {
+  FastSchedulePicker,
+  formatHoldDuration,
+  getPreferredTimeLabel,
+  HoldTimerState,
+} from './FastSchedulePicker';
 import { PriorCcvPickerModal } from './PriorCcvPickerModal';
 import { ScriptEditorModal } from './ScriptEditorModal';
 
@@ -120,11 +130,17 @@ export function LiveCallStage({
   const [copiedSingle, setCopiedSingle] = useState(false);
   const [copiedAll, setCopiedAll] = useState(false);
   const [ruleExpandedMobile, setRuleExpandedMobile] = useState(false);
-  const [scheduleDrawerOpen, setScheduleDrawerOpen] = useState(false);
   const [priorCcvPickerOpen, setPriorCcvPickerOpen] = useState(false);
   const [scriptEditorOpen, setScriptEditorOpen] = useState(false);
   const [clinicalChecksOpen, setClinicalChecksOpen] = useState(false);
   const [mobileStep9Tab, setMobileStep9Tab] = useState<'summary' | 'edit'>('summary');
+
+  // Lifted brief-hold stopwatch state (persists seamlessly across Step 6 -> Step 7)
+  const [holdActive, setHoldActive] = useState(false);
+  const [holdElapsedSec, setHoldElapsedSec] = useState(0);
+  const [holdJustResumed, setHoldJustResumed] = useState(false);
+  const holdStartedAtRef = useRef<number | null>(null);
+  const holdAccumulatedRef = useRef<number>(0);
 
   const lang: Lang = prefs.lang;
   const scriptLang: Lang = prefs.scriptLang;
@@ -134,7 +150,6 @@ export function LiveCallStage({
   // Reset transient mobile panels when navigating between steps or household members
   useEffect(() => {
     setRuleExpandedMobile(false);
-    setScheduleDrawerOpen(false);
     setPriorCcvPickerOpen(false);
     setScriptEditorOpen(false);
     setClinicalChecksOpen(false);
@@ -142,6 +157,124 @@ export function LiveCallStage({
       setMobileStep9Tab('summary');
     }
   }, [node.id, call.id]);
+
+  // Reset hold stopwatch when starting a new call or switching household member
+  useEffect(() => {
+    setHoldActive(false);
+    setHoldElapsedSec(0);
+    setHoldJustResumed(false);
+    holdStartedAtRef.current = null;
+    holdAccumulatedRef.current = 0;
+  }, [call.id]);
+
+  // Drift-free 500ms tick while hold timer is active
+  useEffect(() => {
+    if (!holdActive) return;
+    if (holdStartedAtRef.current === null) {
+      holdStartedAtRef.current = Date.now();
+    }
+    const tick = () => {
+      if (holdStartedAtRef.current === null) return;
+      const deltaSec = Math.floor((Date.now() - holdStartedAtRef.current) / 1000);
+      setHoldElapsedSec(holdAccumulatedRef.current + deltaSec);
+    };
+    tick();
+    const id = window.setInterval(tick, 500);
+    return () => window.clearInterval(id);
+  }, [holdActive]);
+
+  const handleStartHold = useCallback(() => {
+    if (holdActive) return;
+    holdStartedAtRef.current = Date.now();
+    setHoldActive(true);
+    setHoldJustResumed(false);
+  }, [holdActive]);
+
+  const handleResumeHold = useCallback(() => {
+    if (!holdActive) return;
+    if (holdStartedAtRef.current !== null) {
+      const deltaSec = Math.floor((Date.now() - holdStartedAtRef.current) / 1000);
+      holdAccumulatedRef.current += deltaSec;
+      setHoldElapsedSec(holdAccumulatedRef.current);
+    }
+    holdStartedAtRef.current = null;
+    setHoldActive(false);
+    setHoldJustResumed(true);
+  }, [holdActive]);
+
+  const handleToggleHold = useCallback(() => {
+    if (holdActive) {
+      handleResumeHold();
+    } else {
+      handleStartHold();
+    }
+  }, [holdActive, handleResumeHold, handleStartHold]);
+
+  const handleResetHold = useCallback(() => {
+    setHoldActive(false);
+    setHoldElapsedSec(0);
+    setHoldJustResumed(false);
+    holdStartedAtRef.current = null;
+    holdAccumulatedRef.current = 0;
+  }, []);
+
+  const handleDismissHoldResume = useCallback(() => {
+    setHoldJustResumed(false);
+  }, []);
+
+  const holdState: HoldTimerState = useMemo(
+    () => ({
+      active: holdActive,
+      elapsedSec: holdElapsedSec,
+      justResumed: holdJustResumed,
+    }),
+    [holdActive, holdElapsedSec, holdJustResumed]
+  );
+
+  const handleSelectPreferredTimeOfDay = useCallback(
+    (pref: PreferredTimeOfDay) => {
+      const patch: Partial<LiveCallState> = { preferredTimeOfDay: pref };
+      const concreteBlock =
+        pref === 'morning' || pref === 'afternoon' || pref === 'evening'
+          ? pref
+          : '';
+      if (concreteBlock) {
+        if (!call.slot1Meta.block && !call.slotOption1.trim()) {
+          const nextSlot1Meta = { ...call.slot1Meta, block: concreteBlock };
+          patch.slot1Meta = nextSlot1Meta;
+          if (nextSlot1Meta.dateIso) {
+            patch.slotOption1 = buildSlotScriptString(
+              nextSlot1Meta.dateIso,
+              concreteBlock,
+              '',
+              scriptLang
+            );
+          }
+        }
+        if (!call.slot2Meta.block && !call.slotOption2.trim()) {
+          const nextSlot2Meta = { ...call.slot2Meta, block: concreteBlock };
+          patch.slot2Meta = nextSlot2Meta;
+          if (nextSlot2Meta.dateIso) {
+            patch.slotOption2 = buildSlotScriptString(
+              nextSlot2Meta.dateIso,
+              concreteBlock,
+              '',
+              scriptLang
+            );
+          }
+        }
+      }
+      onUpdateCall(patch);
+    },
+    [
+      call.slot1Meta,
+      call.slot2Meta,
+      call.slotOption1,
+      call.slotOption2,
+      onUpdateCall,
+      scriptLang,
+    ]
+  );
 
   const customScriptRaw = getCustomScriptForLang(
     prefs.customScripts,
@@ -154,6 +287,13 @@ export function LiveCallStage({
     () => resolveNodeSegments(node.id, node.segments, prefs),
     [node.id, node.segments, prefs]
   );
+
+  const isStep6RecommendWithTimeAsk =
+    node.id === 'n6-virtual' ||
+    node.id === 'n6-vow' ||
+    node.id === 'n6-inhome';
+
+  const displayedSegments = resolvedSegments;
 
   const nodePhoneContext = getNodePhoneContext(node.id);
 
@@ -190,8 +330,8 @@ export function LiveCallStage({
   );
 
   const scriptCharCount = useMemo(
-    () => resolvedSegments.reduce((acc, seg) => acc + seg.text.length, 0),
-    [resolvedSegments]
+    () => displayedSegments.reduce((acc, seg) => acc + seg.text.length, 0),
+    [displayedSegments]
   );
 
   const mobileTeleprompterClass = useMemo(() => {
@@ -304,7 +444,11 @@ export function LiveCallStage({
         : { text: seg.text, isFilled: false };
     }
     if (key === '<Confirmed Address / Phone / Email>') {
-      const contact = call.confirmedContact.trim();
+      const contact =
+        call.confirmedContact.trim() ||
+        (call.linkMethod === 'Email'
+          ? call.virtualEmail.trim() || call.virtualPhone.trim()
+          : call.virtualPhone.trim() || call.virtualEmail.trim());
       if (contact && call.linkMethod) {
         return { text: `${contact} (${call.linkMethod})`, isFilled: true };
       }
@@ -357,29 +501,7 @@ export function LiveCallStage({
     .filter(Boolean)
     .join(' ');
 
-  const filledScheduleSummary = useMemo(() => {
-    const confirmedParts = [
-      call.confirmedDate.trim(),
-      call.confirmedTime.trim(),
-      call.confirmedContact.trim(),
-    ].filter(Boolean);
-    if (confirmedParts.length > 0) {
-      return confirmedParts.join(' · ');
-    }
-    const offeredParts = [call.slotOption1.trim(), call.slotOption2.trim()].filter(
-      Boolean
-    );
-    if (offeredParts.length > 0) {
-      return offeredParts.join(' / ');
-    }
-    return '';
-  }, [
-    call.confirmedDate,
-    call.confirmedTime,
-    call.confirmedContact,
-    call.slotOption1,
-    call.slotOption2,
-  ]);
+  const preferredTimeLabel = getPreferredTimeLabel(call.preferredTimeOfDay, lang);
 
   return (
     <div className="relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-3 py-2 lg:cockpit-scroll lg:block lg:overflow-y-auto lg:overflow-x-hidden lg:px-8 lg:py-6">
@@ -942,64 +1064,172 @@ export function LiveCallStage({
               </div>
             ) : (
               <>
-                {/* PRIMARY LIVE TELEPROMPTER SURFACE */}
-                <div
-                  className={`cockpit-scroll min-h-0 w-full min-w-0 max-w-full flex-1 overflow-y-auto overflow-x-hidden rounded-xl border px-3.5 py-3 whitespace-pre-line break-words lg:flex-none lg:overflow-visible lg:px-7 lg:py-7 ${mobileTeleprompterClass} lg:text-[21px] lg:leading-[1.72] ${
-                    node.isVerbatim
-                      ? 'border-[#D97706]/70 bg-[#21190B] text-[#FEF3C7]'
-                      : 'border-[#212E29] bg-[#111816] text-[#F3F7F5]'
-                  }`}
-                >
-                  {resolvedSegments.map((seg, idx) => {
-                    if (seg.kind === 'spoken') {
+                {/* PRIMARY LIVE TELEPROMPTER SURFACE (Hidden in standard Step 7 because Guided 4-Micro-Steps renders each line cleanly in context; preserved if user manually customized Step 7 script) */}
+                {(!isSchedulingStep || isScriptCustomized) && (
+                  <div
+                    className={`cockpit-scroll min-h-0 w-full min-w-0 max-w-full flex-1 overflow-y-auto overflow-x-hidden rounded-xl border px-3.5 py-3 whitespace-pre-line break-words lg:flex-none lg:overflow-visible lg:px-7 lg:py-7 ${mobileTeleprompterClass} lg:text-[21px] lg:leading-[1.72] ${
+                      node.isVerbatim
+                        ? 'border-[#D97706]/70 bg-[#21190B] text-[#FEF3C7]'
+                        : 'border-[#212E29] bg-[#111816] text-[#F3F7F5]'
+                    }`}
+                  >
+                    {displayedSegments.map((seg, idx) => {
+                      if (seg.kind === 'spoken') {
+                        return <span key={idx}>{seg.text}</span>;
+                      }
+                      if (seg.kind === 'variable') {
+                        const resolved = resolveVariable(seg);
+                        return (
+                          <span
+                            key={idx}
+                            title={seg.varKey}
+                            className={
+                              resolved.isFilled
+                                ? 'break-words font-semibold text-[#34D399] underline decoration-[#10B981]/50 underline-offset-4'
+                                : 'break-words font-semibold text-[#E879F9]'
+                            }
+                          >
+                            {resolved.text}
+                          </span>
+                        );
+                      }
+                      if (seg.kind === 'instruction') {
+                        return (
+                          <span
+                            key={idx}
+                            className={`my-1.5 block italic text-[#7CC7A8] lg:my-2 lg:text-[15px] lg:leading-relaxed ${mobileInstructionClass}`}
+                          >
+                            {seg.text.trim()}
+                          </span>
+                        );
+                      }
+                      if (seg.kind === 'branch') {
+                        return (
+                          <span key={idx} className="font-semibold text-[#FCA5A5]">
+                            {seg.text}
+                          </span>
+                        );
+                      }
+                      if (seg.kind === 'note') {
+                        return (
+                          <span
+                            key={idx}
+                            className="text-xs font-semibold text-[#34D399] lg:text-sm"
+                          >
+                            {seg.text}
+                          </span>
+                        );
+                      }
                       return <span key={idx}>{seg.text}</span>;
-                    }
-                    if (seg.kind === 'variable') {
-                      const resolved = resolveVariable(seg);
-                      return (
-                        <span
-                          key={idx}
-                          title={seg.varKey}
-                          className={
-                            resolved.isFilled
-                              ? 'break-words font-semibold text-[#34D399] underline decoration-[#10B981]/50 underline-offset-4'
-                              : 'break-words font-semibold text-[#E879F9]'
+                    })}
+                  </div>
+                )}
+
+                {/* STEP 6A / 6B / 6C INLINE MORNING / AFTERNOON / EITHER CAPTURE (+ OPTIONAL HOLD) */}
+                {isStep6RecommendWithTimeAsk && (
+                  <div className="w-full min-w-0 shrink-0 space-y-1.5 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2 text-xs lg:px-4 lg:py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-[#D1DDD8] lg:text-xs">
+                        {lang === 'es'
+                          ? '¿Qué prefirió el miembro? (pasa directo a Hold y 2 citas en Paso 7)'
+                          : 'Member preference? (jumps straight to Hold & 2 slots in Step 7)'}
+                      </span>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSelectPreferredTimeOfDay(
+                              call.preferredTimeOfDay === 'morning' ? '' : 'morning'
+                            )
                           }
+                          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                            call.preferredTimeOfDay === 'morning'
+                              ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
+                              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
+                          }`}
                         >
-                          {resolved.text}
-                        </span>
-                      );
-                    }
-                    if (seg.kind === 'instruction') {
-                      return (
-                        <span
-                          key={idx}
-                          className={`my-1.5 block italic text-[#7CC7A8] lg:my-2 lg:text-[15px] lg:leading-relaxed ${mobileInstructionClass}`}
+                          <Sun className="h-3.5 w-3.5" />
+                          <span>{lang === 'es' ? 'Mañana' : 'Morning'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSelectPreferredTimeOfDay(
+                              call.preferredTimeOfDay === 'afternoon'
+                                ? ''
+                                : 'afternoon'
+                            )
+                          }
+                          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                            call.preferredTimeOfDay === 'afternoon'
+                              ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
+                              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
+                          }`}
                         >
-                          {seg.text.trim()}
-                        </span>
-                      );
-                    }
-                    if (seg.kind === 'branch') {
-                      return (
-                        <span key={idx} className="font-semibold text-[#FCA5A5]">
-                          {seg.text}
-                        </span>
-                      );
-                    }
-                    if (seg.kind === 'note') {
-                      return (
-                        <span
-                          key={idx}
-                          className="text-xs font-semibold text-[#34D399] lg:text-sm"
+                          <Sunset className="h-3.5 w-3.5" />
+                          <span>{lang === 'es' ? 'Tarde' : 'Afternoon'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSelectPreferredTimeOfDay(
+                              call.preferredTimeOfDay === 'any' ? '' : 'any'
+                            )
+                          }
+                          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                            call.preferredTimeOfDay === 'any'
+                              ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
+                              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
+                          }`}
                         >
-                          {seg.text}
-                        </span>
-                      );
-                    }
-                    return <span key={idx}>{seg.text}</span>;
-                  })}
-                </div>
+                          <span>{lang === 'es' ? 'Cualquiera' : 'Either'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleToggleHold}
+                          title={
+                            lang === 'es'
+                              ? 'Iniciar o retomar cronómetro de espera mientras buscas horarios'
+                              : 'Start or resume brief hold stopwatch while checking slots'
+                          }
+                          className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-semibold tabular-nums whitespace-nowrap transition-colors ${
+                            holdActive
+                              ? holdElapsedSec >= 120
+                                ? 'border-red-500/60 bg-[#231214] text-[#FCA5A5]'
+                                : holdElapsedSec >= 90
+                                  ? 'border-amber-500/60 bg-[#21190B] text-[#FBBF24]'
+                                  : 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                              : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:border-[#10B981]/50 hover:text-[#34D399]'
+                          }`}
+                        >
+                          {holdActive ? (
+                            <>
+                              <Clock className="h-3.5 w-3.5" />
+                              <span>{formatHoldDuration(holdElapsedSec)}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Pause className="h-3 w-3" />
+                              <span>Hold</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {call.preferredTimeOfDay && (
+                      <p className="text-[11px] text-[#7CC7A8]">
+                        {lang === 'es'
+                          ? `Listo: ${preferredTimeLabel}. Al continuar al Paso 7 entrarás directo a Hold y buscar 2 citas.`
+                          : `Saved: ${preferredTimeLabel}. Step 7 will open straight to Hold & 2 slot options.`}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {/* STEP 1 THIRD-PARTY VERBAL CONSENT INLINE CAPTURE */}
                 {node.id === 'n1-third-party-consent' && (
@@ -1412,60 +1642,24 @@ export function LiveCallStage({
                   </div>
                 )}
 
-                {/* STEP 7 & SLOT-TAKEN FAST TOUCH SCHEDULER */}
+                {/* STEP 7 & SLOT-TAKEN UNIFIED 4-STAGE GUIDED FLOW (Desktop + Mobile Inline) */}
                 {isSchedulingStep && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setScheduleDrawerOpen(true)}
-                      className={`flex min-h-[42px] w-full min-w-0 shrink-0 items-center justify-between gap-2 overflow-hidden rounded-xl border px-3 py-2 text-left text-xs transition-colors lg:hidden ${
-                        node.id === 'n7-slot-taken'
-                          ? 'border-amber-500/55 bg-[#21190B] active:bg-[#2C210F]'
-                          : 'border-[#10B981]/50 bg-[#10201A] active:bg-[#162C24]'
-                      }`}
-                    >
-                      <span className="flex min-w-0 flex-1 items-center gap-2">
-                        <CalendarClock
-                          className={`h-4 w-4 shrink-0 ${
-                            node.id === 'n7-slot-taken'
-                              ? 'text-[#FBBF24]'
-                              : 'text-[#34D399]'
-                          }`}
-                        />
-                        <span className="truncate font-medium text-[#ECFDF5]">
-                          {filledScheduleSummary
-                            ? filledScheduleSummary
-                            : node.id === 'n7-slot-taken'
-                              ? lang === 'es'
-                                ? 'Elegir 2 nuevos horarios de reemplazo'
-                                : 'Pick 2 fresh replacement slots'
-                              : lang === 'es'
-                                ? 'Elegir día, bloque (8–12 / 12–4 / 4–8) y contacto'
-                                : 'Pick day, block (8–12 / 12–4 / 4–8) & contact'}
-                        </span>
-                      </span>
-                      <span
-                        className={`shrink-0 font-semibold whitespace-nowrap ${
-                          node.id === 'n7-slot-taken'
-                            ? 'text-[#FBBF24]'
-                            : 'text-[#34D399]'
-                        }`}
-                      >
-                        {lang === 'es' ? 'Agendar' : 'Schedule'}
-                      </span>
-                    </button>
-
-                    <div className="hidden lg:block">
-                      <FastSchedulePicker
-                        lang={lang}
-                        scriptLang={scriptLang}
-                        nodeId={node.id}
-                        call={call}
-                        isMobileSheet={false}
-                        onUpdateCall={onUpdateCall}
-                      />
-                    </div>
-                  </>
+                  <FastSchedulePicker
+                    lang={lang}
+                    scriptLang={scriptLang}
+                    nodeId={node.id}
+                    call={call}
+                    mobileTeleprompterClass={mobileTeleprompterClass}
+                    mobileInstructionClass={mobileInstructionClass}
+                    isScriptCustomized={isScriptCustomized}
+                    holdState={holdState}
+                    onStartHold={handleStartHold}
+                    onResumeHold={handleResumeHold}
+                    onResetHold={handleResetHold}
+                    onDismissHoldResume={handleDismissHoldResume}
+                    onSelectPreferredTimeOfDay={handleSelectPreferredTimeOfDay}
+                    onUpdateCall={onUpdateCall}
+                  />
                 )}
 
                 {/* STEP 8 RECAP QUICK PREP CHECK & MODE SWITCHER */}
@@ -1657,29 +1851,6 @@ export function LiveCallStage({
         </AnimatePresence>
       </div>
 
-      {/* Mobile Modular Sheet Overlay for Step 7 / Slot-Taken Fast Scheduler */}
-      {isSchedulingStep && scheduleDrawerOpen && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/70 backdrop-blur-sm lg:hidden"
-          onClick={() => setScheduleDrawerOpen(false)}
-        >
-          <div
-            className="max-h-[88dvh] overflow-y-auto rounded-t-2xl border-t border-[#24332D] bg-[#111816] px-4 pb-5 pt-3 shadow-2xl pb-safe"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#2B3E37]" />
-            <FastSchedulePicker
-              lang={lang}
-              scriptLang={scriptLang}
-              nodeId={node.id}
-              call={call}
-              isMobileSheet={true}
-              onUpdateCall={onUpdateCall}
-              onCloseSheet={() => setScheduleDrawerOpen(false)}
-            />
-          </div>
-        </div>
-      )}
 
       {/* Mobile Bottom Sheet for Clinical Checks, Vital Signs & Enhanced Testing */}
       {showClinicalChecksTrigger && clinicalChecksOpen && (

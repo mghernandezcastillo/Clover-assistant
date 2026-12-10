@@ -195,6 +195,10 @@ export type LinkMethod = '' | 'Text' | 'Email';
 
 export type TimeBlockId = '' | 'morning' | 'afternoon' | 'evening' | 'custom';
 
+export type PreferredTimeOfDay = '' | 'morning' | 'afternoon' | 'evening' | 'any';
+
+export type ConfirmedSlotChoice = '' | 'slot1' | 'slot2' | 'custom';
+
 export interface SlotSelectionMeta {
   dateIso: string;
   block: TimeBlockId;
@@ -239,6 +243,8 @@ export interface LiveCallState {
   thirdPartyVerbalConsent: boolean;
   verifiedPoints: string[];
   visitType: VisitTypeOption;
+  preferredTimeOfDay: PreferredTimeOfDay;
+  confirmedSlotChoice: ConfirmedSlotChoice;
   slotOption1: string;
   slotOption2: string;
   slot1Meta: SlotSelectionMeta;
@@ -249,6 +255,8 @@ export interface LiveCallState {
   confirmedTime: string;
   linkMethod: LinkMethod;
   confirmedContact: string;
+  virtualPhone: string;
+  virtualEmail: string;
   consentStatus: ConsentStatus;
   callbackTime: string;
   declineReason: string;

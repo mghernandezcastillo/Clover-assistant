@@ -50,6 +50,38 @@ export function buildCrmSummary(
 
   const contactLine = (() => {
     const contact = call.confirmedContact.trim();
+    const vPhone = call.virtualPhone.trim();
+    const vEmail = call.virtualEmail.trim();
+
+    if (call.visitType === 'Virtual (Video)' && (vPhone || vEmail)) {
+      const primary =
+        call.linkMethod === 'Text'
+          ? vPhone || contact
+          : call.linkMethod === 'Email'
+            ? vEmail || contact
+            : contact || vPhone || vEmail;
+      const secondary =
+        call.linkMethod === 'Text'
+          ? vEmail && vEmail !== primary
+            ? `Email: ${vEmail}`
+            : ''
+          : call.linkMethod === 'Email'
+            ? vPhone && vPhone !== primary
+              ? `Phone: ${vPhone}`
+              : ''
+            : vPhone && vEmail && vPhone !== vEmail
+              ? primary === vPhone
+                ? `Email: ${vEmail}`
+                : `Phone: ${vPhone}`
+              : '';
+
+      const primaryPart =
+        primary && call.linkMethod
+          ? `${primary} (Link via ${call.linkMethod})`
+          : primary || `Link via ${call.linkMethod}`;
+      return secondary ? `${primaryPart} · ${secondary}` : primaryPart;
+    }
+
     if (contact && call.linkMethod) return `${contact} (Link via ${call.linkMethod})`;
     if (contact) return contact;
     if (call.linkMethod) return `Link via ${call.linkMethod}`;
