@@ -33,6 +33,7 @@ import {
   getBlockWindowText,
   OFFICIAL_TIME_BLOCKS,
 } from '../../utils/dateBlocks';
+import { QaProbingBar } from './QaProbingBar';
 
 export interface HoldTimerState {
   active: boolean;
@@ -47,6 +48,7 @@ interface FastSchedulePickerProps {
   scriptLang: Lang;
   nodeId: string;
   call: LiveCallState;
+  members: LiveCallState[];
   mobileTeleprompterClass: string;
   mobileInstructionClass: string;
   isScriptCustomized: boolean;
@@ -57,6 +59,8 @@ interface FastSchedulePickerProps {
   onDismissHoldResume: () => void;
   onSelectPreferredTimeOfDay: (pref: PreferredTimeOfDay) => void;
   onUpdateCall: (patch: Partial<LiveCallState>) => void;
+  onJumpNode: (nodeId: string) => void;
+  onAddHouseholdMember: () => void;
 }
 
 export function formatHoldDuration(totalSeconds: number): string {
@@ -103,6 +107,7 @@ export function FastSchedulePicker({
   scriptLang,
   nodeId,
   call,
+  members,
   mobileTeleprompterClass,
   mobileInstructionClass,
   isScriptCustomized,
@@ -113,6 +118,8 @@ export function FastSchedulePicker({
   onDismissHoldResume,
   onSelectPreferredTimeOfDay,
   onUpdateCall,
+  onJumpNode,
+  onAddHouseholdMember,
 }: FastSchedulePickerProps) {
   const [microStep, setMicroStep] = useState<MicroStepId>(() =>
     getInitialMicroStep(nodeId, call)
@@ -1712,6 +1719,18 @@ export function FastSchedulePicker({
             </div>
           </div>
         )}
+
+        {/* Always-Visible Contextual QA Probing Chips, Time Blocks Rule, Tech Check & B2B Rules */}
+        <QaProbingBar
+          lang={lang}
+          scriptLang={scriptLang}
+          nodeId={nodeId}
+          call={call}
+          members={members}
+          onUpdateCall={onUpdateCall}
+          onJumpNode={onJumpNode}
+          onAddHouseholdMember={onAddHouseholdMember}
+        />
       </div>
     </div>
   );

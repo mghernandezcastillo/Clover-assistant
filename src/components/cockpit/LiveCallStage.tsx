@@ -60,6 +60,11 @@ import {
   HoldTimerState,
 } from './FastSchedulePicker';
 import { PriorCcvPickerModal } from './PriorCcvPickerModal';
+import {
+  NpNotesPanel,
+  QaSystemsChecklist,
+  StateVendorSelector,
+} from './QaClosePanels';
 import { ScriptEditorModal } from './ScriptEditorModal';
 
 interface LiveCallStageProps {
@@ -82,6 +87,7 @@ interface LiveCallStageProps {
   onChoose: (choice: DecisionChoice) => void;
   onGoBack: () => void;
   onJumpNode: (nodeId: string) => void;
+  onOpenSettings: () => void;
   onNewCall: () => void;
 }
 
@@ -130,6 +136,7 @@ export function LiveCallStage({
   onChoose,
   onGoBack,
   onJumpNode,
+  onOpenSettings,
   onNewCall,
 }: LiveCallStageProps) {
   const [copiedSingle, setCopiedSingle] = useState(false);
@@ -138,7 +145,8 @@ export function LiveCallStage({
   const [priorCcvPickerOpen, setPriorCcvPickerOpen] = useState(false);
   const [scriptEditorOpen, setScriptEditorOpen] = useState(false);
   const [clinicalChecksOpen, setClinicalChecksOpen] = useState(false);
-  const [mobileStep9Tab, setMobileStep9Tab] = useState<'summary' | 'edit'>('summary');
+  const [mobileStep9Tab, setMobileStep9Tab] = useState<'summary' | 'npNotes' | 'edit'>('summary');
+  const [desktopStep9DocTab, setDesktopStep9DocTab] = useState<'summary' | 'npNotes'>('summary');
 
   // Lifted brief-hold stopwatch state (persists seamlessly across Step 6 -> Step 7)
   const [holdActive, setHoldActive] = useState(false);
@@ -812,42 +820,88 @@ export function LiveCallStage({
               </p>
             )}
 
-            {/* STEP 9 SPECIALIZED CRM SUMMARY & HANDOFF STAGE */}
+            {/* STEP 9 SPECIALIZED CRM SUMMARY, NP NOTES (//) & HANDOFF STAGE */}
             {node.id === 'n9-acw' ? (
               <div className="flex min-h-0 flex-1 flex-col gap-2 lg:block lg:space-y-5">
-                {/* Mobile 2-Tab Switcher so Step 9 fits with zero scroll */}
-                <div className="grid shrink-0 grid-cols-2 gap-1 rounded-lg border border-[#212E29] bg-[#111816] p-1 text-xs lg:hidden">
+                {/* Mobile 3-Tab Switcher: 15-Item CRM | NP Notes (//) | ACW & QA */}
+                <div className="grid shrink-0 grid-cols-3 gap-1 rounded-lg border border-[#212E29] bg-[#111816] p-1 text-xs lg:hidden">
                   <button
                     type="button"
                     onClick={() => setMobileStep9Tab('summary')}
-                    className={`min-h-[36px] rounded-md font-semibold transition-colors ${
+                    className={`min-h-[36px] rounded-md px-1 font-semibold whitespace-nowrap transition-colors ${
                       mobileStep9Tab === 'summary'
                         ? 'bg-[#162822] text-[#34D399]'
                         : 'text-[#8FA49C]'
                     }`}
                   >
-                    {lang === 'es' ? 'Resumen CRM' : 'CRM Summary'}
+                    {lang === 'es' ? 'Resumen 15' : '15-Item'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileStep9Tab('npNotes')}
+                    className={`min-h-[36px] rounded-md px-1 font-semibold whitespace-nowrap transition-colors ${
+                      mobileStep9Tab === 'npNotes'
+                        ? 'bg-[#162822] text-[#34D399]'
+                        : 'text-[#8FA49C]'
+                    }`}
+                  >
+                    NP Notes //
                   </button>
                   <button
                     type="button"
                     onClick={() => setMobileStep9Tab('edit')}
-                    className={`min-h-[36px] rounded-md font-semibold transition-colors ${
+                    className={`min-h-[36px] rounded-md px-1 font-semibold whitespace-nowrap transition-colors ${
                       mobileStep9Tab === 'edit'
                         ? 'bg-[#162822] text-[#34D399]'
                         : 'text-[#8FA49C]'
                     }`}
                   >
-                    {lang === 'es' ? 'Ajustes ACW' : 'ACW Fields'}
+                    {lang === 'es' ? 'ACW / QA' : 'ACW / QA'}
                   </button>
                 </div>
 
-                {/* Auto-generated CRM Summary Box */}
+                {/* Desktop 2-Tab Switcher alongside intact 15-item summary */}
+                <div className="hidden items-center justify-between gap-3 lg:flex">
+                  <div className="inline-grid grid-cols-2 gap-1 rounded-lg border border-[#212E29] bg-[#111816] p-1 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setDesktopStep9DocTab('summary')}
+                      className={`rounded-md px-3.5 py-1.5 font-semibold whitespace-nowrap transition-colors ${
+                        desktopStep9DocTab === 'summary'
+                          ? 'bg-[#162822] text-[#34D399]'
+                          : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+                      }`}
+                    >
+                      {lang === 'es' ? 'Resumen 15 ítems' : '15-Item CRM Summary'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDesktopStep9DocTab('npNotes')}
+                      className={`rounded-md px-3.5 py-1.5 font-semibold whitespace-nowrap transition-colors ${
+                        desktopStep9DocTab === 'npNotes'
+                          ? 'bg-[#162822] text-[#34D399]'
+                          : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+                      }`}
+                    >
+                      NP Notes (//)
+                    </button>
+                  </div>
+                  <span className="text-[11px] text-[#8FA49C]">
+                    {lang === 'es'
+                      ? 'Alterna entre tu resumen CRM completo y la plantilla exacta NP Notes con //'
+                      : 'Switch between full 15-item CRM summary and official // NP Notes template'}
+                  </span>
+                </div>
+
+                {/* Auto-generated 15-Item CRM Summary Box (Intact) */}
                 <div
                   className={`${
                     mobileStep9Tab === 'summary'
                       ? 'flex min-h-0 flex-1 flex-col'
                       : 'hidden'
-                  } rounded-xl border border-[#212E29] bg-[#111816] p-3 lg:block lg:p-5`}
+                  } ${
+                    desktopStep9DocTab === 'summary' ? 'lg:block' : 'lg:hidden'
+                  } rounded-xl border border-[#212E29] bg-[#111816] p-3 lg:p-5`}
                 >
                   <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#212E29] pb-2.5 lg:gap-3 lg:pb-3.5">
                     <div className="hidden lg:block">
@@ -931,19 +985,45 @@ export function LiveCallStage({
                   </pre>
                 </div>
 
-                {/* Quick Optional Final ACW Adjustments */}
+                {/* Official NP Notes (//) Tab Panel */}
+                <div
+                  className={`${
+                    mobileStep9Tab === 'npNotes'
+                      ? 'cockpit-scroll flex-1 overflow-y-auto'
+                      : 'hidden'
+                  } ${
+                    desktopStep9DocTab === 'npNotes' ? 'lg:block' : 'lg:hidden'
+                  } rounded-xl border border-[#212E29] bg-[#111816] p-3 lg:p-5`}
+                >
+                  <NpNotesPanel
+                    lang={lang}
+                    call={call}
+                    members={members}
+                    activeMemberIndex={activeMemberIndex}
+                    onUpdateCall={onUpdateCall}
+                  />
+                </div>
+
+                {/* Quick Optional Final ACW Adjustments + 4-System Pre-Close QA Checklist */}
                 <div
                   className={`${
                     mobileStep9Tab === 'edit'
                       ? 'cockpit-scroll flex-1 overflow-y-auto'
                       : 'hidden'
-                  } rounded-xl border border-[#212E29] bg-[#111816] p-3 space-y-2.5 lg:block lg:p-5 lg:space-y-4`}
+                  } space-y-2.5 lg:block lg:space-y-4`}
                 >
-                  <h3 className="hidden text-xs font-semibold text-[#E2ECE7] lg:block">
-                    {lang === 'es'
-                      ? 'Ajustes finales opcionales (se actualizan arriba al instante)'
-                      : 'Quick optional final notes (live-updates summary above)'}
-                  </h3>
+                  <QaSystemsChecklist
+                    lang={lang}
+                    call={call}
+                    onUpdateCall={onUpdateCall}
+                  />
+
+                  <div className="space-y-2.5 rounded-xl border border-[#212E29] bg-[#111816] p-3 lg:space-y-4 lg:p-5">
+                    <h3 className="hidden text-xs font-semibold text-[#E2ECE7] lg:block">
+                      {lang === 'es'
+                        ? 'Ajustes finales opcionales (se actualizan arriba al instante)'
+                        : 'Quick optional final notes (live-updates summary above)'}
+                    </h3>
 
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:gap-3">
                     <div>
@@ -1104,6 +1184,7 @@ export function LiveCallStage({
                         {lang === 'es' ? 'Recordatorio' : 'Reminder explained'}
                       </span>
                     </label>
+                  </div>
                   </div>
                 </div>
               </div>
@@ -1624,7 +1705,22 @@ export function LiveCallStage({
                         );
                       })}
                     </div>
+
+                    <p className="text-[10.5px] leading-snug text-[#8FA49C]">
+                      {lang === 'es'
+                        ? 'QA HIPAA (Auto-Fail 50%): First & Last Name (inicial del segundo nombre NO cuenta) · Address incl. Apt/Bldg/Lot # · Tercero/MS: confirmación verbal + POA/HIPAA.'
+                        : 'QA HIPAA (50% Auto-Fail): First & Last Name (middle initial no longer counts) · Address incl. Apt/Bldg/Lot # · Third-party/MS: verbal Yes + POA/HIPAA.'}
+                    </p>
                   </div>
+                )}
+
+                {/* STEP 6: MEMBER STATE / VENDOR SCHEDULING GUARD (AUTO-FAIL 2/5 & 3/5) */}
+                {node.stepNumber === 6 && (
+                  <StateVendorSelector
+                    lang={lang}
+                    memberState={call.memberState}
+                    onSelectState={(memberState) => onUpdateCall({ memberState })}
+                  />
                 )}
 
                 {/* STEP 5 VERIFIED: Numeric Year + Fast 2-Tap Prior CCV Picker */}
@@ -1694,6 +1790,7 @@ export function LiveCallStage({
                     scriptLang={scriptLang}
                     nodeId={node.id}
                     call={call}
+                    members={members}
                     mobileTeleprompterClass={mobileTeleprompterClass}
                     mobileInstructionClass={mobileInstructionClass}
                     isScriptCustomized={isScriptCustomized}
@@ -1704,6 +1801,8 @@ export function LiveCallStage({
                     onDismissHoldResume={handleDismissHoldResume}
                     onSelectPreferredTimeOfDay={handleSelectPreferredTimeOfDay}
                     onUpdateCall={onUpdateCall}
+                    onJumpNode={onJumpNode}
+                    onAddHouseholdMember={onAddHouseholdMember}
                   />
                 )}
 
@@ -1751,40 +1850,63 @@ export function LiveCallStage({
                   </div>
                 )}
 
-                {/* STEP 8 CLOSE QUICK CHECKBOXES */}
+                {/* STEP 8 CLOSE QUICK CHECKBOXES + QA REMINDER CALL CUE (2 PTS) */}
                 {node.id === 'n8-close' && (
-                  <div className="flex shrink-0 items-center justify-between gap-2 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-1.5 text-[11px] lg:flex-wrap lg:justify-start lg:gap-5 lg:px-4 lg:py-3 lg:text-xs">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-[#D1DDD8]">
-                      <input
-                        type="checkbox"
-                        checked={call.reminderExplained}
-                        onChange={(e) =>
-                          onUpdateCall({ reminderExplained: e.target.checked })
-                        }
-                        className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
-                      />
-                      <span className="truncate">
-                        {lang === 'es'
-                          ? prefs.cloverReminderPhone.trim()
-                            ? `Recordatorio ${prefs.cloverReminderPhone.trim()}`
-                            : 'Recordatorio día anterior'
-                          : prefs.cloverReminderPhone.trim()
-                            ? `Reminder ${prefs.cloverReminderPhone.trim()}`
-                            : 'Day-before reminder'}
-                      </span>
-                    </label>
+                  <div className="shrink-0 space-y-2 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2 text-[11px] lg:px-4 lg:py-3 lg:text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-start lg:gap-5">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-[#D1DDD8]">
+                        <input
+                          type="checkbox"
+                          checked={call.reminderExplained}
+                          onChange={(e) =>
+                            onUpdateCall({ reminderExplained: e.target.checked })
+                          }
+                          className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
+                        />
+                        <span className="truncate">
+                          {lang === 'es'
+                            ? prefs.cloverReminderPhone.trim()
+                              ? `Recordatorio ${prefs.cloverReminderPhone.trim()}`
+                              : 'Recordatorio día anterior'
+                            : prefs.cloverReminderPhone.trim()
+                              ? `Reminder ${prefs.cloverReminderPhone.trim()}`
+                              : 'Day-before reminder'}
+                        </span>
+                      </label>
 
-                    <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-[#D1DDD8]">
-                      <input
-                        type="checkbox"
-                        checked={call.teachBackConfirmed}
-                        onChange={(e) =>
-                          onUpdateCall({ teachBackConfirmed: e.target.checked })
-                        }
-                        className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
-                      />
-                      <span>Teach-back OK</span>
-                    </label>
+                      <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-[#D1DDD8]">
+                        <input
+                          type="checkbox"
+                          checked={call.teachBackConfirmed}
+                          onChange={(e) =>
+                            onUpdateCall({ teachBackConfirmed: e.target.checked })
+                          }
+                          className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
+                        />
+                        <span>Teach-back OK</span>
+                      </label>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1D2924] pt-1.5 text-[11px] text-[#B7C7C0]">
+                      <span>
+                        {prefs.cloverReminderPhone.trim()
+                          ? lang === 'es'
+                            ? `QA Reminder (2 pts): Da el número ${prefs.cloverReminderPhone.trim()} y pide que lo guarden en su celular.`
+                            : `QA Reminder (2 pts): Provide ${prefs.cloverReminderPhone.trim()} and advise member to save it to their phone.`
+                          : lang === 'es'
+                            ? 'QA Reminder (2 pts): Ofrece el número de Reminder Call y pide que lo guarden en su celular.'
+                            : 'QA Reminder (2 pts): Offer the Reminder Call phone number and advise member to save it to their phone.'}
+                      </span>
+                      {!prefs.cloverReminderPhone.trim() && (
+                        <button
+                          type="button"
+                          onClick={onOpenSettings}
+                          className="shrink-0 font-semibold text-[#34D399] whitespace-nowrap hover:underline"
+                        >
+                          {lang === 'es' ? 'Configurar #5' : 'Set in Settings'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
 

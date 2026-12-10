@@ -27,6 +27,7 @@ import {
   applyCustomPhonesToText,
   getPhoneForContext,
 } from '../../utils/scriptCustomization';
+import { NpNotesPanel, QaSystemsChecklist } from './QaClosePanels';
 
 export type RightDockTab = 'verify' | 'objections' | 'crm';
 
@@ -69,6 +70,7 @@ export function RightQuickDock({
   const [copiedAll, setCopiedAll] = useState(false);
   const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
   const [vitalsExpandedInDock, setVitalsExpandedInDock] = useState(false);
+  const [crmDocMode, setCrmDocMode] = useState<'summary' | 'npNotes'>('summary');
 
   const lang: Lang = prefs.lang;
   const scriptLang: Lang = prefs.scriptLang;
@@ -246,6 +248,12 @@ export function RightQuickDock({
                 </button>
               )}
             </div>
+
+            <p className="text-[10.5px] leading-snug text-[#8FA49C]">
+              {lang === 'es'
+                ? 'QA HIPAA (Auto-Fail 50%): First & Last Name (inicial del segundo nombre NO cuenta) · Address incl. Apt/Bldg/Lot # · Tercero/MS: confirmación verbal + POA/HIPAA.'
+                : 'QA HIPAA (50% Auto-Fail): First & Last Name (middle initial no longer counts) · Address incl. Apt/Bldg/Lot # · Third-party/MS: verbal Yes + POA/HIPAA.'}
+            </p>
 
             {/* PHI Gate Status */}
             <div
@@ -652,71 +660,117 @@ export function RightQuickDock({
         </div>
       )}
 
-      {/* TAB 3: LIVE AUTO-GENERATED CRM SUMMARY (INDIVIDUAL + COMBINED HOUSEHOLD COPY) */}
+      {/* TAB 3: LIVE AUTO-GENERATED CRM SUMMARY + NP NOTES (//) TAB + QA CHECKLIST */}
       {activeTab === 'crm' && (
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3 lg:cockpit-scroll lg:block lg:space-y-4 lg:overflow-y-auto lg:p-4">
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xs font-semibold text-[#E2ECE7]">
-              {members.length > 1
-                ? lang === 'es'
-                  ? `CRM · Persona ${activeMemberIndex + 1} de ${members.length}`
-                  : `CRM · Member ${activeMemberIndex + 1} of ${members.length}`
-                : lang === 'es'
-                  ? 'Resumen CRM en vivo'
-                  : 'Live CRM Summary'}
-            </h2>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleCopyCrmSingle}
-                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#10B981] px-2.5 py-1.5 text-xs font-semibold text-[#051B14] whitespace-nowrap transition-colors hover:bg-[#34D399] lg:min-h-0"
-              >
-                {copiedSingle ? (
-                  <Check className="h-3.5 w-3.5" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-                <span>
-                  {copiedSingle
-                    ? lang === 'es'
-                      ? 'Copiado'
-                      : 'Copied'
-                    : members.length > 1
-                      ? lang === 'es'
-                        ? 'Este'
-                        : 'This'
-                      : lang === 'es'
-                        ? 'Copiar'
-                        : 'Copy'}
-                </span>
-              </button>
-
-              {members.length > 1 && (
-                <button
-                  type="button"
-                  onClick={handleCopyCrmAll}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#10B981]/50 bg-[#132921] px-2.5 py-1.5 text-xs font-semibold text-[#34D399] whitespace-nowrap transition-colors hover:bg-[#19352B] lg:min-h-0"
-                >
-                  {copiedAll ? (
-                    <Check className="h-3.5 w-3.5" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  <span>
-                    {copiedAll
-                      ? 'OK'
-                      : lang === 'es'
-                        ? `Todos (${members.length})`
-                        : `All (${members.length})`}
-                  </span>
-                </button>
-              )}
-            </div>
+        <div className="cockpit-scroll flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3 lg:block lg:space-y-4 lg:p-4">
+          {/* 2-Tab Document Switcher: Intact 15-Item CRM Summary | Official NP Notes (//) */}
+          <div className="grid shrink-0 grid-cols-2 gap-1 rounded-lg border border-[#212E29] bg-[#0B0F0E] p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setCrmDocMode('summary')}
+              className={`min-h-[34px] rounded-md px-2 py-1 font-semibold whitespace-nowrap transition-colors lg:min-h-0 lg:py-1.5 ${
+                crmDocMode === 'summary'
+                  ? 'bg-[#162822] text-[#34D399]'
+                  : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+              }`}
+            >
+              {lang === 'es' ? 'Resumen 15 ítems' : '15-Item CRM'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCrmDocMode('npNotes')}
+              className={`min-h-[34px] rounded-md px-2 py-1 font-semibold whitespace-nowrap transition-colors lg:min-h-0 lg:py-1.5 ${
+                crmDocMode === 'npNotes'
+                  ? 'bg-[#162822] text-[#34D399]'
+                  : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+              }`}
+            >
+              NP Notes (//)
+            </button>
           </div>
 
-          <pre className="cockpit-scroll min-h-0 w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden rounded-xl border border-[#212E29] bg-[#0B0F0E] p-3 font-mono text-[11px] leading-[1.45] whitespace-pre-wrap break-words text-[#D8E5DF] lg:flex-none lg:overflow-visible lg:p-3.5 lg:leading-relaxed">
-            {crmSummaryText}
-          </pre>
+          {crmDocMode === 'summary' ? (
+            <>
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xs font-semibold text-[#E2ECE7]">
+                  {members.length > 1
+                    ? lang === 'es'
+                      ? `CRM · Persona ${activeMemberIndex + 1} de ${members.length}`
+                      : `CRM · Member ${activeMemberIndex + 1} of ${members.length}`
+                    : lang === 'es'
+                      ? 'Resumen CRM en vivo'
+                      : 'Live CRM Summary'}
+                </h2>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleCopyCrmSingle}
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#10B981] px-2.5 py-1.5 text-xs font-semibold text-[#051B14] whitespace-nowrap transition-colors hover:bg-[#34D399] lg:min-h-0"
+                  >
+                    {copiedSingle ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {copiedSingle
+                        ? lang === 'es'
+                          ? 'Copiado'
+                          : 'Copied'
+                        : members.length > 1
+                          ? lang === 'es'
+                            ? 'Este'
+                            : 'This'
+                          : lang === 'es'
+                            ? 'Copiar'
+                            : 'Copy'}
+                    </span>
+                  </button>
+
+                  {members.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={handleCopyCrmAll}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#10B981]/50 bg-[#132921] px-2.5 py-1.5 text-xs font-semibold text-[#34D399] whitespace-nowrap transition-colors hover:bg-[#19352B] lg:min-h-0"
+                    >
+                      {copiedAll ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {copiedAll
+                          ? 'OK'
+                          : lang === 'es'
+                            ? `Todos (${members.length})`
+                            : `All (${members.length})`}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <pre className="w-full min-w-0 overflow-x-hidden rounded-xl border border-[#212E29] bg-[#0B0F0E] p-3 font-mono text-[11px] leading-[1.45] whitespace-pre-wrap break-words text-[#D8E5DF] lg:p-3.5 lg:leading-relaxed">
+                {crmSummaryText}
+              </pre>
+            </>
+          ) : (
+            <NpNotesPanel
+              lang={lang}
+              call={call}
+              members={members}
+              activeMemberIndex={activeMemberIndex}
+              onUpdateCall={onUpdateCall}
+              compact
+            />
+          )}
+
+          {/* 4-System Pre-Close QA Checklist (LVH, Carelink Phone/Addr, Result Code, AWS Disposition) */}
+          <QaSystemsChecklist
+            lang={lang}
+            call={call}
+            onUpdateCall={onUpdateCall}
+          />
 
           <div className="shrink-0 space-y-2 border-t border-[#212E29] pt-2.5 text-xs lg:space-y-2.5 lg:pt-3">
             <div>

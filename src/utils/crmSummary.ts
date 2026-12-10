@@ -188,6 +188,119 @@ export function buildHouseholdCrmSummary(
     .join('\n\n');
 }
 
+export function buildNpNotesTemplate(
+  call: LiveCallState,
+  members: LiveCallState[] = [call],
+  activeMemberIndex = 0
+): string {
+  const isVirtual =
+    call.visitType === 'Virtual (Video)' ||
+    call.visitType === 'Virtual (iPad Delivery - NJ/GA)';
+  const isInPerson =
+    call.visitType === 'In-Home' || call.visitType === 'Video on Wheels';
+
+  const phoneVal =
+    call.confirmedPhone.trim() ||
+    call.virtualPhone.trim() ||
+    (isVirtual && call.linkMethod === 'Text' ? call.confirmedContact.trim() : '') ||
+    'Confirmed';
+
+  const addressVal =
+    call.confirmedAddress.trim() ||
+    (isInPerson ? call.confirmedContact.trim() : '') ||
+    'Confirmed';
+
+  const petsVal = (() => {
+    const detail = call.petsDetail.trim();
+    if (isVirtual && !call.petsStatus && !detail) return 'N/A';
+    if (call.petsStatus === 'none') return detail ? `No pets (${detail})` : 'No pets';
+    if (call.petsStatus === 'secured') {
+      return detail ? `Pets secured (${detail})` : 'Yes - pets will be secured';
+    }
+    return detail || (isVirtual ? 'N/A' : 'Reminded');
+  })();
+
+  const medsVal = call.medicinesReadyProvided
+    ? 'Yes - meds list/bottles ready'
+    : 'Reminded';
+
+  const parkingVal = (() => {
+    const note = call.parkingAccessNotes.trim();
+    if (note) return note;
+    return isVirtual ? 'N/A' : 'Confirmed / No issues';
+  })();
+
+  const virtualVal = (() => {
+    if (call.visitType === 'In-Home') return 'N/A';
+    const parts: string[] = [];
+    if (call.linkMethod) {
+      parts.push(`Link via ${call.linkMethod}`);
+    }
+    if (call.virtualTechCheck === 'passed') {
+      parts.push('Tech check passed');
+    } else if (call.virtualTechCheck === 'failed_reschedule') {
+      parts.push('Tech check failed - rescheduled IP/VoW');
+    } else if (call.virtualTechCheck === 'callback') {
+      parts.push('Tech check callback scheduled');
+    }
+    if (call.consentStatus === 'Yes') {
+      parts.push('Consent obtained');
+    }
+    return parts.length > 0 ? parts.join(', ') : isVirtual ? 'Reminded' : 'N/A';
+  })();
+
+  const extraParts: string[] = [];
+  if (call.diabeticFlag) {
+    extraParts.push('Diabetic');
+  }
+  if (call.parkingAccessNotes.trim()) {
+    extraParts.push(`House Access: ${call.parkingAccessNotes.trim()}`);
+  }
+  if (call.preferredTimeRequested.trim()) {
+    extraParts.push(
+      `Preferred time requested: ${call.preferredTimeRequested.trim()} (advised not guaranteed)`
+    );
+  }
+  if (call.memberState === 'GA' && call.weaponsCheckedGA) {
+    extraParts.push('GA weapons check completed');
+  }
+  if (call.memberState === 'TX' || call.memberState === 'SC' || call.memberState === 'PA') {
+    extraParts.push(`State: ${call.memberState} (Vendor scheduling)`);
+  }
+  if (call.languageNeeds.trim()) {
+    extraParts.push(`Language/Access: ${call.languageNeeds.trim()}`);
+  }
+  if (call.caregiverNotes.trim()) {
+    extraParts.push(`Caregiver: ${call.caregiverNotes.trim()}`);
+  }
+  if (call.memberConcern.trim()) {
+    extraParts.push(`Goal/Concern: ${call.memberConcern.trim()}`);
+  }
+  if (call.additionalNotes.trim()) {
+    extraParts.push(call.additionalNotes.trim());
+  }
+
+  const additionalVal = extraParts.length > 0 ? extraParts.join('; ') : 'None';
+
+  const isB2b =
+    members.length > 1 ||
+    call.b2bAsked ||
+    Boolean(call.b2bOtherCpid.trim());
+
+  let b2bPrefix = '';
+  if (isB2b) {
+    const primaryCpid = call.memberCpid.trim() || 'CPID';
+    const otherMember = members.find((_, idx) => idx !== activeMemberIndex);
+    const otherCpid =
+      call.b2bOtherCpid.trim() ||
+      otherMember?.memberCpid.trim() ||
+      'CPID';
+    b2bPrefix = `B2B ${primaryCpid} & ${otherCpid} // `;
+  }
+
+  return `${b2bPrefix}Phone Number: ${phoneVal} // Address: ${addressVal} // Pets Reminder: ${petsVal} // Meds Reminder: ${medsVal} // Parking: ${parkingVal} // Virtual Reminder: ${virtualVal} // Additional Notes: ${additionalVal}`;
+}
+
 export async function copyTextToClipboard(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
     try {

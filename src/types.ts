@@ -218,6 +218,16 @@ export type CloverPhoneContext =
 
 export type CallDirection = 'outbound' | 'inbound';
 
+export type MemberStateCode = '' | 'NJ' | 'GA' | 'TX' | 'SC' | 'PA' | 'OTHER';
+
+export type PetsStatus = '' | 'none' | 'secured';
+
+export type VirtualTechCheckStatus =
+  | ''
+  | 'passed'
+  | 'failed_reschedule'
+  | 'callback';
+
 export interface AgentPrefs {
   agentName: string;
   lang: Lang;
@@ -272,5 +282,26 @@ export interface LiveCallState {
   teachBackConfirmed: boolean;
   additionalNotes: string;
   outcome: CallOutcome;
+  // QA 100/100 Shield per-call fields (in-memory only, reset on New Call)
+  memberState: MemberStateCode;
+  memberCpid: string;
+  confirmedPhone: string;
+  confirmedAddress: string;
+  preferredTimeRequested: string;
+  petsStatus: PetsStatus;
+  petsDetail: string;
+  parkingAccessNotes: string;
+  diabeticFlag: boolean;
+  weaponsCheckedGA: boolean;
+  b2bAsked: boolean;
+  b2bOtherCpid: string;
+  b2bSameProvider: boolean;
+  b2bSameBlock: boolean;
+  b2bSameDay: boolean;
+  virtualTechCheck: VirtualTechCheckStatus;
+  qaLvhRewardUpdated: boolean;
+  qaCarelinkPhoneAddrConfirmed: boolean;
+  qaResultCodeSet: boolean;
+  qaAwsDispositionSet: boolean;
 }
 

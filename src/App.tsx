@@ -978,6 +978,7 @@ export default function App() {
             onChoose={handleChoice}
             onGoBack={handleGoBack}
             onJumpNode={handleJumpNode}
+            onOpenSettings={() => setSettingsOpen(true)}
             onNewCall={handleNewCall}
           />
         </main>
