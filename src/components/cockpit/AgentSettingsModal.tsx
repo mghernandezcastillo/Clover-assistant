@@ -11,12 +11,14 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { PWAInstallState } from '../../hooks/usePWAInstall';
 import { AgentPrefs, Lang, MobileTextScale } from '../../types';
 import {
   OFFICIAL_CLOVER_CALLBACK_PHONE,
   OFFICIAL_CLOVER_HOURS,
   OFFICIAL_CLOVER_REMINDER_PHONE,
 } from '../../utils/storage';
+import { PWAInstallSettingsCard } from './PWAInstallControls';
 
 export interface CloudUserProfile {
   uid: string;
@@ -29,6 +31,7 @@ export type CloudSyncState = 'signed_out' | 'syncing' | 'synced' | 'error';
 interface AgentSettingsModalProps {
   open: boolean;
   prefs: AgentPrefs;
+  pwa: PWAInstallState;
   cloudUser: CloudUserProfile | null;
   cloudSyncState: CloudSyncState;
   cloudAuthBusy: boolean;
@@ -44,6 +47,7 @@ interface AgentSettingsModalProps {
 export function AgentSettingsModal({
   open,
   prefs,
+  pwa,
   cloudUser,
   cloudSyncState,
   cloudAuthBusy,
@@ -175,6 +179,9 @@ export function AgentSettingsModal({
 
         {tab === 'agent' ? (
           <div className="mt-4 space-y-3.5">
+            {/* Install App (PWA) Card */}
+            <PWAInstallSettingsCard pwa={pwa} lang={lang} />
+
             {/* Permanent Google Cloud Sync Card */}
             <div className="rounded-xl border border-[#24332D] bg-[#0B0F0E] p-3">
               <div className="flex items-start justify-between gap-2.5">

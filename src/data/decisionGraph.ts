@@ -97,6 +97,76 @@ export const DECISION_NODES: DecisionNode[] = [
     ],
   },
   {
+    id: 'n1-inbound',
+    stepNumber: 1,
+    shortLabelEn: 'S1 · Inbound Greeting',
+    shortLabelEs: 'P1 · Saludo Inbound',
+    titleEn: 'Step 1: Inbound Call Greeting',
+    titleEs: 'Paso 1: Saludo de llamada Inbound',
+    isCritical: true,
+    segments: [
+      {
+        kind: 'spoken',
+        text: 'Thank you for calling Clover Health, my name is ',
+      },
+      { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
+      {
+        kind: 'spoken',
+        text: '.\n\nThis call may be recorded for quality and training purposes. How can I help you today?\n',
+      },
+      {
+        kind: 'instruction',
+        text: 'Speak slowly. Use short sentences. Listen before responding. Do not mention prior visits, doctors, or personal health details until 3-point verification is complete in Step 5. Never say you are a nurse unless authorized.',
+      },
+    ],
+    memorizeText:
+      'Thank you for calling Clover Health, my name is <Agent Name>. This call may be recorded for quality and training purposes. How can I help you today?',
+    keyTokens: ['Clover Health', '<Agent Name>', 'recorded', 'quality and training'],
+    complianceEs:
+      'Inbound: Da tu nombre y el aviso obligatorio de grabación desde el saludo. No menciones datos médicos ni citas previas antes de verificar 3 puntos en el Paso 5.',
+    complianceEn:
+      'Inbound: State your name and deliver the mandatory recording disclosure right away. Do not share health info or prior visits before completing 3-point verification in Step 5.',
+    choices: [
+      {
+        id: 'c-inb-verify',
+        labelEn: 'Wants to schedule / reschedule → Step 5 Verify',
+        labelEs: 'Quiere agendar o cambiar cita → Paso 5 Verificar',
+        hintEn: 'Verify 3 points of ID before opening account',
+        hintEs: 'Verificar 3 puntos antes de abrir su información',
+        targetNodeId: 'n5-verify',
+        openRightTab: 'verify',
+        tone: 'primary',
+      },
+      {
+        id: 'c-inb-explain',
+        labelEn: 'Calling back from voicemail / asks what CCV is → Step 2',
+        labelEs: 'Devuelve llamada o pregunta qué es la visita → Paso 2',
+        hintEn: 'Explain no-cost visit & $150 reward',
+        hintEs: 'Explicar visita sin costo y recompensa de $150',
+        targetNodeId: 'n2-pitch',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-inb-third-party',
+        labelEn: 'Family member / caregiver calling for member',
+        labelEs: 'Llama un familiar o cuidador por el miembro',
+        hintEn: 'Obtain member verbal permission first',
+        hintEs: 'Pedir permiso verbal directo del miembro',
+        targetNodeId: 'n1-third-party-consent',
+        tone: 'caution',
+      },
+      {
+        id: 'c-inb-faq',
+        labelEn: 'General question → Open FAQ Guide',
+        labelEs: 'Tiene una duda general → Abrir FAQs',
+        hintEn: 'Answer quickly, then verify or schedule',
+        hintEs: 'Responder con lenguaje claro y volver al flujo',
+        openRightTab: 'objections',
+        tone: 'neutral',
+      },
+    ],
+  },
+  {
     id: 'n1-someone-else',
     stepNumber: 1,
     shortLabelEn: 'S1 · Third Party',

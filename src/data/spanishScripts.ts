@@ -70,6 +70,18 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
       text: 'Hable despacio. Use oraciones cortas. Escuche antes de responder. No diga que es enfermero a menos que sea enfermero y esté autorizado a identificarse de esa manera. No explique el motivo de la llamada a otra persona.',
     },
   ],
+  'n1-inbound': [
+    { kind: 'spoken', text: 'Gracias por llamar a Clover Health, mi nombre es ' },
+    { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
+    {
+      kind: 'spoken',
+      text: '.\n\nEsta llamada puede ser grabada con fines de calidad y capacitación. ¿En qué le puedo ayudar hoy?\n',
+    },
+    {
+      kind: 'instruction',
+      text: 'Hable despacio. Use oraciones cortas. Escuche antes de responder. No mencione visitas previas, médicos ni información de salud antes de completar la verificación de 3 puntos en el Paso 5. No diga que es enfermero a menos que esté autorizado.',
+    },
+  ],
   'n1-someone-else': [
     {
       kind: 'instruction',

@@ -216,10 +216,13 @@ export type CloverPhoneContext =
   | 'voicemail'
   | 'general';
 
+export type CallDirection = 'outbound' | 'inbound';
+
 export interface AgentPrefs {
   agentName: string;
   lang: Lang;
   scriptLang: Lang;
+  callDirection: CallDirection;
   mobileTextScale: MobileTextScale;
   cloverCallbackPhone: string;
   phoneDeclineCallback: string;

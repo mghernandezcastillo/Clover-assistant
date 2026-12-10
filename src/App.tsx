@@ -15,9 +15,14 @@ import {
 } from './components/cockpit/AgentSettingsModal';
 import { LeftRouteRail } from './components/cockpit/LeftRouteRail';
 import { LiveCallStage } from './components/cockpit/LiveCallStage';
+import {
+  OfflineIndicator,
+  PWAInstallHeaderButton,
+} from './components/cockpit/PWAInstallControls';
 import { RightDockTab, RightQuickDock } from './components/cockpit/RightQuickDock';
 import { DecisionChoice, getNodeById } from './data/decisionGraph';
 import { auth, signInWithGoogle, signOutUser } from './firebase';
+import { usePWAInstall } from './hooks/usePWAInstall';
 import {
   bootstrapAndSubscribeUserCloudData,
   deleteCustomScriptFromCloud,
@@ -29,6 +34,7 @@ import {
 } from './services/firebasePrefsSync';
 import {
   AgentPrefs,
+  CallDirection,
   Lang,
   LiveCallState,
   MobileModule,
@@ -64,8 +70,9 @@ function inferVisitTypeFromNode(nodeId: string): VisitTypeOption | null {
 
 export default function App() {
   const [prefs, setPrefs] = useState<AgentPrefs>(() => loadAgentPrefs());
+  const pwa = usePWAInstall();
   const [members, setMembers] = useState<LiveCallState[]>(() => [
-    createInitialCallState(),
+    createInitialCallState(loadAgentPrefs().callDirection),
   ]);
   const [activeMemberIndex, setActiveMemberIndex] = useState(0);
   const [rightDockTab, setRightDockTab] = useState<RightDockTab>('verify');
@@ -406,8 +413,36 @@ export default function App() {
     });
   }, []);
 
+  const handleChangeCallDirection = useCallback(
+    (direction: CallDirection) => {
+      setPrefs((prev) => ({ ...prev, callDirection: direction }));
+      const nextEntryNodeId = direction === 'inbound' ? 'n1-inbound' : 'n1-entry';
+      updateActiveMember((prev) => {
+        const currentStep = getNodeById(prev.activeNodeId).stepNumber;
+        if (currentStep !== 1) return prev;
+        if (
+          prev.activeNodeId === 'n1-entry' ||
+          prev.activeNodeId === 'n1-inbound' ||
+          prev.activeNodeId === 'n1-someone-else' ||
+          prev.activeNodeId === 'n1-member'
+        ) {
+          return {
+            ...prev,
+            activeNodeId: nextEntryNodeId,
+            trail:
+              prev.trail.length <= 1
+                ? [nextEntryNodeId]
+                : [...prev.trail.slice(0, -1), nextEntryNodeId],
+          };
+        }
+        return prev;
+      });
+    },
+    [updateActiveMember]
+  );
+
   const handleNewCall = useCallback(() => {
-    setMembers([createInitialCallState()]);
+    setMembers([createInitialCallState(prefsRef.current.callDirection)]);
     setActiveMemberIndex(0);
     setFaqQuery('');
     setRightDockTab('verify');
@@ -691,7 +726,8 @@ export default function App() {
       labelEs: 'Paso 1',
       labelEn: 'Step 1',
       active: activeNode.stepNumber === 1,
-      onClick: () => handleJumpNode('n1-entry'),
+      onClick: () =>
+        handleJumpNode(prefs.callDirection === 'inbound' ? 'n1-inbound' : 'n1-entry'),
     },
     {
       id: 'verify',
@@ -779,7 +815,11 @@ export default function App() {
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
-          onClick={() => handleJumpNode('n1-entry')}
+          onClick={() =>
+            handleJumpNode(
+              prefs.callDirection === 'inbound' ? 'n1-inbound' : 'n1-entry'
+            )
+          }
           className="font-display text-sm font-bold tracking-tight text-[#F3F7F5] whitespace-nowrap shrink-0 lg:text-base"
         >
           Clover CCV Live
@@ -835,8 +875,9 @@ export default function App() {
           ))}
         </nav>
 
-        {/* Zone 3: Settings Gear + Primary Action CTA */}
+        {/* Zone 3: PWA Install + Settings Gear + Primary Action CTA */}
         <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
+          <PWAInstallHeaderButton pwa={pwa} lang={lang} />
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
@@ -892,12 +933,14 @@ export default function App() {
           <LeftRouteRail
             lang={lang}
             scriptLang={prefs.scriptLang}
+            callDirection={prefs.callDirection}
             agentName={prefs.agentName}
             call={call}
             onChangeLang={(nextLang) => handleUpdatePrefs({ lang: nextLang })}
             onChangeScriptLang={(nextScriptLang) =>
               handleUpdatePrefs({ scriptLang: nextScriptLang })
             }
+            onChangeCallDirection={handleChangeCallDirection}
             onChangeAgentName={(nextName) =>
               handleUpdatePrefs({ agentName: nextName })
             }
@@ -924,6 +967,7 @@ export default function App() {
             canGoBack={call.trail.length > 1}
             memberInputRef={memberInputRef}
             onCycleMobileTextScale={handleCycleMobileTextScale}
+            onChangeCallDirection={handleChangeCallDirection}
             onSaveCustomScript={handleSaveCustomScript}
             onResetCustomScript={handleResetCustomScript}
             onAddHouseholdMember={handleAddHouseholdMember}
@@ -1015,6 +1059,7 @@ export default function App() {
       <AgentSettingsModal
         open={settingsOpen}
         prefs={prefs}
+        pwa={pwa}
         cloudUser={cloudUser}
         cloudSyncState={cloudSyncState}
         cloudAuthBusy={cloudAuthBusy}
@@ -1026,6 +1071,8 @@ export default function App() {
         onFlushCloudSave={flushCloudSettingsSave}
         onClose={() => setSettingsOpen(false)}
       />
+
+      <OfflineIndicator lang={lang} />
     </div>
   );
 }

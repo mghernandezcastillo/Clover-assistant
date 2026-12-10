@@ -15,6 +15,8 @@ import {
   Pause,
   Pencil,
   PhoneForwarded,
+  PhoneIncoming,
+  PhoneOutgoing,
   RotateCcw,
   Sun,
   Sunset,
@@ -28,6 +30,7 @@ import { DecisionChoice, DecisionNode } from '../../data/decisionGraph';
 import { VISIT_EXAM_EXAMPLES } from '../../data/spanishScripts';
 import {
   AgentPrefs,
+  CallDirection,
   CallOutcome,
   Lang,
   LiveCallState,
@@ -68,6 +71,7 @@ interface LiveCallStageProps {
   canGoBack: boolean;
   memberInputRef: RefObject<HTMLInputElement | null>;
   onCycleMobileTextScale: () => void;
+  onChangeCallDirection: (direction: CallDirection) => void;
   onSaveCustomScript: (nodeId: string, text: string) => void;
   onResetCustomScript: (nodeId: string) => void;
   onAddHouseholdMember: () => void;
@@ -115,6 +119,7 @@ export function LiveCallStage({
   canGoBack,
   memberInputRef,
   onCycleMobileTextScale,
+  onChangeCallDirection,
   onSaveCustomScript,
   onResetCustomScript,
   onAddHouseholdMember,
@@ -683,6 +688,46 @@ export function LiveCallStage({
             transition={{ duration: 0.13, ease: [0.16, 1, 0.3, 1] }}
             className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2 lg:block lg:space-y-5"
           >
+            {/* Step 1 Only: Compact 1-Tap Outbound / Inbound Call Opening Switcher */}
+            {node.stepNumber === 1 && (
+              <div
+                role="group"
+                aria-label={
+                  lang === 'es'
+                    ? 'Tipo de inicio de llamada'
+                    : 'Call opening mode'
+                }
+                className="grid w-full shrink-0 grid-cols-2 gap-1 rounded-xl border border-[#24332D] bg-[#111816] p-1 lg:inline-grid lg:w-auto lg:min-w-[290px]"
+              >
+                <button
+                  type="button"
+                  onClick={() => onChangeCallDirection('outbound')}
+                  aria-pressed={prefs.callDirection === 'outbound'}
+                  className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    prefs.callDirection === 'outbound'
+                      ? 'bg-[#10B981] text-[#051B14]'
+                      : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+                  }`}
+                >
+                  <PhoneOutgoing className="h-3.5 w-3.5 shrink-0" />
+                  <span>Outbound</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeCallDirection('inbound')}
+                  aria-pressed={prefs.callDirection === 'inbound'}
+                  className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    prefs.callDirection === 'inbound'
+                      ? 'bg-[#10B981] text-[#051B14]'
+                      : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+                  }`}
+                >
+                  <PhoneIncoming className="h-3.5 w-3.5 shrink-0" />
+                  <span>Inbound</span>
+                </button>
+              </div>
+            )}
+
             {/* Step Heading + Discreet Recovery & Edit Actions */}
             <div className="flex w-full min-w-0 shrink-0 items-center justify-between gap-2">
               <div className="min-w-0 flex-1">

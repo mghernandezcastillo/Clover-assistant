@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#0B0F0E" />
+  <defs>
+    <linearGradient id="clover-grad" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+  </defs>
+  <!-- Four symmetrical clinical clover leaves -->
+  <path
+    d="M31 28C31 18 23 13 18 18C13 23 18 31 28 31H31V28Z"
+    fill="url(#clover-grad)"
+  />
+  <path
+    d="M33 28C33 18 41 13 46 18C51 23 46 31 36 31H33V28Z"
+    fill="url(#clover-grad)"
+  />
+  <path
+    d="M31 36C31 46 23 51 18 46C13 41 18 33 28 33H31V36Z"
+    fill="url(#clover-grad)"
+  />
+  <path
+    d="M33 36C33 46 41 51 46 46C51 41 46 33 36 33H33V36Z"
+    fill="url(#clover-grad)"
+  />
+  <!-- Subtle stem -->
+  <path
+    d="M32 39C32 45 30.5 49.5 27.5 52.5"
+    stroke="#10B981"
+    stroke-width="2.6"
+    stroke-linecap="round"
+  />
+  <!-- Crisp clinical cross negative space in the center -->
+  <rect x="29.2" y="23.5" width="5.6" height="17" rx="1" fill="#0B0F0E" />
+  <rect x="23.5" y="29.2" width="17" height="5.6" rx="1" fill="#0B0F0E" />
+</svg>

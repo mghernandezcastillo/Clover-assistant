@@ -1,4 +1,4 @@
-import { AgentPrefs, LiveCallState } from '../types';
+import { AgentPrefs, CallDirection, LiveCallState } from '../types';
 
 const PREFS_KEY = 'clover_ccv_live_prefs_v1';
 const LEGACY_KEY = 'clover_ccv_trainer_v1';
@@ -13,6 +13,7 @@ export const DEFAULT_AGENT_PREFS: AgentPrefs = {
   agentName: '',
   lang: 'es',
   scriptLang: 'en',
+  callDirection: 'outbound',
   mobileTextScale: 'compact',
   cloverCallbackPhone: OFFICIAL_CLOVER_CALLBACK_PHONE,
   phoneDeclineCallback: OFFICIAL_CLOVER_CALLBACK_PHONE,
@@ -28,11 +29,14 @@ function generateMemberId(): string {
   return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export function createInitialCallState(): LiveCallState {
+export function createInitialCallState(
+  direction: CallDirection = 'outbound'
+): LiveCallState {
+  const startNodeId = direction === 'inbound' ? 'n1-inbound' : 'n1-entry';
   return {
     id: generateMemberId(),
-    activeNodeId: 'n1-entry',
-    trail: ['n1-entry'],
+    activeNodeId: startNodeId,
+    trail: [startNodeId],
     memberName: '',
     memberSinceYear: '',
     priorCcvDate: '',
@@ -154,6 +158,7 @@ export function loadAgentPrefs(): AgentPrefs {
       agentName: typeof parsed.agentName === 'string' ? parsed.agentName : '',
       lang: parsed.lang === 'en' ? 'en' : 'es',
       scriptLang: parsed.scriptLang === 'es' ? 'es' : 'en',
+      callDirection: parsed.callDirection === 'inbound' ? 'inbound' : 'outbound',
       mobileTextScale: validScale,
       cloverCallbackPhone: migratedCallback,
       phoneDeclineCallback: resolveContextPhone(parsed.phoneDeclineCallback),

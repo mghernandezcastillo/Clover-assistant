@@ -1,15 +1,17 @@
-import { Check, RotateCcw, Voicemail } from 'lucide-react';
+import { Check, PhoneIncoming, PhoneOutgoing, RotateCcw, Voicemail } from 'lucide-react';
 import { getNodeById, PIPELINE_STEPS } from '../../data/decisionGraph';
-import { Lang, LiveCallState } from '../../types';
+import { CallDirection, Lang, LiveCallState } from '../../types';
 import { getOutcomeLabel } from '../../utils/crmSummary';
 
 interface LeftRouteRailProps {
   lang: Lang;
   scriptLang: Lang;
+  callDirection: CallDirection;
   agentName: string;
   call: LiveCallState;
   onChangeLang: (lang: Lang) => void;
   onChangeScriptLang: (scriptLang: Lang) => void;
+  onChangeCallDirection: (direction: CallDirection) => void;
   onChangeAgentName: (name: string) => void;
   onSelectStepNode: (nodeId: string) => void;
   onJumpTrailIndex: (index: number) => void;
@@ -19,10 +21,12 @@ interface LeftRouteRailProps {
 export function LeftRouteRail({
   lang,
   scriptLang,
+  callDirection,
   agentName,
   call,
   onChangeLang,
   onChangeScriptLang,
+  onChangeCallDirection,
   onChangeAgentName,
   onSelectStepNode,
   onJumpTrailIndex,
@@ -107,6 +111,34 @@ export function LeftRouteRail({
           </div>
         </div>
 
+        {/* Call Opening Direction Switcher (Outbound / Inbound) */}
+        <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#24332D] bg-[#0B0F0E] p-0.5">
+          <button
+            type="button"
+            onClick={() => onChangeCallDirection('outbound')}
+            className={`inline-flex h-8 items-center justify-center gap-1 rounded-md text-[11px] font-semibold transition-colors lg:h-7 ${
+              callDirection === 'outbound'
+                ? 'bg-[#10B981] text-[#051B14]'
+                : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+            }`}
+          >
+            <PhoneOutgoing className="h-3 w-3 shrink-0" />
+            <span>Outbound</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeCallDirection('inbound')}
+            className={`inline-flex h-8 items-center justify-center gap-1 rounded-md text-[11px] font-semibold transition-colors lg:h-7 ${
+              callDirection === 'inbound'
+                ? 'bg-[#10B981] text-[#051B14]'
+                : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+            }`}
+          >
+            <PhoneIncoming className="h-3 w-3 shrink-0" />
+            <span>Inbound</span>
+          </button>
+        </div>
+
         {/* Agent Name Input */}
         <div className="min-w-0">
           <label
@@ -150,12 +182,16 @@ export function LeftRouteRail({
           {mainSteps.map((step) => {
             const isActive = currentStepNum === step.stepNumber;
             const isVisited = visitedStepNumbers.has(step.stepNumber);
+            const targetNodeId =
+              step.stepNumber === 1 && callDirection === 'inbound'
+                ? 'n1-inbound'
+                : step.defaultNodeId;
 
             return (
               <li key={step.stepNumber}>
                 <button
                   type="button"
-                  onClick={() => onSelectStepNode(step.defaultNodeId)}
+                  onClick={() => onSelectStepNode(targetNodeId)}
                   className={`flex min-h-[44px] w-full items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-left text-xs transition-colors lg:min-h-0 lg:gap-2 lg:rounded-lg lg:border-transparent ${
                     isActive
                       ? 'border-[#10B981]/50 bg-[#162822] font-semibold text-[#ECFDF5] lg:ring-1 lg:ring-[#10B981]/50'
