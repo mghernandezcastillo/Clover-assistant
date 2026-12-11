@@ -27,7 +27,7 @@ import {
   ComplianceReportTab,
 } from '../../data/complianceReports';
 import { DecisionChoice, DecisionNode } from '../../data/decisionGraph';
-import { VISIT_EXAM_EXAMPLES } from '../../data/spanishScripts';
+import { VisitInfoTab } from './VisitInfoModal';
 import {
   AgentPrefs,
   CallDirection,
@@ -93,6 +93,7 @@ interface LiveCallStageProps {
   onJumpNode: (nodeId: string) => void;
   onOpenSettings: () => void;
   onOpenCareLinkGuide: () => void;
+  onOpenVisitInfo: (tab?: VisitInfoTab) => void;
   onNewCall: () => void;
 }
 
@@ -149,6 +150,7 @@ export function LiveCallStage({
   onJumpNode,
   onOpenSettings,
   onOpenCareLinkGuide,
+  onOpenVisitInfo,
   onNewCall,
 }: LiveCallStageProps) {
   const [copiedSingle, setCopiedSingle] = useState(false);
@@ -156,7 +158,6 @@ export function LiveCallStage({
   const [ruleExpandedMobile, setRuleExpandedMobile] = useState(false);
   const [priorCcvPickerOpen, setPriorCcvPickerOpen] = useState(false);
   const [scriptEditorOpen, setScriptEditorOpen] = useState(false);
-  const [clinicalChecksOpen, setClinicalChecksOpen] = useState(false);
   const [mobileStep9Tab, setMobileStep9Tab] = useState<'summary' | 'npNotes' | 'edit'>('summary');
   const [desktopStep9DocTab, setDesktopStep9DocTab] = useState<'summary' | 'npNotes'>('summary');
 
@@ -177,7 +178,6 @@ export function LiveCallStage({
     setRuleExpandedMobile(false);
     setPriorCcvPickerOpen(false);
     setScriptEditorOpen(false);
-    setClinicalChecksOpen(false);
     if (node.id === 'n9-acw') {
       setMobileStep9Tab('summary');
     }
@@ -549,8 +549,56 @@ export function LiveCallStage({
       if (contact) {
         return { text: contact, isFilled: true };
       }
-      if (call.linkMethod) {
-        return { text: `${call.linkMethod} link`, isFilled: true };
+      if (call.linkMethod === 'Email') {
+        return {
+          text: call.contactEmailConfirmed
+            ? scriptLang === 'es'
+              ? 'Enlace por Correo (confirmado en sistema)'
+              : 'Email link (confirmed in system)'
+            : scriptLang === 'es'
+              ? 'Enlace por Correo'
+              : 'Email link',
+          isFilled: true,
+        };
+      }
+      if (call.linkMethod === 'Text') {
+        return {
+          text: call.contactPhoneConfirmed
+            ? scriptLang === 'es'
+              ? 'Enlace por Texto (teléfono confirmado)'
+              : 'Text link (phone confirmed)'
+            : scriptLang === 'es'
+              ? 'Enlace por Texto'
+              : 'Text link',
+          isFilled: true,
+        };
+      }
+      if (call.contactAddressConfirmed && call.contactPhoneConfirmed) {
+        return {
+          text:
+            scriptLang === 'es'
+              ? 'Dirección y teléfono confirmados en sistema'
+              : 'Address & phone confirmed in system',
+          isFilled: true,
+        };
+      }
+      if (call.contactAddressConfirmed) {
+        return {
+          text:
+            scriptLang === 'es'
+              ? 'Dirección confirmada en sistema'
+              : 'Address confirmed in system',
+          isFilled: true,
+        };
+      }
+      if (call.contactPhoneConfirmed) {
+        return {
+          text:
+            scriptLang === 'es'
+              ? 'Teléfono confirmado en sistema'
+              : 'Phone confirmed in system',
+          isFilled: true,
+        };
       }
       return { text: seg.text, isFilled: false };
     }
@@ -573,9 +621,13 @@ export function LiveCallStage({
     node.id === 'n7-consent-verbatim' ||
     isRecapStep;
 
-  const showClinicalChecksTrigger =
+  const showVisitInfoTrigger =
+    node.id === 'n1-inbound' ||
     node.id === 'n2-pitch' ||
     node.id === 'n2-pitch-inbound' ||
+    node.id === 'n4-concern' ||
+    node.id === 'n5-verify' ||
+    node.id === 'n5-verified' ||
     node.id === 'n6-select' ||
     node.id === 'n6-virtual' ||
     node.id === 'n6-virtual-objection' ||
@@ -583,6 +635,13 @@ export function LiveCallStage({
     node.id === 'n6-vow-objection' ||
     node.id === 'n6-inhome' ||
     node.id === 'n6-inhome-objection';
+
+  const defaultVisitInfoTab: VisitInfoTab =
+    node.id === 'n2-pitch' ||
+    node.id === 'n2-pitch-inbound' ||
+    node.stepNumber === 6
+      ? 'clinical'
+      : 'explain';
 
   const isPhiUnlocked = call.verifiedPoints.length >= 3;
 
@@ -1502,65 +1561,31 @@ export function LiveCallStage({
                   </div>
                 )}
 
-                {/* CLINICAL CHECKS / VITAL SIGNS / ENHANCED TESTING 1-TAP REFERENCE (Steps 2 & 6) */}
-                {showClinicalChecksTrigger && (
+                {/* VISIT EXPLANATION + VITAL SIGNS / PHYSICAL EXAM / IN-HOME TESTING MODAL TRIGGER */}
+                {showVisitInfoTrigger && (
                   <div className="w-full min-w-0 shrink-0 overflow-hidden rounded-xl border border-[#212E29] bg-[#0F1513]">
                     <button
                       type="button"
-                      onClick={() => setClinicalChecksOpen((prev) => !prev)}
-                      className="flex min-h-[38px] w-full min-w-0 items-center justify-between gap-2 px-3 py-1.5 text-left text-[11px] transition-colors hover:bg-[#141F1B] lg:px-4 lg:py-2.5 lg:text-xs"
+                      onClick={() => onOpenVisitInfo(defaultVisitInfoTab)}
+                      className="flex min-h-[40px] w-full min-w-0 items-center justify-between gap-2 px-3 py-1.5 text-left text-[11px] transition-colors hover:bg-[#141F1B] lg:px-4 lg:py-2.5 lg:text-xs"
                     >
                       <span className="inline-flex min-w-0 flex-1 items-center gap-2 font-semibold text-[#D1DDD8]">
                         <Activity className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
                         <span className="min-w-0 truncate sm:hidden">
                           {lang === 'es'
-                            ? 'Signos vitales · Examen · Pruebas'
-                            : 'Vitals · Physical Exam · Testing'}
+                            ? '¿Qué es la visita? · Vitales y pruebas'
+                            : 'Explain Visit · Vitals & In-Home Tests'}
                         </span>
                         <span className="hidden min-w-0 truncate sm:inline">
                           {lang === 'es'
-                            ? 'Ejemplos clínicos: Signos vitales · Examen físico · Enhanced testing'
-                            : 'Visit Checks: Vital Signs · Physical Exam · Enhanced Testing'}
+                            ? '¿Qué es la visita (CCV)? · Signos vitales · Examen físico · In-Home testing'
+                            : 'Explain Visit (CCV) · Vital Signs · Physical Exam · In-Home Testing'}
                         </span>
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#34D399] whitespace-nowrap">
-                        <span>
-                          {clinicalChecksOpen
-                            ? lang === 'es'
-                              ? 'Ocultar'
-                              : 'Hide'
-                            : lang === 'es'
-                              ? 'Ver'
-                              : 'View'}
-                        </span>
-                        {clinicalChecksOpen ? (
-                          <ChevronUp className="h-3.5 w-3.5" />
-                        ) : (
-                          <ChevronDown className="h-3.5 w-3.5" />
-                        )}
+                        <span>{lang === 'es' ? 'Abrir' : 'Open'}</span>
                       </span>
                     </button>
-
-                    {/* Desktop inline expansion (mobile uses zero-scroll bottom sheet below) */}
-                    {clinicalChecksOpen && (
-                      <div className="hidden grid-cols-3 gap-3 border-t border-[#212E29] px-4 py-3 text-xs lg:grid">
-                        {VISIT_EXAM_EXAMPLES.map((group) => (
-                          <div key={group.id} className="space-y-1">
-                            <p className="font-semibold text-[#34D399]">
-                              {scriptLang === 'es' ? group.titleEs : group.titleEn}
-                            </p>
-                            <ul className="space-y-0.5 text-[11.5px] leading-snug text-[#D1DDD8]">
-                              {(scriptLang === 'es'
-                                ? group.itemsEs
-                                : group.itemsEn
-                              ).map((item) => (
-                                <li key={item}>• {item}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 )}
 
@@ -2123,64 +2148,6 @@ export function LiveCallStage({
         </AnimatePresence>
       </div>
 
-
-      {/* Mobile Bottom Sheet for Clinical Checks, Vital Signs & Enhanced Testing */}
-      {showClinicalChecksTrigger && clinicalChecksOpen && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/70 backdrop-blur-sm lg:hidden"
-          onClick={() => setClinicalChecksOpen(false)}
-        >
-          <div
-            className="max-h-[84dvh] overflow-y-auto rounded-t-2xl border-t border-[#24332D] bg-[#111816] px-4 pb-5 pt-3 shadow-2xl pb-safe"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#2B3E37]" />
-            <div className="flex items-center justify-between gap-2 border-b border-[#212E29] pb-2.5">
-              <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-[#34D399]" />
-                <h3 className="font-display text-sm font-bold text-[#F3F7F5]">
-                  {lang === 'es'
-                    ? 'Signos vitales, examen y pruebas'
-                    : 'Vital Signs, Physical Exam & Testing'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setClinicalChecksOpen(false)}
-                aria-label={lang === 'es' ? 'Cerrar' : 'Close'}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#8FA49C] hover:text-[#F3F7F5]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-3 space-y-3 text-xs">
-              {VISIT_EXAM_EXAMPLES.map((group) => (
-                <div
-                  key={group.id}
-                  className="rounded-xl border border-[#212E29] bg-[#0B0F0E] p-3"
-                >
-                  <p className="font-semibold text-[#34D399]">
-                    {scriptLang === 'es' ? group.titleEs : group.titleEn}
-                  </p>
-                  <ul className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[12px] text-[#E2ECE7]">
-                    {(scriptLang === 'es' ? group.itemsEs : group.itemsEn).map(
-                      (item) => (
-                        <li key={item}>• {item}</li>
-                      )
-                    )}
-                  </ul>
-                </div>
-              ))}
-              <p className="text-[11px] italic text-[#7CC7A8]">
-                {lang === 'es'
-                  ? 'Describe únicamente las pruebas aplicables al tipo de visita agendado (los exámenes físicos aplican a visitas presenciales).'
-                  : 'Only describe checks included in the scheduled visit type (physical checks apply to in-person visits).'}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Fast 2-Tap Prior CCV Picker Modal */}
       <PriorCcvPickerModal

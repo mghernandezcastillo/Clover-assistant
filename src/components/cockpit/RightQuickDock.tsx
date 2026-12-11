@@ -33,6 +33,7 @@ import {
   getPhoneForContext,
 } from '../../utils/scriptCustomization';
 import { NpNotesPanel, QaSystemsChecklist } from './QaClosePanels';
+import { VisitInfoTab } from './VisitInfoModal';
 
 export type RightDockTab = 'verify' | 'objections' | 'crm';
 
@@ -57,6 +58,7 @@ interface RightQuickDockProps {
   onOpenReports: (tab?: ComplianceReportTab) => void;
   onOpenSettings: () => void;
   onOpenCareLinkGuide: () => void;
+  onOpenVisitInfo: (tab?: VisitInfoTab) => void;
   onNewCall: () => void;
 }
 
@@ -81,6 +83,7 @@ export function RightQuickDock({
   onOpenReports,
   onOpenSettings,
   onOpenCareLinkGuide,
+  onOpenVisitInfo,
   onNewCall,
 }: RightQuickDockProps) {
   const [faqCategory, setFaqCategory] = useState<'all' | FaqCategory>('all');
@@ -88,7 +91,6 @@ export function RightQuickDock({
   const [copiedSingle, setCopiedSingle] = useState(false);
   const [copiedAll, setCopiedAll] = useState(false);
   const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
-  const [vitalsExpandedInDock, setVitalsExpandedInDock] = useState(false);
   const [crmDocMode, setCrmDocMode] = useState<'summary' | 'npNotes'>('summary');
 
   const lang: Lang = prefs.lang;
@@ -310,42 +312,25 @@ export function RightQuickDock({
             </div>
           </div>
 
-          {/* Collapsible Clinical Checks: Vital Signs, Physical Exam & Enhanced Testing */}
+          {/* Quick Modal Trigger: Explain Visit, Vital Signs, Physical Exam & In-Home Testing */}
           <div className="rounded-xl border border-[#212E29] bg-[#0E1412]">
             <button
               type="button"
-              onClick={() => setVitalsExpandedInDock((prev) => !prev)}
-              className="flex min-h-[38px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-[#E2ECE7]"
+              onClick={() => onOpenVisitInfo('explain')}
+              className="flex min-h-[42px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-[#E2ECE7] transition-colors hover:bg-[#141F1B]"
             >
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex min-w-0 items-center gap-1.5">
                 <Activity className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
-                <span>
+                <span className="truncate">
                   {lang === 'es'
-                    ? 'Signos vitales, examen y pruebas'
-                    : 'Vital Signs, Exam & Testing'}
+                    ? '¿Qué es la visita? · Vitales y pruebas'
+                    : 'Explain Visit · Vitals & In-Home Tests'}
                 </span>
               </span>
-              {vitalsExpandedInDock ? (
-                <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[#8FA49C]" />
-              ) : (
-                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#8FA49C]" />
-              )}
+              <span className="shrink-0 text-[11px] font-semibold text-[#34D399] whitespace-nowrap">
+                {lang === 'es' ? 'Abrir' : 'Open'}
+              </span>
             </button>
-
-            {vitalsExpandedInDock && (
-              <div className="space-y-2.5 border-t border-[#1D2823] px-3 py-2.5 text-[11px]">
-                {VISIT_EXAM_EXAMPLES.map((group) => (
-                  <div key={group.id}>
-                    <p className="font-semibold text-[#34D399]">
-                      {scriptLang === 'es' ? group.titleEs : group.titleEn}
-                    </p>
-                    <p className="mt-0.5 leading-relaxed text-[#D1DDD8]">
-                      {(scriptLang === 'es' ? group.itemsEs : group.itemsEn).join(' · ')}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Pinned Exact Numbers & Golden Rules (Editable via Settings) */}
@@ -644,7 +629,7 @@ export function RightQuickDock({
                           {applyCustomPhonesToText(displayAnswer, prefs, 'reschedule')}
                         </p>
 
-                        {/* Contextual Clinical Vitals, Physical Exam & Enhanced Testing Reference right inside "What happens during the visit?" */}
+                        {/* Contextual Clinical Vitals, Physical Exam & In-Home Testing Reference right inside "What happens during the visit?" */}
                         {faq.id === 'faq-what-happens' && (
                           <div className="space-y-2 rounded-lg border border-[#10B981]/35 bg-[#0D1A15] p-2.5 text-[11px]">
                             {VISIT_EXAM_EXAMPLES.map((group) => (

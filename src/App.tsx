@@ -27,6 +27,10 @@ import {
 } from './components/cockpit/PWAInstallControls';
 import { RightDockTab, RightQuickDock } from './components/cockpit/RightQuickDock';
 import {
+  VisitInfoModal,
+  VisitInfoTab,
+} from './components/cockpit/VisitInfoModal';
+import {
   ComplianceReportTab,
   getCallComplianceSummary,
 } from './data/complianceReports';
@@ -97,6 +101,8 @@ export default function App() {
   const [reportsModalTab, setReportsModalTab] =
     useState<ComplianceReportTab>('kahuna');
   const [newCallGuardOpen, setNewCallGuardOpen] = useState(false);
+  const [visitInfoOpen, setVisitInfoOpen] = useState(false);
+  const [visitInfoTab, setVisitInfoTab] = useState<VisitInfoTab>('explain');
   const [faqQuery, setFaqQuery] = useState('');
 
   const [cloudUser, setCloudUser] = useState<CloudUserProfile | null>(null);
@@ -499,6 +505,11 @@ export default function App() {
     executeNewCall();
   }, [compliance.pendingCount, executeNewCall]);
 
+  const handleOpenVisitInfo = useCallback((tab: VisitInfoTab = 'explain') => {
+    setVisitInfoTab(tab);
+    setVisitInfoOpen(true);
+  }, []);
+
   const handleOpenReports = useCallback(
     (preferredTab?: ComplianceReportTab) => {
       const autoTab: ComplianceReportTab =
@@ -782,7 +793,8 @@ export default function App() {
         e.ctrlKey ||
         settingsOpen ||
         reportsModalOpen ||
-        newCallGuardOpen
+        newCallGuardOpen ||
+        visitInfoOpen
       )
         return;
 
@@ -835,6 +847,7 @@ export default function App() {
     newCallGuardOpen,
     reportsModalOpen,
     settingsOpen,
+    visitInfoOpen,
   ]);
 
   const navShortcuts: Array<{
@@ -1143,6 +1156,7 @@ export default function App() {
             onJumpNode={handleJumpNode}
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenCareLinkGuide={() => setCareLinkGuideOpen(true)}
+            onOpenVisitInfo={handleOpenVisitInfo}
             onNewCall={handleNewCall}
           />
         </main>
@@ -1178,6 +1192,7 @@ export default function App() {
             onOpenReports={handleOpenReports}
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenCareLinkGuide={() => setCareLinkGuideOpen(true)}
+            onOpenVisitInfo={handleOpenVisitInfo}
             onNewCall={handleNewCall}
           />
         </div>
@@ -1250,6 +1265,15 @@ export default function App() {
         activeState={call.memberState}
         activeVisitType={call.visitType}
         onClose={() => setCareLinkGuideOpen(false)}
+      />
+
+      <VisitInfoModal
+        open={visitInfoOpen}
+        initialTab={visitInfoTab}
+        lang={lang}
+        scriptLang={prefs.scriptLang}
+        callDirection={prefs.callDirection}
+        onClose={() => setVisitInfoOpen(false)}
       />
 
       <ComplianceReportsModal

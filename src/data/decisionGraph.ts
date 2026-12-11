@@ -704,16 +704,16 @@ export const DECISION_NODES: DecisionNode[] = [
     segments: [
       {
         kind: 'spoken',
-        text: 'To get you scheduled and protect your privacy, can you please verify your address and date of birth, OR the last 4 digits of your Clover Health member ID number, from your Clover ID card?\n\n',
+        text: 'To get you scheduled and protect your privacy, could you please confirm three quick details to verify your identity?\n\n',
       },
       {
         kind: 'instruction',
-        text: 'Require 3 points of member identification: CPID, Address, Full name, DOB, Phone number. Do not mention prior visits, doctors, health conditions, or other personal information until verification is complete. Do not tell the member the answers and ask them to agree.',
+        text: 'Choose any 3 points to ask: Full name, Address, Date of birth, Phone number, or CPID (last 4 digits). Do not mention prior visits, doctors, health conditions, or other personal information until verification is complete. Do not tell the member the answers and ask them to agree.',
       },
     ],
     memorizeText:
-      'To get you scheduled and protect your privacy, can you please verify your address and date of birth, OR the last 4 digits of your Clover Health member ID number, from your Clover ID card?',
-    keyTokens: ['protect your privacy', 'address', 'date of birth', 'last 4 digits', 'Clover Health member ID number'],
+      'To get you scheduled and protect your privacy, could you please confirm three quick details to verify your identity?',
+    keyTokens: ['get you scheduled', 'protect your privacy', 'confirm three quick details', 'verify your identity'],
     complianceEs: 'CRÍTICO HIPAA: Marca los 3 puntos en el panel derecho. Nunca le dictes el dato para que confirme ni reveles visitas previas o doctores antes de verificar.',
     complianceEn: 'CRITICAL HIPAA: Track 3 points on the right dock. Never prompt answers or disclose prior visits/doctors before verification.',
     choices: [

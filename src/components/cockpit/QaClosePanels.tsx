@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   Copy,
   MapPin,
+  Phone,
 } from 'lucide-react';
 import {
   getVendorPlatformForContext,
@@ -193,86 +194,103 @@ export function NpNotesPanel({
 
   return (
     <div className="space-y-2.5">
-      {/* Quick Editable Fields Feeding Exact // Template */}
+      {/* 1-Tap NP Notes Confirmation Checklist (no typing needed on phone) */}
       <div
-        className={`grid gap-2 ${
+        className={`grid gap-1.5 ${
           compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
         }`}
       >
-        <div>
-          <label className="block text-[10px] font-medium text-[#8FA49C]">
-            {lang === 'es' ? 'Phone Number confirmado' : 'Confirmed Phone Number'}
-          </label>
-          <input
-            type="text"
-            inputMode="tel"
-            value={call.confirmedPhone}
-            onChange={(e) => onUpdateCall({ confirmedPhone: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder={call.virtualPhone || '555-123-4567'}
-            className="mt-0.5 h-8 w-full rounded-md border border-[#24332D] bg-[#0B0F0E] px-2 font-mono text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="block text-[10px] font-medium text-[#8FA49C]">
+        <button
+          type="button"
+          onClick={() =>
+            onUpdateCall({
+              contactPhoneConfirmed: !call.contactPhoneConfirmed,
+            })
+          }
+          className={`flex min-h-[42px] w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${
+            call.contactPhoneConfirmed || call.qaCarelinkPhoneAddrConfirmed
+              ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+          }`}
+        >
+          <span
+            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+              call.contactPhoneConfirmed || call.qaCarelinkPhoneAddrConfirmed
+                ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                : 'border-[#334840] bg-[#111816] text-transparent'
+            }`}
+          >
+            <Check className="h-3 w-3" />
+          </span>
+          <Phone className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+          <span className="min-w-0 flex-1 leading-snug">
             {lang === 'es'
-              ? 'Address (incl. Apt / Bldg / Lot #)'
-              : 'Address (incl. Apt / Bldg / Lot #)'}
-          </label>
-          <input
-            type="text"
-            value={call.confirmedAddress}
-            onChange={(e) => onUpdateCall({ confirmedAddress: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder={
-              lang === 'es'
-                ? '123 Main St, Apt 4B'
-                : '123 Main St, Apt 4B'
-            }
-            className="mt-0.5 h-8 w-full rounded-md border border-[#24332D] bg-[#0B0F0E] px-2 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-          />
-        </div>
+              ? 'Teléfono confirmado en Carelink'
+              : 'Phone Number confirmed in Carelink'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            onUpdateCall({
+              contactAddressConfirmed: !call.contactAddressConfirmed,
+            })
+          }
+          className={`flex min-h-[42px] w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${
+            call.contactAddressConfirmed || call.qaCarelinkPhoneAddrConfirmed
+              ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+          }`}
+        >
+          <span
+            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+              call.contactAddressConfirmed || call.qaCarelinkPhoneAddrConfirmed
+                ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                : 'border-[#334840] bg-[#111816] text-transparent'
+            }`}
+          >
+            <Check className="h-3 w-3" />
+          </span>
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+          <span className="min-w-0 flex-1 leading-snug">
+            {lang === 'es'
+              ? 'Dirección confirmada (incl. Apt / Bldg / Lot #)'
+              : 'Address confirmed (incl. Apt / Bldg / Lot #)'}
+          </span>
+        </button>
 
         {isB2b && (
-          <>
-            <div>
-              <label className="block text-[10px] font-medium text-[#FBBF24]">
-                {lang === 'es' ? 'B2B · CPID Miembro 1' : 'B2B · Member 1 CPID'}
-              </label>
-              <input
-                type="text"
-                value={call.memberCpid}
-                onChange={(e) => onUpdateCall({ memberCpid: e.target.value })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') e.currentTarget.blur();
-                }}
-                placeholder="CPID"
-                className="mt-0.5 h-8 w-full rounded-md border border-amber-500/40 bg-[#0B0F0E] px-2 font-mono text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] font-medium text-[#FBBF24]">
-                {lang === 'es'
-                  ? 'B2B · CPID Otro Familiar'
-                  : 'B2B · Other Member CPID'}
-              </label>
-              <input
-                type="text"
-                value={call.b2bOtherCpid}
-                onChange={(e) => onUpdateCall({ b2bOtherCpid: e.target.value })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') e.currentTarget.blur();
-                }}
-                placeholder="CPID"
-                className="mt-0.5 h-8 w-full rounded-md border border-amber-500/40 bg-[#0B0F0E] px-2 font-mono text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-              />
-            </div>
-          </>
+          <button
+            type="button"
+            onClick={() =>
+              onUpdateCall({
+                b2bCpidsNoted: !call.b2bCpidsNoted,
+              })
+            }
+            className={`flex min-h-[42px] w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${
+              compact ? '' : 'sm:col-span-2'
+            } ${
+              call.b2bCpidsNoted
+                ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+                : 'border-amber-500/45 bg-[#1B160B] text-[#FEF3C7] hover:border-amber-400'
+            }`}
+          >
+            <span
+              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                call.b2bCpidsNoted
+                  ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                  : 'border-amber-500/60 bg-[#111816] text-transparent'
+              }`}
+            >
+              <Check className="h-3 w-3" />
+            </span>
+            <span className="min-w-0 flex-1 leading-snug">
+              {lang === 'es'
+                ? 'B2B: anoté ambos CPID en las NP Notes de Carelink'
+                : 'B2B: included both member CPIDs in Carelink NP Notes'}
+            </span>
+          </button>
         )}
       </div>
 

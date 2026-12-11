@@ -84,7 +84,26 @@ export function buildCrmSummary(
 
     if (contact && call.linkMethod) return `${contact} (Link via ${call.linkMethod})`;
     if (contact) return contact;
-    if (call.linkMethod) return `Link via ${call.linkMethod}`;
+
+    const confirmedParts: string[] = [];
+    if (call.linkMethod) {
+      confirmedParts.push(`Link via ${call.linkMethod}`);
+    }
+    if (call.contactAddressConfirmed) {
+      confirmedParts.push('Address confirmed');
+    }
+    if (call.contactEmailConfirmed) {
+      confirmedParts.push('Email confirmed');
+    }
+    if (call.contactPhoneConfirmed) {
+      confirmedParts.push('Phone confirmed');
+    }
+    if (confirmedParts.length > 0) {
+      return confirmedParts.join(' · ');
+    }
+    if (call.qaCarelinkPhoneAddrConfirmed) {
+      return 'Confirmed in Carelink';
+    }
     return 'N/A';
   })();
 
@@ -203,12 +222,16 @@ export function buildNpNotesTemplate(
     call.confirmedPhone.trim() ||
     call.virtualPhone.trim() ||
     (isVirtual && call.linkMethod === 'Text' ? call.confirmedContact.trim() : '') ||
-    'Confirmed';
+    (call.contactPhoneConfirmed || call.qaCarelinkPhoneAddrConfirmed
+      ? 'Confirmed'
+      : '[Confirm Phone]');
 
   const addressVal =
     call.confirmedAddress.trim() ||
     (isInPerson ? call.confirmedContact.trim() : '') ||
-    'Confirmed';
+    (call.contactAddressConfirmed || call.qaCarelinkPhoneAddrConfirmed
+      ? 'Confirmed'
+      : '[Confirm Address]');
 
   const petsVal = (() => {
     const detail = call.petsDetail.trim();

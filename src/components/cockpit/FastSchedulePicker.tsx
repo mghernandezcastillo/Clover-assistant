@@ -6,28 +6,24 @@ import {
   Check,
   Clock,
   Mail,
+  MapPin,
   Pause,
   Phone,
   Play,
-  Plus,
   RotateCcw,
-  Sparkles,
   Sun,
   Sunset,
   X,
 } from 'lucide-react';
 import {
   Lang,
-  LinkMethod,
   LiveCallState,
   PreferredTimeOfDay,
   SlotSelectionMeta,
   TimeBlockId,
 } from '../../types';
 import {
-  applyEmailDomain,
   buildSlotScriptString,
-  EMAIL_DOMAIN_PRESETS,
   formatIsoToScriptDate,
   generateUpcomingDays,
   getBlockWindowText,
@@ -132,12 +128,9 @@ export function FastSchedulePicker({
     call.slotOption1.trim() && !call.slotOption2.trim() ? 'slot2' : 'slot1'
   );
   const [neitherWorksOpen, setNeitherWorksOpen] = useState(false);
-  const [showSecondaryContact, setShowSecondaryContact] = useState(false);
   const [slotModalOpen, setSlotModalOpen] = useState(false);
   const [autoAdvanceMsg, setAutoAdvanceMsg] = useState(false);
 
-  const primaryPhoneRef = useRef<HTMLInputElement | null>(null);
-  const primaryEmailRef = useRef<HTMLInputElement | null>(null);
   const dateInputRef = useRef<HTMLInputElement | null>(null);
 
   const isVirtual =
@@ -151,7 +144,6 @@ export function FastSchedulePicker({
   useEffect(() => {
     setMicroStep(getInitialMicroStep(nodeId, call));
     setNeitherWorksOpen(false);
-    setShowSecondaryContact(false);
     setSlotModalOpen(false);
     setAutoAdvanceMsg(false);
     setActiveSlot(
@@ -160,30 +152,8 @@ export function FastSchedulePicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [call.id, nodeId]);
 
-  const resolvedPhone =
-    call.virtualPhone ||
-    (!call.virtualEmail &&
-    call.confirmedContact &&
-    !call.confirmedContact.includes('@')
-      ? call.confirmedContact
-      : '');
-  const resolvedEmail =
-    call.virtualEmail ||
-    (!call.virtualPhone &&
-    call.confirmedContact &&
-    call.confirmedContact.includes('@')
-      ? call.confirmedContact
-      : '');
-
   const primaryMethod: 'Text' | 'Email' =
     call.linkMethod === 'Email' ? 'Email' : 'Text';
-
-  const hasSecondaryValue =
-    primaryMethod === 'Text'
-      ? Boolean(resolvedEmail.trim())
-      : Boolean(resolvedPhone.trim());
-
-  const secondaryFieldVisible = showSecondaryContact || hasSecondaryValue;
 
   const upcomingDays = useMemo(
     () => generateUpcomingDays(14, call.includeWeekends, scriptLang),
@@ -197,11 +167,14 @@ export function FastSchedulePicker({
   const confirmedHasData = Boolean(
     call.confirmedDate.trim() || call.confirmedTime.trim()
   );
-  const contactHasData = Boolean(
-    call.confirmedContact.trim() ||
-      resolvedPhone.trim() ||
-      resolvedEmail.trim()
-  );
+  const contactHasData = isVirtual
+    ? Boolean(
+        call.linkMethod &&
+          (call.linkMethod === 'Email'
+            ? call.contactEmailConfirmed && call.contactPhoneConfirmed
+            : call.contactPhoneConfirmed)
+      )
+    : Boolean(call.contactAddressConfirmed && call.contactPhoneConfirmed);
 
   const activeMeta: SlotSelectionMeta =
     activeSlot === 'slot1' ? call.slot1Meta : call.slot2Meta;
@@ -411,81 +384,10 @@ export function FastSchedulePicker({
     setMicroStep(2);
   };
 
-  const computeConfirmedContact = (
-    method: LinkMethod,
-    phoneVal: string,
-    emailVal: string
-  ): string => {
-    const cleanPhone = phoneVal.trim();
-    const cleanEmail = emailVal.trim();
-    if (method === 'Email') return cleanEmail || cleanPhone;
-    if (method === 'Text') return cleanPhone || cleanEmail;
-    return cleanPhone || cleanEmail;
-  };
-
   const handleSelectLinkMethod = (method: 'Text' | 'Email') => {
     onUpdateCall({
       linkMethod: method,
-      virtualPhone: resolvedPhone,
-      virtualEmail: resolvedEmail,
-      confirmedContact: computeConfirmedContact(
-        method,
-        resolvedPhone,
-        resolvedEmail
-      ),
     });
-    window.setTimeout(() => {
-      if (method === 'Email') {
-        primaryEmailRef.current?.focus();
-      } else {
-        primaryPhoneRef.current?.focus();
-      }
-    }, 20);
-  };
-
-  const handleUpdateVirtualPhone = (val: string) => {
-    const effectiveMethod: LinkMethod = call.linkMethod || 'Text';
-    onUpdateCall({
-      linkMethod: effectiveMethod,
-      virtualPhone: val,
-      confirmedContact: computeConfirmedContact(
-        effectiveMethod,
-        val,
-        resolvedEmail
-      ),
-    });
-  };
-
-  const handleUpdateVirtualEmail = (val: string) => {
-    const effectiveMethod: LinkMethod =
-      call.linkMethod || (resolvedPhone.trim() ? 'Text' : 'Email');
-    onUpdateCall({
-      linkMethod: effectiveMethod,
-      virtualEmail: val,
-      confirmedContact: computeConfirmedContact(
-        effectiveMethod,
-        resolvedPhone,
-        val
-      ),
-    });
-  };
-
-  const handlePickDomain = (domain: string) => {
-    const nextEmail = applyEmailDomain(resolvedEmail, domain);
-    const effectiveMethod: LinkMethod =
-      call.linkMethod === 'Text' && resolvedPhone.trim() ? 'Text' : 'Email';
-    onUpdateCall({
-      linkMethod: effectiveMethod,
-      virtualEmail: nextEmail,
-      confirmedContact: computeConfirmedContact(
-        effectiveMethod,
-        resolvedPhone,
-        nextEmail
-      ),
-    });
-    window.setTimeout(() => {
-      primaryEmailRef.current?.focus();
-    }, 15);
   };
 
   const holdTone =
@@ -1224,18 +1126,33 @@ export function FastSchedulePicker({
               </div>
             )}
 
-            {/* INLINE CONTACT / LINK CAPTURE */}
+            {/* 1-TAP CONTACT / LINK CHECKLIST (NO KEYBOARD TYPING NEEDED) */}
             <div className="rounded-xl border border-[#212E29] bg-[#0F1513] p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-[#E2ECE7]">
-                  {isVirtual
-                    ? lang === 'es'
-                      ? 'Método para el enlace y contacto'
-                      : 'Video link method & contact'
-                    : lang === 'es'
-                      ? 'Dirección o teléfono confirmado'
-                      : 'Confirmed address or phone'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-[#E2ECE7]">
+                    {isVirtual
+                      ? lang === 'es'
+                        ? 'Checklist de enlace y contacto'
+                        : 'Video link & contact checklist'
+                      : lang === 'es'
+                        ? 'Checklist de dirección y teléfono'
+                        : 'Address & phone checklist'}
+                  </span>
+                  {!isVirtual && (
+                    <span
+                      className={`font-mono text-[11px] font-bold tabular-nums ${
+                        call.contactAddressConfirmed && call.contactPhoneConfirmed
+                          ? 'text-[#34D399]'
+                          : 'text-[#FBBF24]'
+                      }`}
+                    >
+                      {(call.contactAddressConfirmed ? 1 : 0) +
+                        (call.contactPhoneConfirmed ? 1 : 0)}
+                      /2
+                    </span>
+                  )}
+                </div>
 
                 {isVirtual && (
                   <div className="flex rounded-lg border border-[#24332D] bg-[#0B0F0E] p-0.5">
@@ -1246,7 +1163,7 @@ export function FastSchedulePicker({
                           key={method}
                           type="button"
                           onClick={() => handleSelectLinkMethod(method)}
-                          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors ${
+                          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors ${
                             active
                               ? 'bg-[#10B981] text-[#051B14]'
                               : 'text-[#8FA49C] hover:text-[#F3F7F5]'
@@ -1272,246 +1189,194 @@ export function FastSchedulePicker({
               </div>
 
               {isVirtual ? (
-                <div className="space-y-2.5">
-                  {primaryMethod === 'Text' ? (
-                    <div className="relative">
-                      <input
-                        ref={primaryPhoneRef}
-                        type="tel"
-                        inputMode="tel"
-                        value={resolvedPhone}
-                        onChange={(e) =>
-                          handleUpdateVirtualPhone(e.target.value)
+                <div className="space-y-2">
+                  {primaryMethod === 'Email' ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateCall({
+                            linkMethod: 'Email',
+                            contactEmailConfirmed: !call.contactEmailConfirmed,
+                          })
                         }
-                        onKeyDown={(e) => {
-                          if (e.key === 'Escape') e.currentTarget.blur();
-                        }}
-                        placeholder="(201) 555-0192"
-                        className="h-11 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] pl-3 pr-9 text-sm text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-                      />
-                      {resolvedPhone && (
-                        <button
-                          type="button"
-                          onClick={() => handleUpdateVirtualPhone('')}
-                          aria-label={
-                            lang === 'es' ? 'Borrar teléfono' : 'Clear phone'
-                          }
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#6E857C] hover:text-[#F3F7F5]"
+                        className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                          call.contactEmailConfirmed
+                            ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+                            : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+                        }`}
+                      >
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                            call.contactEmailConfirmed
+                              ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                              : 'border-[#334840] bg-[#111816] text-transparent'
+                          }`}
                         >
-                          <X className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <div className="relative">
-                        <input
-                          ref={primaryEmailRef}
-                          type="email"
-                          inputMode="email"
-                          autoCapitalize="none"
-                          autoCorrect="off"
-                          spellCheck={false}
-                          value={resolvedEmail}
-                          onChange={(e) =>
-                            handleUpdateVirtualEmail(e.target.value)
-                          }
-                          onKeyDown={(e) => {
-                            if (e.key === 'Escape') e.currentTarget.blur();
-                          }}
-                          placeholder="usuario@gmail.com"
-                          className="h-11 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] pl-3 pr-9 text-sm text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-                        />
-                        {resolvedEmail && (
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateVirtualEmail('')}
-                            aria-label={
-                              lang === 'es' ? 'Borrar correo' : 'Clear email'
-                            }
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#6E857C] hover:text-[#F3F7F5]"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="space-y-1">
-                        <span className="inline-flex items-center gap-1 text-[10px] text-[#7CC7A8]">
-                          <Sparkles className="h-3 w-3" />
-                          <span>
-                            {lang === 'es'
-                              ? 'Dominio rápido:'
-                              : 'Quick email domain:'}
-                          </span>
+                          <Check className="h-3.5 w-3.5" />
                         </span>
-                        <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-1.5 overflow-x-auto pb-0.5">
-                          {EMAIL_DOMAIN_PRESETS.map((domain) => {
-                            const isCurrent = resolvedEmail
-                              .toLowerCase()
-                              .endsWith(domain);
-                            return (
-                              <button
-                                key={domain}
-                                type="button"
-                                onClick={() => handlePickDomain(domain)}
-                                className={`min-h-[34px] shrink-0 rounded-lg border px-2.5 font-mono text-[11px] font-medium whitespace-nowrap transition-colors ${
-                                  isCurrent
-                                    ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
-                                    : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50 hover:text-[#34D399]'
-                                }`}
-                              >
-                                {domain}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                        <Mail className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                        <span className="min-w-0 flex-1 leading-snug">
+                          {lang === 'es'
+                            ? 'Correo electrónico confirmado en el sistema (para el enlace)'
+                            : 'Email address confirmed in computer system (for video link)'}
+                        </span>
+                      </button>
 
-                  {!secondaryFieldVisible ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateCall({
+                            contactPhoneConfirmed: !call.contactPhoneConfirmed,
+                          })
+                        }
+                        className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                          call.contactPhoneConfirmed
+                            ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+                            : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+                        }`}
+                      >
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                            call.contactPhoneConfirmed
+                              ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                              : 'border-[#334840] bg-[#111816] text-transparent'
+                          }`}
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                        </span>
+                        <Phone className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                        <span className="min-w-0 flex-1 leading-snug">
+                          {lang === 'es'
+                            ? 'Teléfono confirmado en el sistema (llamada 15 min antes)'
+                            : 'Phone number confirmed in computer system (15-min call)'}
+                        </span>
+                      </button>
+                    </>
+                  ) : (
                     <button
                       type="button"
-                      onClick={() => setShowSecondaryContact(true)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#7CC7A8] hover:text-[#34D399]"
+                      onClick={() =>
+                        onUpdateCall({
+                          linkMethod: call.linkMethod || 'Text',
+                          contactPhoneConfirmed: !call.contactPhoneConfirmed,
+                        })
+                      }
+                      className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                        call.contactPhoneConfirmed
+                          ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+                          : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+                      }`}
                     >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>
-                        {primaryMethod === 'Text'
-                          ? lang === 'es'
-                            ? 'Agregar correo también (opcional)'
-                            : 'Also add email (optional)'
-                          : lang === 'es'
-                            ? 'Agregar teléfono también (opcional)'
-                            : 'Also add phone (optional)'}
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                          call.contactPhoneConfirmed
+                            ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                            : 'border-[#334840] bg-[#111816] text-transparent'
+                        }`}
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </span>
+                      <Phone className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                      <span className="min-w-0 flex-1 leading-snug">
+                        {lang === 'es'
+                          ? 'Teléfono confirmado en el sistema (enlace por Texto + llamada 15 min antes)'
+                          : 'Phone number confirmed in computer system (Text link + 15-min call)'}
                       </span>
                     </button>
-                  ) : primaryMethod === 'Text' ? (
-                    <div className="space-y-1.5 rounded-lg border border-[#1E2B26] bg-[#0B0F0E] p-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-[#8FA49C]">
-                          {lang === 'es'
-                            ? 'Correo adicional (respaldo):'
-                            : 'Additional email (backup):'}
-                        </span>
-                        {!resolvedEmail.trim() && (
-                          <button
-                            type="button"
-                            onClick={() => setShowSecondaryContact(false)}
-                            className="text-[10px] text-[#6E857C] hover:text-[#F3F7F5]"
-                          >
-                            {lang === 'es' ? 'Ocultar' : 'Hide'}
-                          </button>
-                        )}
-                      </div>
-                      <div className="relative">
-                        <input
-                          ref={primaryEmailRef}
-                          type="email"
-                          inputMode="email"
-                          autoCapitalize="none"
-                          autoCorrect="off"
-                          spellCheck={false}
-                          value={resolvedEmail}
-                          onChange={(e) =>
-                            handleUpdateVirtualEmail(e.target.value)
-                          }
-                          placeholder="usuario@gmail.com"
-                          className="h-9 w-full rounded-lg border border-[#24332D] bg-[#0F1513] pl-2.5 pr-8 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-                        />
-                        {resolvedEmail && (
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateVirtualEmail('')}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[#6E857C] hover:text-[#F3F7F5]"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                      <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-1.5 overflow-x-auto pb-0.5">
-                        {EMAIL_DOMAIN_PRESETS.map((domain) => (
-                          <button
-                            key={domain}
-                            type="button"
-                            onClick={() => handlePickDomain(domain)}
-                            className="min-h-[28px] shrink-0 rounded-md border border-[#24332D] bg-[#0F1513] px-2 font-mono text-[10px] text-[#D1DDD8] whitespace-nowrap hover:border-[#10B981]/50 hover:text-[#34D399]"
-                          >
-                            {domain}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5 rounded-lg border border-[#1E2B26] bg-[#0B0F0E] p-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-[#8FA49C]">
-                          {lang === 'es'
-                            ? 'Teléfono adicional (llamada 15 min antes):'
-                            : 'Additional phone (15-min call):'}
-                        </span>
-                        {!resolvedPhone.trim() && (
-                          <button
-                            type="button"
-                            onClick={() => setShowSecondaryContact(false)}
-                            className="text-[10px] text-[#6E857C] hover:text-[#F3F7F5]"
-                          >
-                            {lang === 'es' ? 'Ocultar' : 'Hide'}
-                          </button>
-                        )}
-                      </div>
-                      <div className="relative">
-                        <input
-                          ref={primaryPhoneRef}
-                          type="tel"
-                          inputMode="tel"
-                          value={resolvedPhone}
-                          onChange={(e) =>
-                            handleUpdateVirtualPhone(e.target.value)
-                          }
-                          placeholder="(201) 555-0192"
-                          className="h-9 w-full rounded-lg border border-[#24332D] bg-[#0F1513] pl-2.5 pr-8 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-                        />
-                        {resolvedPhone && (
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateVirtualPhone('')}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[#6E857C] hover:text-[#F3F7F5]"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateCall({
+                        virtualConnectionHelpMentioned:
+                          !call.virtualConnectionHelpMentioned,
+                      })
+                    }
+                    className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                      call.virtualConnectionHelpMentioned
+                        ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+                        : 'border-[#24332D] bg-[#0B0F0E] text-[#B7C7C0] hover:border-[#10B981]/40'
+                    }`}
+                  >
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                        call.virtualConnectionHelpMentioned
+                          ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                          : 'border-[#334840] bg-[#111816] text-transparent'
+                      }`}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 flex-1 leading-snug">
+                      {lang === 'es'
+                        ? 'Avisé que el equipo ayuda si hay problemas de conexión'
+                        : 'Mentioned care team can help with connection problems'}
+                    </span>
+                  </button>
                 </div>
               ) : (
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={call.confirmedContact}
-                    onChange={(e) =>
-                      onUpdateCall({ confirmedContact: e.target.value })
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateCall({
+                        contactAddressConfirmed: !call.contactAddressConfirmed,
+                      })
                     }
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') e.currentTarget.blur();
-                    }}
-                    placeholder="412 Oakwood Ave, Newark NJ"
-                    className="h-11 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] pl-3 pr-9 text-sm text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-                  />
-                  {call.confirmedContact && (
-                    <button
-                      type="button"
-                      onClick={() => onUpdateCall({ confirmedContact: '' })}
-                      aria-label={
-                        lang === 'es' ? 'Borrar contacto' : 'Clear contact'
-                      }
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#6E857C] hover:text-[#F3F7F5]"
+                    className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                      call.contactAddressConfirmed
+                        ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+                        : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+                    }`}
+                  >
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                        call.contactAddressConfirmed
+                          ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                          : 'border-[#334840] bg-[#111816] text-transparent'
+                      }`}
                     >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
+                      <Check className="h-3.5 w-3.5" />
+                    </span>
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                    <span className="min-w-0 flex-1 leading-snug">
+                      {lang === 'es'
+                        ? 'Dirección completa confirmada en el sistema (incl. Apt / Bldg / Lot #)'
+                        : 'Full address confirmed in computer system (incl. Apt / Bldg / Lot #)'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateCall({
+                        contactPhoneConfirmed: !call.contactPhoneConfirmed,
+                      })
+                    }
+                    className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                      call.contactPhoneConfirmed
+                        ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+                        : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+                    }`}
+                  >
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                        call.contactPhoneConfirmed
+                          ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                          : 'border-[#334840] bg-[#111816] text-transparent'
+                      }`}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </span>
+                    <Phone className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                    <span className="min-w-0 flex-1 leading-snug">
+                      {lang === 'es'
+                        ? 'Teléfono confirmado en el sistema (llamada antes de llegar)'
+                        : 'Phone number confirmed in computer system (pre-arrival call)'}
+                    </span>
+                  </button>
                 </div>
               )}
             </div>

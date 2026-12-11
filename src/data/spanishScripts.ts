@@ -1,7 +1,7 @@
 import { ScriptSegment } from '../types';
 
 export interface ClinicalExampleGroup {
-  id: 'vitals' | 'physical' | 'enhanced';
+  id: 'vitals' | 'physical' | 'inhome';
   titleEn: string;
   titleEs: string;
   itemsEn: string[];
@@ -48,9 +48,9 @@ export const VISIT_EXAM_EXAMPLES: ClinicalExampleGroup[] = [
     ],
   },
   {
-    id: 'enhanced',
-    titleEn: 'Enhanced Testing Examples',
-    titleEs: 'Ejemplos de pruebas avanzadas (Enhanced testing)',
+    id: 'inhome',
+    titleEn: 'In-Home Testing Examples',
+    titleEs: 'Ejemplos de pruebas en casa (In-Home testing)',
     itemsEn: ['Blood work', 'Lab tests', 'Diabetic foot check'],
     itemsEs: [
       'Análisis de sangre (Blood work)',
@@ -215,11 +215,11 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n5-verify': [
     {
       kind: 'spoken',
-      text: 'Para programar la visita y proteger su privacidad, ¿puede verificar su domicilio y fecha de nacimiento, O los últimos 4 dígitos de su número de id. del miembro de Clover Health de su tarjeta de id. de Clover?\n\n',
+      text: 'Para programar su visita y proteger su privacidad, ¿podría confirmarme tres datos rápidos para verificar su identidad?\n\n',
     },
     {
       kind: 'instruction',
-      text: 'Solicite 3 puntos de identificación del miembro: identificación del plan de Clover (CPID), domicilio, nombre completo, fecha de nacimiento y número de teléfono. No mencione las visitas previas, los médicos, las afecciones de salud u otra información personal hasta que se complete la verificación. No informe al miembro las respuestas y pídale que esté de acuerdo.',
+      text: 'Elija 3 puntos para preguntar: nombre completo, domicilio, fecha de nacimiento, número de teléfono o identificación del plan de Clover (CPID). No mencione las visitas previas, los médicos, las afecciones de salud u otra información personal hasta que se complete la verificación. No informe al miembro las respuestas y pídale que esté de acuerdo.',
     },
   ],
   'n5-worried': [
