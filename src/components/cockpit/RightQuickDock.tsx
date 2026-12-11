@@ -1,6 +1,7 @@
 import { RefObject, useMemo, useState } from 'react';
 import {
   Activity,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
@@ -45,6 +46,7 @@ interface RightQuickDockProps {
   onClearVerifyPoints: () => void;
   onUpdateCall: (patch: Partial<LiveCallState>) => void;
   onOpenSettings: () => void;
+  onOpenCareLinkGuide: () => void;
   onNewCall: () => void;
 }
 
@@ -62,6 +64,7 @@ export function RightQuickDock({
   onClearVerifyPoints,
   onUpdateCall,
   onOpenSettings,
+  onOpenCareLinkGuide,
   onNewCall,
 }: RightQuickDockProps) {
   const [faqCategory, setFaqCategory] = useState<'all' | FaqCategory>('all');
@@ -476,6 +479,27 @@ export function RightQuickDock({
                 </dd>
               </div>
             </dl>
+          </div>
+
+          {/* 1-Tap CareLink Searching Parameters & Matrix/HealthTap Quick Reference */}
+          <div className="border-t border-[#212E29] pt-2.5 lg:pt-3">
+            <button
+              type="button"
+              onClick={onOpenCareLinkGuide}
+              className="flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl border border-[#24332D] bg-[#0B0F0E] px-3 py-2 text-left text-xs transition-colors hover:border-[#10B981]/60"
+            >
+              <span className="inline-flex min-w-0 items-center gap-2 font-semibold text-[#ECFDF5]">
+                <BookOpen className="h-4 w-4 shrink-0 text-[#34D399]" />
+                <span className="truncate">
+                  {lang === 'es'
+                    ? 'Guía CareLink, Matrix y HealthTap'
+                    : 'CareLink, Matrix & HealthTap Guide'}
+                </span>
+              </span>
+              <span className="shrink-0 font-mono text-[10px] font-semibold text-[#34D399] whitespace-nowrap">
+                NJ · GA · TX/SC/PA
+              </span>
+            </button>
           </div>
         </div>
       )}

@@ -13,6 +13,7 @@ import {
   CloudSyncState,
   CloudUserProfile,
 } from './components/cockpit/AgentSettingsModal';
+import { CareLinkQuickRefModal } from './components/cockpit/CareLinkGuideComponents';
 import { LeftRouteRail } from './components/cockpit/LeftRouteRail';
 import { LiveCallStage } from './components/cockpit/LiveCallStage';
 import {
@@ -78,6 +79,7 @@ export default function App() {
   const [rightDockTab, setRightDockTab] = useState<RightDockTab>('verify');
   const [mobileModule, setMobileModule] = useState<MobileModule>('script');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [careLinkGuideOpen, setCareLinkGuideOpen] = useState(false);
   const [faqQuery, setFaqQuery] = useState('');
 
   const [cloudUser, setCloudUser] = useState<CloudUserProfile | null>(null);
@@ -979,6 +981,7 @@ export default function App() {
             onGoBack={handleGoBack}
             onJumpNode={handleJumpNode}
             onOpenSettings={() => setSettingsOpen(true)}
+            onOpenCareLinkGuide={() => setCareLinkGuideOpen(true)}
             onNewCall={handleNewCall}
           />
         </main>
@@ -1007,6 +1010,7 @@ export default function App() {
             onClearVerifyPoints={handleClearVerifyPoints}
             onUpdateCall={handleUpdateCall}
             onOpenSettings={() => setSettingsOpen(true)}
+            onOpenCareLinkGuide={() => setCareLinkGuideOpen(true)}
             onNewCall={handleNewCall}
           />
         </div>
@@ -1071,6 +1075,14 @@ export default function App() {
         onSignOutGoogle={handleSignOutGoogle}
         onFlushCloudSave={flushCloudSettingsSave}
         onClose={() => setSettingsOpen(false)}
+      />
+
+      <CareLinkQuickRefModal
+        open={careLinkGuideOpen}
+        lang={lang}
+        activeState={call.memberState}
+        activeVisitType={call.visitType}
+        onClose={() => setCareLinkGuideOpen(false)}
       />
 
       <OfflineIndicator lang={lang} />

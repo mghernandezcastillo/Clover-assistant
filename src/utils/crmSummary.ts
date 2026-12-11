@@ -265,7 +265,12 @@ export function buildNpNotesTemplate(
     extraParts.push('GA weapons check completed');
   }
   if (call.memberState === 'TX' || call.memberState === 'SC' || call.memberState === 'PA') {
-    extraParts.push(`State: ${call.memberState} (Vendor scheduling)`);
+    const vendorName = isVirtual
+      ? 'HealthTap'
+      : isInPerson
+        ? 'Matrix'
+        : 'Matrix/HealthTap';
+    extraParts.push(`State: ${call.memberState} (${vendorName} Vendor)`);
   }
   if (call.languageNeeds.trim()) {
     extraParts.push(`Language/Access: ${call.languageNeeds.trim()}`);

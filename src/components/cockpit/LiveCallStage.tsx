@@ -9,17 +9,13 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Clock,
   Copy,
   Lock,
-  Pause,
   Pencil,
   PhoneForwarded,
   PhoneIncoming,
   PhoneOutgoing,
   RotateCcw,
-  Sun,
-  Sunset,
   Type,
   Unlock,
   UserCheck,
@@ -55,8 +51,6 @@ import {
 } from '../../utils/scriptCustomization';
 import {
   FastSchedulePicker,
-  formatHoldDuration,
-  getPreferredTimeLabel,
   HoldTimerState,
 } from './FastSchedulePicker';
 import { PriorCcvPickerModal } from './PriorCcvPickerModal';
@@ -88,6 +82,7 @@ interface LiveCallStageProps {
   onGoBack: () => void;
   onJumpNode: (nodeId: string) => void;
   onOpenSettings: () => void;
+  onOpenCareLinkGuide: () => void;
   onNewCall: () => void;
 }
 
@@ -137,6 +132,7 @@ export function LiveCallStage({
   onGoBack,
   onJumpNode,
   onOpenSettings,
+  onOpenCareLinkGuide,
   onNewCall,
 }: LiveCallStageProps) {
   const [copiedSingle, setCopiedSingle] = useState(false);
@@ -215,14 +211,6 @@ export function LiveCallStage({
     setHoldJustResumed(true);
   }, [holdActive]);
 
-  const handleToggleHold = useCallback(() => {
-    if (holdActive) {
-      handleResumeHold();
-    } else {
-      handleStartHold();
-    }
-  }, [holdActive, handleResumeHold, handleStartHold]);
-
   const handleResetHold = useCallback(() => {
     setHoldActive(false);
     setHoldElapsedSec(0);
@@ -300,11 +288,6 @@ export function LiveCallStage({
     () => resolveNodeSegments(node.id, node.segments, prefs),
     [node.id, node.segments, prefs]
   );
-
-  const isStep6RecommendWithTimeAsk =
-    node.id === 'n6-virtual' ||
-    node.id === 'n6-vow' ||
-    node.id === 'n6-inhome';
 
   const displayedSegments = resolvedSegments;
 
@@ -513,8 +496,6 @@ export function LiveCallStage({
   ]
     .filter(Boolean)
     .join(' ');
-
-  const preferredTimeLabel = getPreferredTimeLabel(call.preferredTimeOfDay, lang);
 
   return (
     <div className="relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-3 py-2 lg:cockpit-scroll lg:block lg:overflow-y-auto lg:overflow-x-hidden lg:px-8 lg:py-6">
@@ -1251,112 +1232,6 @@ export function LiveCallStage({
                   </div>
                 )}
 
-                {/* STEP 6A / 6B / 6C INLINE MORNING / AFTERNOON / EITHER CAPTURE (+ OPTIONAL HOLD) */}
-                {isStep6RecommendWithTimeAsk && (
-                  <div className="w-full min-w-0 shrink-0 space-y-1.5 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2 text-xs lg:px-4 lg:py-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[#D1DDD8] lg:text-xs">
-                        {lang === 'es'
-                          ? '¿Qué prefirió el miembro? (pasa directo a Hold y 2 citas en Paso 7)'
-                          : 'Member preference? (jumps straight to Hold & 2 slots in Step 7)'}
-                      </span>
-
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleSelectPreferredTimeOfDay(
-                              call.preferredTimeOfDay === 'morning' ? '' : 'morning'
-                            )
-                          }
-                          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                            call.preferredTimeOfDay === 'morning'
-                              ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
-                              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
-                          }`}
-                        >
-                          <Sun className="h-3.5 w-3.5" />
-                          <span>{lang === 'es' ? 'Mañana' : 'Morning'}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleSelectPreferredTimeOfDay(
-                              call.preferredTimeOfDay === 'afternoon'
-                                ? ''
-                                : 'afternoon'
-                            )
-                          }
-                          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                            call.preferredTimeOfDay === 'afternoon'
-                              ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
-                              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
-                          }`}
-                        >
-                          <Sunset className="h-3.5 w-3.5" />
-                          <span>{lang === 'es' ? 'Tarde' : 'Afternoon'}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleSelectPreferredTimeOfDay(
-                              call.preferredTimeOfDay === 'any' ? '' : 'any'
-                            )
-                          }
-                          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                            call.preferredTimeOfDay === 'any'
-                              ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
-                              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
-                          }`}
-                        >
-                          <span>{lang === 'es' ? 'Cualquiera' : 'Either'}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={handleToggleHold}
-                          title={
-                            lang === 'es'
-                              ? 'Iniciar o retomar cronómetro de espera mientras buscas horarios'
-                              : 'Start or resume brief hold stopwatch while checking slots'
-                          }
-                          className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-semibold tabular-nums whitespace-nowrap transition-colors ${
-                            holdActive
-                              ? holdElapsedSec >= 120
-                                ? 'border-red-500/60 bg-[#231214] text-[#FCA5A5]'
-                                : holdElapsedSec >= 90
-                                  ? 'border-amber-500/60 bg-[#21190B] text-[#FBBF24]'
-                                  : 'border-[#10B981] bg-[#10B981] text-[#051B14]'
-                              : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:border-[#10B981]/50 hover:text-[#34D399]'
-                          }`}
-                        >
-                          {holdActive ? (
-                            <>
-                              <Clock className="h-3.5 w-3.5" />
-                              <span>{formatHoldDuration(holdElapsedSec)}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Pause className="h-3 w-3" />
-                              <span>Hold</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {call.preferredTimeOfDay && (
-                      <p className="text-[11px] text-[#7CC7A8]">
-                        {lang === 'es'
-                          ? `Listo: ${preferredTimeLabel}. Al continuar al Paso 7 entrarás directo a Hold y buscar 2 citas.`
-                          : `Saved: ${preferredTimeLabel}. Step 7 will open straight to Hold & 2 slot options.`}
-                      </p>
-                    )}
-                  </div>
-                )}
-
                 {/* STEP 1 THIRD-PARTY VERBAL CONSENT INLINE CAPTURE */}
                 {node.id === 'n1-third-party-consent' && (
                   <div className="w-full min-w-0 shrink-0 space-y-2 rounded-xl border border-amber-500/40 bg-[#16140D] px-3 py-2 text-xs lg:space-y-3 lg:p-4">
@@ -1719,7 +1594,10 @@ export function LiveCallStage({
                   <StateVendorSelector
                     lang={lang}
                     memberState={call.memberState}
+                    visitType={call.visitType}
+                    nodeId={node.id}
                     onSelectState={(memberState) => onUpdateCall({ memberState })}
+                    onOpenCareLinkGuide={onOpenCareLinkGuide}
                   />
                 )}
 
@@ -1803,6 +1681,7 @@ export function LiveCallStage({
                     onUpdateCall={onUpdateCall}
                     onJumpNode={onJumpNode}
                     onAddHouseholdMember={onAddHouseholdMember}
+                    onOpenCareLinkGuide={onOpenCareLinkGuide}
                   />
                 )}
 

@@ -1,12 +1,22 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   Check,
   ClipboardCheck,
   Copy,
   MapPin,
 } from 'lucide-react';
-import { Lang, LiveCallState, MemberStateCode } from '../../types';
+import {
+  getVendorPlatformForContext,
+  resolveModalityFromContext,
+} from '../../data/carelinkParams';
+import {
+  Lang,
+  LiveCallState,
+  MemberStateCode,
+  VisitTypeOption,
+} from '../../types';
 import {
   buildNpNotesTemplate,
   copyTextToClipboard,
@@ -28,28 +38,49 @@ const STATE_OPTIONS: Array<{
 interface StateVendorSelectorProps {
   lang: Lang;
   memberState: MemberStateCode;
+  visitType: VisitTypeOption;
+  nodeId: string;
   onSelectState: (state: MemberStateCode) => void;
+  onOpenCareLinkGuide: () => void;
 }
 
 export function StateVendorSelector({
   lang,
   memberState,
+  visitType,
+  nodeId,
   onSelectState,
+  onOpenCareLinkGuide,
 }: StateVendorSelectorProps) {
-  const isVendorState =
-    memberState === 'TX' || memberState === 'SC' || memberState === 'PA';
+  const vendorPlatform = getVendorPlatformForContext(
+    memberState,
+    visitType,
+    nodeId
+  );
+  const modality = resolveModalityFromContext(visitType, nodeId);
 
   return (
     <div className="shrink-0 space-y-1.5 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2 lg:px-4 lg:py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#B7C7C0]">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
-          <span>
-            {lang === 'es'
-              ? 'Estado del miembro (Regla QA)'
-              : 'Member State (QA Rule)'}
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#B7C7C0]">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+            <span>
+              {lang === 'es'
+                ? 'Estado y plataforma'
+                : 'State & Platform'}
+            </span>
           </span>
-        </span>
+          <button
+            type="button"
+            onClick={onOpenCareLinkGuide}
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#34D399] whitespace-nowrap hover:underline"
+          >
+            <BookOpen className="h-3 w-3" />
+            <span>{lang === 'es' ? 'Guía CareLink' : 'CareLink Guide'}</span>
+          </button>
+        </div>
+
         <div className="flex flex-wrap items-center gap-1">
           {STATE_OPTIONS.map((opt) => {
             const active = memberState === opt.code;
@@ -75,30 +106,46 @@ export function StateVendorSelector({
         </div>
       </div>
 
-      {isVendorState && (
+      {vendorPlatform && (
         <div className="flex items-start gap-2 rounded-lg border border-amber-500/50 bg-[#21190B] px-2.5 py-1.5 text-[11px] leading-snug text-[#FEF3C7]">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FBBF24]" />
           <span>
-            {lang === 'es'
-              ? `${memberState}: Agendar con VENDOR (NO interno en Carelink). Evita Auto-Fail QA 2/5 y 3/5.`
-              : `${memberState}: Schedule with VENDOR (NOT internally in Carelink). Prevents QA Auto-Fail 2/5 & 3/5.`}
+            {vendorPlatform === 'Matrix'
+              ? lang === 'es'
+                ? `${memberState} (In-Person): Agendar en MATRIX — NO usar CareLink (solo Lunes–Viernes · evita Auto-Fail 2/5 y 3/5).`
+                : `${memberState} (In-Person): Book in MATRIX — NOT CareLink (Mon–Fri only · prevents Auto-Fail 2/5 & 3/5).`
+              : vendorPlatform === 'HealthTap'
+                ? lang === 'es'
+                  ? `${memberState} (Virtual): Agendar en HEALTHTAP — NO usar CareLink (evita Auto-Fail 2/5 y 3/5).`
+                  : `${memberState} (Virtual): Book in HEALTHTAP — NOT CareLink (prevents Auto-Fail 2/5 & 3/5).`
+                : lang === 'es'
+                  ? `${memberState}: Usar MATRIX (In-Person · Lun–Vie) o HEALTHTAP (Virtual) — NO usar CareLink (Auto-Fail 2/5 y 3/5).`
+                  : `${memberState}: Use MATRIX (In-Person · Mon–Fri) or HEALTHTAP (Virtual) — NOT CareLink (Auto-Fail 2/5 & 3/5).`}
           </span>
         </div>
       )}
 
       {memberState === 'NJ' && (
         <p className="text-[11px] leading-snug text-[#7CC7A8]">
-          {lang === 'es'
-            ? 'NJ: Confirma y sigue el flujo de General Scheduling Priority antes de agendar.'
-            : 'NJ: Confirm and follow General Scheduling Priority workflow before booking.'}
+          {modality === 'virtual'
+            ? lang === 'es'
+              ? 'NJ Virtual (CareLink): NJ 1099 Provider (solo Virtual) · Usar HealthTap solo si Scheduling Priority lo indica.'
+              : 'NJ Virtual (CareLink): NJ 1099 Provider (Virtual only) · Use HealthTap only if Scheduling Priority states it.'
+            : lang === 'es'
+              ? 'NJ (CareLink): Seguir General Scheduling Priority · Providers: Search in MODE (In-Person / VoW 2.0 · Lun–Vie).'
+              : 'NJ (CareLink): Follow General Scheduling Priority · Providers: Search in MODE (In-Person / VoW 2.0 · Mon–Fri).'}
         </p>
       )}
 
       {memberState === 'GA' && (
         <p className="text-[11px] leading-snug text-[#7CC7A8]">
-          {lang === 'es'
-            ? 'GA: Aplica iPad Delivery si no tiene equipo · En Paso 7 presencial se activa el chip de Armas (GA).'
-            : 'GA: iPad Delivery applies if no device · In-Person Step 7 enables the GA Weapons check chip.'}
+          {modality === 'virtual'
+            ? lang === 'es'
+              ? 'GA Virtual (CareLink): GA 1099 Provider (solo Virtual) · Aplica iPad Delivery si no tiene equipo · HealthTap si Scheduling Priority lo indica.'
+              : 'GA Virtual (CareLink): GA 1099 Provider (Virtual only) · iPad Delivery if no device · HealthTap if Scheduling Priority states it.'
+            : lang === 'es'
+              ? 'GA (CareLink): Máx. 20 millas del paciente agendado más cercano · Solo Lun–Vie · Armas (GA) activo en Paso 7.'
+              : 'GA (CareLink): Max 20 miles from nearest scheduled patient · Mon–Fri only · GA Weapons check enabled in Step 7.'}
         </p>
       )}
     </div>

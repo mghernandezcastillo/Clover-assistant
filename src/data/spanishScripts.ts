@@ -486,7 +486,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'note', text: 'Para una visita domiciliaria o con Video on Wheels\n' },
     {
       kind: 'spoken',
-      text: 'Un profesional médico de nuestro equipo de atención llamará antes de llegar. Si tiene mascotas, manténgalas en otra habitación o en un área segura durante la visita.',
+      text: 'Un profesional médico de nuestro equipo de atención llamará antes de llegar. Para la seguridad de nuestras enfermeras, si tiene mascotas, por favor manténgalas en otra habitación o en un área segura durante la visita. Además, avísenos si hay algo especial que nuestra enfermera deba saber sobre el estacionamiento o el acceso a su casa.',
     },
   ],
   'n8-close': [

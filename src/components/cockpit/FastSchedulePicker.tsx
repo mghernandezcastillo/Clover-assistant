@@ -33,6 +33,8 @@ import {
   getBlockWindowText,
   OFFICIAL_TIME_BLOCKS,
 } from '../../utils/dateBlocks';
+import { resolveModalityFromContext } from '../../data/carelinkParams';
+import { CareLinkStep7Card } from './CareLinkGuideComponents';
 import { QaProbingBar } from './QaProbingBar';
 
 export interface HoldTimerState {
@@ -61,6 +63,7 @@ interface FastSchedulePickerProps {
   onUpdateCall: (patch: Partial<LiveCallState>) => void;
   onJumpNode: (nodeId: string) => void;
   onAddHouseholdMember: () => void;
+  onOpenCareLinkGuide: () => void;
 }
 
 export function formatHoldDuration(totalSeconds: number): string {
@@ -120,6 +123,7 @@ export function FastSchedulePicker({
   onUpdateCall,
   onJumpNode,
   onAddHouseholdMember,
+  onOpenCareLinkGuide,
 }: FastSchedulePickerProps) {
   const [microStep, setMicroStep] = useState<MicroStepId>(() =>
     getInitialMicroStep(nodeId, call)
@@ -139,7 +143,20 @@ export function FastSchedulePicker({
     (nodeId === 'n7-slot-taken' && call.visitType === 'Virtual (Video)');
   const isDelivery = nodeId === 'n7-schedule-delivery';
   const isInHome = nodeId === 'n7-schedule-inhome';
+  const isVow =
+    nodeId === 'n7-schedule-vow' ||
+    (nodeId === 'n7-slot-taken' && call.visitType === 'Video on Wheels');
+  const isHomeArrival =
+    !isVirtual &&
+    (isInHome ||
+      isVow ||
+      isDelivery ||
+      call.visitType === 'In-Home' ||
+      call.visitType === 'Video on Wheels' ||
+      call.visitType === 'Virtual (iPad Delivery - NJ/GA)');
   const isSlotTaken = nodeId === 'n7-slot-taken';
+  const showGaWeaponsPrompt = call.memberState === 'GA';
+  const showB2bPrompt = members.length === 1;
 
   // Re-initialize micro-step cleanly when switching calls or entering a different Step 7 variant
   useEffect(() => {
@@ -872,6 +889,16 @@ export function FastSchedulePicker({
               )}
             </div>
 
+            {/* AUTOMATIC CONTEXTUAL CARELINK / MATRIX / HEALTHTAP SEARCH CARD */}
+            <CareLinkStep7Card
+              lang={lang}
+              memberState={call.memberState}
+              visitType={call.visitType}
+              nodeId={nodeId}
+              onSelectState={(memberState) => onUpdateCall({ memberState })}
+              onOpenFullGuide={onOpenCareLinkGuide}
+            />
+
             {/* OPTION 1 & OPTION 2 SELECTOR CARDS */}
             <div className="rounded-xl border border-[#212E29] bg-[#0F1513] p-3.5 space-y-3">
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1008,6 +1035,19 @@ export function FastSchedulePicker({
                     )}
                   </div>
                 </div>
+
+                {/* In-Person Mon-Fri General Scheduling Rule Warning if Weekends toggled ON */}
+                {call.includeWeekends &&
+                  (() => {
+                    const m = resolveModalityFromContext(call.visitType, nodeId);
+                    return m === 'in_person' || m === 'vow';
+                  })() && (
+                    <p className="rounded-lg border border-amber-500/45 bg-[#21190B] px-2.5 py-1.5 text-[11px] leading-snug text-[#FEF3C7]">
+                      {lang === 'es'
+                        ? 'Regla CareLink: citas In-Person son solo Lunes–Viernes (desactiva Sáb/Dom salvo excepción).'
+                        : 'CareLink Rule: In-Person appts are Monday–Friday only (turn Weekends OFF unless approved exception).'}
+                    </p>
+                  )}
 
                 {/* 14-Day Horizontal Carousel */}
                 <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-1.5 overflow-x-auto pb-0.5">
@@ -1404,20 +1444,88 @@ export function FastSchedulePicker({
                     ? 'Informe al miembro que el equipo de atención puede ayudarlo con los problemas de conexión.'
                     : 'Let the member know the care team can help with connection problems.'}
                 </p>
+                {showB2bPrompt && (
+                  <div className="mt-3 border-t border-[#1F2D27] pt-3">
+                    <span className="mb-1 block text-[11px] font-semibold text-[#7CC7A8]">
+                      {scriptLang === 'es'
+                        ? 'Otro miembro en casa (B2B)'
+                        : 'Another household member (B2B)'}
+                    </span>
+                    <p>
+                      {scriptLang === 'es'
+                        ? 'Por cierto, ¿vive algún otro miembro de Clover Health en su casa que también desee programar una visita?'
+                        : 'By the way, does any other Clover Health member live in your home who would also like to schedule a visit?'}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Non-Virtual Official Context Note (In-Home / Delivery) */}
-            {!isVirtual && !isScriptCustomized && (isDelivery || isInHome) && (
-              <div className="rounded-xl border border-[#212E29] bg-[#111816] px-4 py-3 text-sm leading-relaxed text-[#E2ECE7]">
-                {isDelivery ? (
-                  <p>
+            {/* Home-Arrival Spoken Teleprompter (In-Home / Video on Wheels / iPad Delivery) */}
+            {!isVirtual && !isScriptCustomized && isHomeArrival && (
+              <div
+                className={`w-full min-w-0 rounded-xl border border-[#212E29] bg-[#111816] px-4 py-3.5 text-[#F3F7F5] lg:px-6 lg:py-5 ${mobileTeleprompterClass} lg:text-[19px] lg:leading-[1.65]`}
+              >
+                {isDelivery && (
+                  <p className="mb-3 border-b border-[#1F2D27] pb-3">
                     {scriptLang === 'es'
                       ? 'Un miembro de nuestro equipo le llevará una tableta y le ayudará a conectarse. El proveedor de atención se unirá a la visita por video.'
                       : 'A member of our team will bring a tablet and help you connect. The care provider will join the visit by video.'}
                   </p>
-                ) : (
-                  <p className="italic text-[#7CC7A8]">
+                )}
+
+                <span className="mb-1.5 block text-[11px] font-semibold text-[#34D399]">
+                  {scriptLang === 'es'
+                    ? 'Seguridad de la enfermera y acceso al hogar'
+                    : 'Nurse safety & home access'}
+                </span>
+
+                <p>
+                  {scriptLang === 'es'
+                    ? 'Para la seguridad de nuestras enfermeras, ¿tiene mascotas en casa? Si es así, le pedimos amablemente mantenerlas en otra habitación o en un área segura durante la visita.'
+                    : 'For the safety of our nurses, do you have any pets in the home? If so, we kindly ask that they be kept in another room or a secure area during the visit.'}
+                </p>
+
+                <p className="mt-2">
+                  {scriptLang === 'es'
+                    ? 'Además, para facilitar la llegada de la enfermera, ¿hay estacionamiento disponible o algún código de portón, timbre o indicación especial para entrar a su casa?'
+                    : 'Also, to help our nurse arrive smoothly, is there easy parking available or any gate code, buzzer, or special instructions to access your home?'}
+                </p>
+
+                {showGaWeaponsPrompt && (
+                  <div className="mt-3 border-t border-[#1F2D27] pt-3">
+                    <span className="mb-1 block text-[11px] font-semibold text-[#FBBF24]">
+                      {scriptLang === 'es'
+                        ? 'Georgia — Seguridad de nuestras enfermeras'
+                        : 'Georgia — Nurse safety check'}
+                    </span>
+                    <p>
+                      {scriptLang === 'es'
+                        ? 'Y como verificación estándar de seguridad en Georgia para nuestras enfermeras, ¿hay armas de fuego o armas en el hogar? Si es así, le pedimos amablemente mantenerlas guardadas en un lugar seguro durante la visita.'
+                        : 'And as a standard safety check in Georgia for our nurses, are there any firearms or weapons in the home? If so, we kindly ask that they remain safely secured and put away during the visit.'}
+                    </p>
+                  </div>
+                )}
+
+                {showB2bPrompt && (
+                  <div className="mt-3 border-t border-[#1F2D27] pt-3">
+                    <span className="mb-1 block text-[11px] font-semibold text-[#7CC7A8]">
+                      {scriptLang === 'es'
+                        ? 'Otro miembro en casa (B2B)'
+                        : 'Another household member (B2B)'}
+                    </span>
+                    <p>
+                      {scriptLang === 'es'
+                        ? 'Por cierto, ¿vive algún otro miembro de Clover Health en su casa que también desee programar una visita?'
+                        : 'By the way, does any other Clover Health member live in your home who would also like to schedule a visit?'}
+                    </p>
+                  </div>
+                )}
+
+                {isInHome && (
+                  <p
+                    className={`mt-3 italic text-[#7CC7A8] lg:text-[14px] ${mobileInstructionClass}`}
+                  >
                     {scriptLang === 'es'
                       ? 'Declaración de consentimiento: solo para visitas virtuales y con Video on Wheels — confirma la dirección abajo y pasa directo al Paso 8.'
                       : 'Telehealth Consent applies to Virtual and Video on Wheels ONLY — confirm the address below and proceed to Step 8.'}

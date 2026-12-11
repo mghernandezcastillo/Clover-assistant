@@ -1440,14 +1440,14 @@ export const DECISION_NODES: DecisionNode[] = [
       { kind: 'note', text: 'For an in-home or Video on Wheels visit:\n' },
       {
         kind: 'spoken',
-        text: 'A medical professional from our care team will call before arriving. If you have pets, please keep them in another room or a secure area during the visit.',
+        text: 'A medical professional from our care team will call before arriving. For the safety of our nurses, if you have any pets, please keep them in another room or a secure area during the visit. Also, please let us know if there is anything special our nurse should know about parking or accessing your home.',
       },
     ],
     memorizeText:
-      'Great. Your Clover Care Visit is scheduled. The visit will take about 30 minutes. Please have your medicine bottles or an up-to-date medicine list ready. Please also write down any questions you want to ask. A medical professional from our care team will call before arriving. If you have pets, please keep them in another room or a secure area during the visit.',
-    keyTokens: ['30 minutes', 'medicine bottles', 'up-to-date medicine list', 'call before arriving', 'pets', 'secure area'],
-    complianceEs: 'En visitas presenciales (In-Home o Video on Wheels) avisa SIEMPRE que llamarán antes de llegar y que asegure mascotas.',
-    complianceEn: 'For In-Home or Video on Wheels, ALWAYS mention calling before arriving and keeping pets in another room or secure area.',
+      'Great. Your Clover Care Visit is scheduled. The visit will take about 30 minutes. Please have your medicine bottles or an up-to-date medicine list ready. Please also write down any questions you want to ask. A medical professional from our care team will call before arriving. For the safety of our nurses, if you have any pets, please keep them in another room or a secure area during the visit. Also, please let us know if there is anything special our nurse should know about parking or accessing your home.',
+    keyTokens: ['30 minutes', 'medicine bottles', 'up-to-date medicine list', 'call before arriving', 'safety of our nurses', 'pets', 'secure area', 'parking'],
+    complianceEs: 'En visitas presenciales (In-Home o Video on Wheels) avisa SIEMPRE llamada previa, mascotas (por seguridad de las enfermeras) y parking/acceso.',
+    complianceEn: 'For In-Home or Video on Wheels, ALWAYS mention calling before arriving, pets (for the safety of our nurses), and parking/home access.',
     choices: [
       {
         id: 'c-s8ih-close',
