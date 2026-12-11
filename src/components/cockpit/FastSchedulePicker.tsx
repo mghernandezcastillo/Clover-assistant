@@ -133,6 +133,8 @@ export function FastSchedulePicker({
   );
   const [neitherWorksOpen, setNeitherWorksOpen] = useState(false);
   const [showSecondaryContact, setShowSecondaryContact] = useState(false);
+  const [slotModalOpen, setSlotModalOpen] = useState(false);
+  const [autoAdvanceMsg, setAutoAdvanceMsg] = useState(false);
 
   const primaryPhoneRef = useRef<HTMLInputElement | null>(null);
   const primaryEmailRef = useRef<HTMLInputElement | null>(null);
@@ -143,26 +145,15 @@ export function FastSchedulePicker({
     (nodeId === 'n7-slot-taken' && call.visitType === 'Virtual (Video)');
   const isDelivery = nodeId === 'n7-schedule-delivery';
   const isInHome = nodeId === 'n7-schedule-inhome';
-  const isVow =
-    nodeId === 'n7-schedule-vow' ||
-    (nodeId === 'n7-slot-taken' && call.visitType === 'Video on Wheels');
-  const isHomeArrival =
-    !isVirtual &&
-    (isInHome ||
-      isVow ||
-      isDelivery ||
-      call.visitType === 'In-Home' ||
-      call.visitType === 'Video on Wheels' ||
-      call.visitType === 'Virtual (iPad Delivery - NJ/GA)');
   const isSlotTaken = nodeId === 'n7-slot-taken';
-  const showGaWeaponsPrompt = call.memberState === 'GA';
-  const showB2bPrompt = members.length === 1;
 
   // Re-initialize micro-step cleanly when switching calls or entering a different Step 7 variant
   useEffect(() => {
     setMicroStep(getInitialMicroStep(nodeId, call));
     setNeitherWorksOpen(false);
     setShowSecondaryContact(false);
+    setSlotModalOpen(false);
+    setAutoAdvanceMsg(false);
     setActiveSlot(
       call.slotOption1.trim() && !call.slotOption2.trim() ? 'slot2' : 'slot1'
     );
@@ -279,6 +270,19 @@ export function FastSchedulePicker({
     onUpdateCall(patch);
   };
 
+  const maybeAutoAdvanceToSlot2 = (nextMeta: SlotSelectionMeta) => {
+    if (
+      slotModalOpen &&
+      activeSlot === 'slot1' &&
+      !slot2HasData &&
+      Boolean(nextMeta.dateIso) &&
+      Boolean(nextMeta.block && nextMeta.block !== 'custom')
+    ) {
+      setActiveSlot('slot2');
+      setAutoAdvanceMsg(true);
+    }
+  };
+
   const handleSelectDateIso = (iso: string) => {
     const defaultBlock: TimeBlockId =
       activeMeta.block ||
@@ -287,15 +291,19 @@ export function FastSchedulePicker({
       call.preferredTimeOfDay === 'evening'
         ? call.preferredTimeOfDay
         : '');
-    commitSlotMeta(activeSlot, {
+    const nextMeta: SlotSelectionMeta = {
       ...activeMeta,
       dateIso: iso,
       block: defaultBlock,
-    });
+    };
+    commitSlotMeta(activeSlot, nextMeta);
+    maybeAutoAdvanceToSlot2(nextMeta);
   };
 
   const handleSelectBlock = (blockId: TimeBlockId) => {
-    commitSlotMeta(activeSlot, { ...activeMeta, block: blockId });
+    const nextMeta: SlotSelectionMeta = { ...activeMeta, block: blockId };
+    commitSlotMeta(activeSlot, nextMeta);
+    maybeAutoAdvanceToSlot2(nextMeta);
   };
 
   const handleCustomTimeChange = (text: string) => {
@@ -316,7 +324,15 @@ export function FastSchedulePicker({
     setMicroStep(2);
   };
 
+  const handleOpenSlotModal = (which: 'slot1' | 'slot2') => {
+    setActiveSlot(which);
+    setAutoAdvanceMsg(false);
+    setSlotModalOpen(true);
+  };
+
   const handleResumeAndOffer = () => {
+    setSlotModalOpen(false);
+    setAutoAdvanceMsg(false);
     if (holdState.active) {
       onResumeHold();
     }
@@ -333,6 +349,7 @@ export function FastSchedulePicker({
     if (!sourceText) {
       setActiveSlot(which);
       setMicroStep(2);
+      setSlotModalOpen(true);
       return;
     }
 
@@ -556,33 +573,53 @@ export function FastSchedulePicker({
         })}
       </div>
 
-      {/* PERSISTENT LIVE HOLD ALERT BAR (visible on tabs 1, 3, or 4 if Hold is still running) */}
-      {holdState.active && microStep !== 2 && (
+      {/* STICKY TOP FLOATING HOLD BAR (Always visible above scrollable content whenever Hold is active) */}
+      {holdState.active && (
         <div
-          className={`flex w-full min-w-0 shrink-0 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+          className={`flex min-h-[46px] w-full min-w-0 shrink-0 items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs shadow-lg backdrop-blur-md lg:sticky lg:top-2 lg:z-30 ${
             holdTone === 'danger'
-              ? 'border-red-500/60 bg-[#231214] text-[#FCA5A5]'
+              ? 'border-red-500/70 bg-[#231214]/95 text-[#FCA5A5]'
               : holdTone === 'warn'
-                ? 'border-amber-500/60 bg-[#21190B] text-[#FBBF24]'
-                : 'border-[#10B981]/55 bg-[#10221B] text-[#ECFDF5]'
+                ? 'border-amber-500/70 bg-[#21190B]/95 text-[#FBBF24]'
+                : 'border-[#10B981]/65 bg-[#0D2119]/95 text-[#ECFDF5]'
           }`}
         >
-          <span className="inline-flex min-w-0 items-center gap-2 font-semibold">
+          <div className="flex min-w-0 items-center gap-2">
             <Clock className="h-4 w-4 shrink-0" />
-            <span className="truncate">
-              {lang === 'es' ? 'Miembro en espera' : 'Member on hold'}
+            <span className="truncate font-semibold">
+              {holdTone === 'danger'
+                ? lang === 'es'
+                  ? 'HOLD · Retoma ya'
+                  : 'HOLD · Return now'
+                : holdTone === 'warn'
+                  ? lang === 'es'
+                    ? 'HOLD · Avisa'
+                    : 'HOLD · Check in'
+                  : lang === 'es'
+                    ? 'HOLD activo'
+                    : 'On Hold'}
             </span>
             <span className="font-mono text-sm font-bold tabular-nums">
               {formatHoldDuration(holdState.elapsedSec)}
             </span>
-          </span>
+            <span
+              className={`hidden font-mono text-[11px] font-semibold tabular-nums sm:inline ${
+                bothSlotsFilled ? 'text-[#34D399]' : 'text-[#8FA49C]'
+              }`}
+            >
+              · {(slot1HasData ? 1 : 0) + (slot2HasData ? 1 : 0)}/2
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={handleResumeAndOffer}
-            className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[#10B981] px-2.5 text-[11px] font-semibold text-[#051B14] whitespace-nowrap hover:bg-[#34D399]"
+            className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg bg-[#10B981] px-3 text-xs font-semibold text-[#051B14] whitespace-nowrap transition-colors hover:bg-[#34D399]"
           >
-            <Play className="h-3 w-3" />
-            <span>{lang === 'es' ? 'Retomar ahora' : 'Resume now'}</span>
+            <Play className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              {lang === 'es' ? 'Retomar y leer →' : 'Resume & read →'}
+            </span>
           </button>
         </div>
       )}
@@ -764,144 +801,76 @@ export function FastSchedulePicker({
               </button>
             </div>
 
-            {/* PROMINENT MANUAL HOLD CARD + LIVE STOPWATCH */}
-            <div
-              className={`w-full min-w-0 rounded-xl border p-3.5 space-y-2.5 transition-colors ${
-                holdState.active
-                  ? holdTone === 'danger'
-                    ? 'border-red-500/60 bg-[#231214]'
-                    : holdTone === 'warn'
-                      ? 'border-amber-500/60 bg-[#21190B]'
-                      : 'border-[#10B981]/60 bg-[#10221B]'
-                  : 'border-[#212E29] bg-[#111816]'
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-[#F3F7F5]">
-                      {holdState.active
-                        ? lang === 'es'
-                          ? 'Miembro en espera (Hold activo)'
-                          : 'Member on Brief Hold'
-                        : lang === 'es'
-                          ? 'Espera breve mientras buscas las 2 opciones'
-                          : 'Brief hold while checking 2 options'}
-                    </span>
-                    {(holdState.active || holdState.elapsedSec > 0) && (
-                      <span
-                        className={`font-mono text-base font-bold tabular-nums ${
-                          holdState.active
-                            ? holdTone === 'danger'
-                              ? 'text-[#FCA5A5]'
-                              : holdTone === 'warn'
-                                ? 'text-[#FBBF24]'
-                                : 'text-[#34D399]'
-                            : 'text-[#9CAFA7]'
-                        }`}
-                      >
-                        {formatHoldDuration(holdState.elapsedSec)}
+            {/* PRE-HOLD PERMISSION CARD (Collapses automatically once Hold is active because sticky top Hold bar takes over) */}
+            {!holdState.active && (
+              <div className="w-full min-w-0 space-y-2 rounded-xl border border-[#212E29] bg-[#111816] p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-[#F3F7F5]">
+                        {lang === 'es'
+                          ? 'Pide permiso para poner en espera'
+                          : 'Ask permission for a brief hold'}
                       </span>
-                    )}
+                      {holdState.elapsedSec > 0 && (
+                        <span className="font-mono text-xs font-bold text-[#9CAFA7] tabular-nums">
+                          {formatHoldDuration(holdState.elapsedSec)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="break-words text-[12px] italic leading-snug text-[#9FD6BF]">
+                      {holdAskCue}
+                    </p>
                   </div>
 
-                  <p className="break-words text-[12px] italic leading-snug text-[#9FD6BF]">
-                    {holdAskCue}
-                  </p>
-
-                  {holdState.active && (
-                    <p
-                      className={`pt-0.5 text-[11px] font-medium ${
-                        holdTone === 'danger'
-                          ? 'text-[#FCA5A5]'
-                          : holdTone === 'warn'
-                            ? 'text-[#FBBF24]'
-                            : bothSlotsFilled
-                              ? 'text-[#34D399]'
-                              : 'text-[#9CAFA7]'
-                      }`}
+                  {holdState.elapsedSec > 0 && (
+                    <button
+                      type="button"
+                      onClick={onResetHold}
+                      aria-label={
+                        lang === 'es' ? 'Reiniciar cronómetro' : 'Reset timer'
+                      }
+                      className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2 text-[11px] font-medium text-[#8FA49C] hover:text-[#F3F7F5]"
                     >
-                      {holdTone === 'danger'
-                        ? lang === 'es'
-                          ? '2:00+ en espera · retoma la llamada ahora.'
-                          : '2:00+ on hold · return to the caller now.'
-                        : holdTone === 'warn'
-                          ? lang === 'es'
-                            ? '1:30+ · avisa al miembro o retoma pronto.'
-                            : '1:30+ · check in or resume soon.'
-                          : bothSlotsFilled
-                            ? lang === 'es'
-                              ? '¡Opción 1 y Opción 2 listas! Pulsa "Retomar y leer opciones".'
-                              : 'Both options ready! Tap "Resume & Read Options".'
-                            : lang === 'es'
-                              ? 'Selecciona Opción 1 y Opción 2 abajo mientras corre el tiempo.'
-                              : 'Enter Option 1 & Option 2 below while the timer runs.'}
-                    </p>
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>{lang === 'es' ? 'Reiniciar' : 'Reset'}</span>
+                    </button>
                   )}
                 </div>
 
-                {holdState.elapsedSec > 0 && !holdState.active && (
-                  <button
-                    type="button"
-                    onClick={onResetHold}
-                    aria-label={
-                      lang === 'es' ? 'Reiniciar cronómetro' : 'Reset timer'
-                    }
-                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 text-[11px] font-medium text-[#8FA49C] hover:text-[#F3F7F5]"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>{lang === 'es' ? 'Reiniciar' : 'Reset'}</span>
-                  </button>
-                )}
-              </div>
-
-              {/* BIG MANUAL HOLD START / RESUME BUTTON */}
-              {!holdState.active ? (
                 <button
                   type="button"
                   onClick={onStartHold}
-                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#10B981]/60 bg-[#132921] px-4 text-sm font-semibold text-[#34D399] transition-colors hover:bg-[#19352B]"
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#10B981]/60 bg-[#132921] px-4 text-sm font-semibold text-[#34D399] transition-colors hover:bg-[#19352B]"
                 >
                   <Pause className="h-4 w-4" />
                   <span>
                     {holdState.elapsedSec > 0
                       ? lang === 'es'
-                        ? 'Continuar Hold (cronómetro)'
+                        ? 'Continuar Hold (barra flotante)'
                         : 'Continue Hold Timer'
                       : lang === 'es'
-                        ? 'Iniciar Hold (cronómetro de espera)'
+                        ? 'Iniciar Hold (cronómetro flotante)'
                         : 'Start Brief Hold Timer'}
                   </span>
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleResumeAndOffer}
-                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 text-sm font-semibold text-[#051B14] transition-colors hover:bg-[#34D399]"
-                >
-                  <Play className="h-4 w-4" />
-                  <span>
-                    {lang === 'es'
-                      ? 'Retomar llamada y leer opciones →'
-                      : 'Resume Call & Read Options →'}
-                  </span>
-                </button>
-              )}
-            </div>
+              </div>
+            )}
 
-            {/* AUTOMATIC CONTEXTUAL CARELINK / MATRIX / HEALTHTAP SEARCH CARD */}
-            <CareLinkStep7Card
-              lang={lang}
-              memberState={call.memberState}
-              visitType={call.visitType}
-              nodeId={nodeId}
-              onSelectState={(memberState) => onUpdateCall({ memberState })}
-              onOpenFullGuide={onOpenCareLinkGuide}
-            />
+            {/* IMMEDIATE ZERO-SCROLL OPTION 1 & OPTION 2 TILES (Tap opens floating modal with auto-advance 1 -> 2) */}
+            <div className="rounded-xl border border-[#212E29] bg-[#0F1513] p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-[#D1DDD8]">
+                  {lang === 'es'
+                    ? 'Toca para elegir Opción 1 y Opción 2'
+                    : 'Tap to pick Option 1 & Option 2'}
+                </span>
+                <span className="font-mono text-[11px] font-semibold text-[#34D399] tabular-nums">
+                  {(slot1HasData ? 1 : 0) + (slot2HasData ? 1 : 0)}/2
+                </span>
+              </div>
 
-            {/* OPTION 1 & OPTION 2 SELECTOR CARDS */}
-            <div className="rounded-xl border border-[#212E29] bg-[#0F1513] p-3.5 space-y-3">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2">
                 {(
                   [
                     {
@@ -915,305 +884,82 @@ export function FastSchedulePicker({
                       value: call.slotOption2.trim(),
                     },
                   ] as const
-                ).map((opt) => {
-                  const isEditing = activeSlot === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setActiveSlot(opt.id)}
-                      className={`flex min-h-[58px] min-w-0 flex-col justify-center rounded-xl border px-3 py-2 text-left transition-colors ${
-                        isEditing
-                          ? 'border-[#10B981] bg-[#132921]'
-                          : opt.value
-                            ? 'border-[#24332D] bg-[#0B0F0E] hover:border-[#10B981]/50'
-                            : 'border-[#212E29] bg-[#0B0F0E] hover:border-[#10B981]/40'
-                      }`}
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-[#E2ECE7]">
-                          {opt.title}
-                        </span>
-                        <span
-                          className={`font-mono text-[10px] font-semibold ${
-                            isEditing
-                              ? 'text-[#34D399]'
-                              : opt.value
-                                ? 'text-[#7CC7A8]'
-                                : 'text-[#5B7068]'
-                          }`}
-                        >
-                          {isEditing
-                            ? lang === 'es'
-                              ? 'Editando'
-                              : 'Editing'
-                            : opt.value
-                              ? '✓'
-                              : lang === 'es'
-                                ? 'Pendiente'
-                                : 'Empty'}
-                        </span>
-                      </div>
-                      <span
-                        className={`mt-1 block w-full truncate font-mono text-xs tabular-nums ${
-                          opt.value
-                            ? 'font-semibold text-[#ECFDF5]'
-                            : 'text-[#5B7068]'
-                        }`}
-                      >
-                        {opt.value ||
-                          (lang === 'es'
-                            ? 'Elige día y hora abajo...'
-                            : 'Pick day & time below...')}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* HYBRID QUICK DAY + TIME BLOCK + MANUAL INPUT EDITOR */}
-              <div className="space-y-2.5 border-t border-[#1D2823] pt-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-[#34D399]">
-                    {activeSlot === 'slot1'
-                      ? lang === 'es'
-                        ? 'Editando Opción 1'
-                        : 'Editing Option 1'
-                      : lang === 'es'
-                        ? 'Editando Opción 2'
-                        : 'Editing Option 2'}
-                  </span>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdateCall({ includeWeekends: !call.includeWeekends })
-                      }
-                      className={`inline-flex min-h-[28px] items-center gap-1 rounded-md border px-2 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                        call.includeWeekends
-                          ? 'border-amber-500/50 bg-[#21190B] text-[#FBBF24]'
-                          : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
-                      }`}
-                    >
-                      <span>{lang === 'es' ? 'Sáb/Dom' : 'Weekends'}</span>
-                      <span>{call.includeWeekends ? 'ON' : 'OFF'}</span>
-                    </button>
-
-                    <label className="relative inline-flex min-h-[28px] cursor-pointer items-center gap-1 rounded-md border border-[#24332D] bg-[#0B0F0E] px-2 text-[11px] font-medium text-[#D1DDD8] whitespace-nowrap hover:border-[#10B981]/50">
-                      <Calendar className="h-3 w-3 text-[#34D399]" />
-                      <span>{lang === 'es' ? 'Calendario' : 'Calendar'}</span>
-                      <input
-                        ref={dateInputRef}
-                        type="date"
-                        value={activeMeta.dateIso}
-                        onChange={(e) => {
-                          if (e.target.value) {
-                            handleSelectDateIso(e.target.value);
-                          }
-                        }}
-                        aria-label={
-                          lang === 'es'
-                            ? 'Elegir fecha en calendario'
-                            : 'Pick date from calendar'
-                        }
-                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                      />
-                    </label>
-
-                    {activeSlotText.trim() && (
-                      <button
-                        type="button"
-                        onClick={handleClearActiveSlot}
-                        aria-label={
-                          lang === 'es' ? 'Limpiar opción' : 'Clear option'
-                        }
-                        className="flex h-7 w-7 items-center justify-center rounded-md border border-[#24332D] text-[#8FA49C] hover:text-[#F3F7F5]"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* In-Person Mon-Fri General Scheduling Rule Warning if Weekends toggled ON */}
-                {call.includeWeekends &&
-                  (() => {
-                    const m = resolveModalityFromContext(call.visitType, nodeId);
-                    return m === 'in_person' || m === 'vow';
-                  })() && (
-                    <p className="rounded-lg border border-amber-500/45 bg-[#21190B] px-2.5 py-1.5 text-[11px] leading-snug text-[#FEF3C7]">
-                      {lang === 'es'
-                        ? 'Regla CareLink: citas In-Person son solo Lunes–Viernes (desactiva Sáb/Dom salvo excepción).'
-                        : 'CareLink Rule: In-Person appts are Monday–Friday only (turn Weekends OFF unless approved exception).'}
-                    </p>
-                  )}
-
-                {/* 14-Day Horizontal Carousel */}
-                <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-1.5 overflow-x-auto pb-0.5">
-                  {upcomingDays.map((d) => {
-                    const isSelected = activeMeta.dateIso === d.iso;
-                    return (
-                      <button
-                        key={d.iso}
-                        type="button"
-                        onClick={() => handleSelectDateIso(d.iso)}
-                        className={`flex min-h-[48px] min-w-[58px] shrink-0 flex-col items-center justify-center rounded-xl border px-2 py-1.5 transition-colors ${
-                          isSelected
-                            ? 'border-[#10B981] bg-[#132921] text-[#ECFDF5]'
-                            : d.isWeekend
-                              ? 'border-amber-500/30 bg-[#19150D] text-[#E5C98E] hover:border-amber-500/60'
-                              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
-                        }`}
-                      >
-                        <span
-                          className={`text-[10px] font-semibold leading-none ${
-                            isSelected
-                              ? 'text-[#34D399]'
-                              : d.isWeekend
-                                ? 'text-[#FBBF24]'
-                                : 'text-[#8FA49C]'
-                          }`}
-                        >
-                          {d.isToday
-                            ? lang === 'es'
-                              ? 'Hoy'
-                              : 'Today'
-                            : d.weekdayShort}
-                        </span>
-                        <span className="mt-1 font-mono text-[11px] font-semibold leading-none tabular-nums whitespace-nowrap">
-                          {d.monthDayShort}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Time Blocks + Custom Time */}
-                <div className="grid grid-cols-4 gap-1.5">
-                  {OFFICIAL_TIME_BLOCKS.map((blk) => {
-                    const isSelected = activeMeta.block === blk.id;
-                    return (
-                      <button
-                        key={blk.id}
-                        type="button"
-                        onClick={() => handleSelectBlock(blk.id)}
-                        className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl border px-1 py-1 text-center transition-colors ${
-                          isSelected
-                            ? 'border-[#10B981] bg-[#132921] text-[#ECFDF5]'
-                            : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
-                        }`}
-                      >
-                        <span className="text-[11px] font-semibold leading-tight">
-                          {lang === 'es' ? blk.nameEs : blk.nameEn}
-                        </span>
-                        <span
-                          className={`mt-0.5 font-mono text-[9.5px] tabular-nums whitespace-nowrap ${
-                            isSelected ? 'text-[#34D399]' : 'text-[#8FA49C]'
-                          }`}
-                        >
-                          {blk.shortRange}
-                        </span>
-                      </button>
-                    );
-                  })}
-
+                ).map((opt) => (
                   <button
+                    key={opt.id}
                     type="button"
-                    onClick={() =>
-                      handleSelectBlock(
-                        activeMeta.block === 'custom' ? '' : 'custom'
-                      )
-                    }
-                    className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl border px-1 py-1 text-center transition-colors ${
-                      activeMeta.block === 'custom'
-                        ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
-                        : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
+                    onClick={() => handleOpenSlotModal(opt.id)}
+                    className={`flex min-h-[68px] min-w-0 flex-col justify-between rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                      opt.value
+                        ? 'border-[#10B981]/65 bg-[#12261F] hover:border-[#10B981]'
+                        : 'border-[#24332D] bg-[#0B0F0E] hover:border-[#10B981]/50'
                     }`}
                   >
-                    <Clock className="h-3.5 w-3.5" />
-                    <span className="mt-0.5 text-[10px] font-semibold leading-tight">
-                      {lang === 'es' ? 'Hora' : 'Custom'}
-                    </span>
-                  </button>
-                </div>
-
-                {activeMeta.block === 'custom' && (
-                  <input
-                    type="text"
-                    value={activeMeta.customTime}
-                    onChange={(e) => handleCustomTimeChange(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') e.currentTarget.blur();
-                    }}
-                    placeholder={
-                      lang === 'es'
-                        ? 'Ej. 10:00 AM – 11:00 AM'
-                        : 'e.g. 10:00 AM – 11:00 AM'
-                    }
-                    className="h-9 w-full rounded-lg border border-[#10B981]/50 bg-[#0B0F0E] px-2.5 font-mono text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-                  />
-                )}
-
-                {/* Direct Manual Text Input */}
-                <input
-                  type="text"
-                  value={activeSlotText}
-                  onChange={(e) =>
-                    handleManualSlotInput(activeSlot, e.target.value)
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') e.currentTarget.blur();
-                  }}
-                  placeholder={
-                    scriptLang === 'es'
-                      ? 'O escribe manualmente: jueves, 14 de mayo, de 8:00 AM a 12:00 PM'
-                      : 'Or type manually: Thursday, May 14, 8:00 AM – 12:00 PM'
-                  }
-                  className="h-9 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 font-mono text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
-                />
-
-                {/* Smart Next Action Row */}
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {activeSlot === 'slot1' && slot1HasData && !slot2HasData && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveSlot('slot2')}
-                      className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#10B981]/50 bg-[#12261F] px-3 text-xs font-semibold text-[#34D399] hover:bg-[#173329]"
-                    >
-                      <span>
-                        {lang === 'es'
-                          ? 'Ahora elegir Opción 2 →'
-                          : 'Now pick Option 2 →'}
+                    <div className="flex w-full items-center justify-between gap-1.5">
+                      <span className="text-[11px] font-semibold text-[#E2ECE7]">
+                        {opt.title}
                       </span>
-                    </button>
-                  )}
-
-                  {!holdState.active && (
-                    <button
-                      type="button"
-                      onClick={handleResumeAndOffer}
-                      className={`flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-colors ${
-                        anySlotHasData
-                          ? 'bg-[#10B981] text-[#051B14] hover:bg-[#34D399]'
-                          : 'border border-[#24332D] bg-[#141D1A] text-[#D1DDD8] hover:border-[#10B981]/50'
+                      <span
+                        className={`inline-flex items-center gap-1 font-mono text-[10px] font-semibold ${
+                          opt.value ? 'text-[#34D399]' : 'text-[#7CC7A8]'
+                        }`}
+                      >
+                        {opt.value ? (
+                          <Check className="h-3.5 w-3.5" />
+                        ) : (
+                          <Calendar className="h-3.5 w-3.5" />
+                        )}
+                      </span>
+                    </div>
+                    <span
+                      className={`mt-1 line-clamp-2 w-full font-mono text-[11px] leading-snug tabular-nums ${
+                        opt.value
+                          ? 'font-semibold text-[#ECFDF5]'
+                          : 'text-[#6E857C]'
                       }`}
                     >
-                      <span>
-                        {bothSlotsFilled
-                          ? lang === 'es'
-                            ? 'Listo, leer las 2 opciones'
-                            : 'Ready, read both options'
-                          : lang === 'es'
-                            ? 'Pasar a leer opciones'
-                            : 'Go to offer script'}
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
+                      {opt.value ||
+                        (lang === 'es'
+                          ? 'Tocar para elegir...'
+                          : 'Tap to pick...')}
+                    </span>
+                  </button>
+                ))}
               </div>
+
+              {!holdState.active && (
+                <button
+                  type="button"
+                  onClick={handleResumeAndOffer}
+                  className={`flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-colors ${
+                    anySlotHasData
+                      ? 'bg-[#10B981] text-[#051B14] hover:bg-[#34D399]'
+                      : 'border border-[#24332D] bg-[#141D1A] text-[#D1DDD8] hover:border-[#10B981]/50'
+                  }`}
+                >
+                  <span>
+                    {bothSlotsFilled
+                      ? lang === 'es'
+                        ? 'Listo, leer las 2 opciones'
+                        : 'Ready, read both options'
+                      : lang === 'es'
+                        ? 'Pasar a leer opciones'
+                        : 'Go to offer script'}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
+
+            {/* AUTOMATIC CONTEXTUAL CARELINK / MATRIX / HEALTHTAP SEARCH CARD */}
+            <CareLinkStep7Card
+              lang={lang}
+              memberState={call.memberState}
+              visitType={call.visitType}
+              nodeId={nodeId}
+              onSelectState={(memberState) => onUpdateCall({ memberState })}
+              onOpenFullGuide={onOpenCareLinkGuide}
+            />
           </div>
         )}
 
@@ -1394,6 +1140,18 @@ export function FastSchedulePicker({
                 </button>
               </div>
             )}
+            {/* Time Blocks Rule Only (while offering the 2 slots) */}
+            <QaProbingBar
+              lang={lang}
+              scriptLang={scriptLang}
+              nodeId={nodeId}
+              call={call}
+              members={members}
+              mode="blocks-only"
+              onUpdateCall={onUpdateCall}
+              onJumpNode={onJumpNode}
+              onAddHouseholdMember={onAddHouseholdMember}
+            />
           </div>
         )}
 
@@ -1444,91 +1202,23 @@ export function FastSchedulePicker({
                     ? 'Informe al miembro que el equipo de atención puede ayudarlo con los problemas de conexión.'
                     : 'Let the member know the care team can help with connection problems.'}
                 </p>
-                {showB2bPrompt && (
-                  <div className="mt-3 border-t border-[#1F2D27] pt-3">
-                    <span className="mb-1 block text-[11px] font-semibold text-[#7CC7A8]">
-                      {scriptLang === 'es'
-                        ? 'Otro miembro en casa (B2B)'
-                        : 'Another household member (B2B)'}
-                    </span>
-                    <p>
-                      {scriptLang === 'es'
-                        ? 'Por cierto, ¿vive algún otro miembro de Clover Health en su casa que también desee programar una visita?'
-                        : 'By the way, does any other Clover Health member live in your home who would also like to schedule a visit?'}
-                    </p>
-                  </div>
-                )}
               </div>
             )}
 
-            {/* Home-Arrival Spoken Teleprompter (In-Home / Video on Wheels / iPad Delivery) */}
-            {!isVirtual && !isScriptCustomized && isHomeArrival && (
-              <div
-                className={`w-full min-w-0 rounded-xl border border-[#212E29] bg-[#111816] px-4 py-3.5 text-[#F3F7F5] lg:px-6 lg:py-5 ${mobileTeleprompterClass} lg:text-[19px] lg:leading-[1.65]`}
-              >
-                {isDelivery && (
-                  <p className="mb-3 border-b border-[#1F2D27] pb-3">
+            {/* Non-Virtual Official Context Note (Delivery / In-Home; spoken pets/parking/GA/B2B scripts live directly with their check buttons below) */}
+            {!isVirtual && !isScriptCustomized && (isDelivery || isInHome) && (
+              <div className="rounded-xl border border-[#212E29] bg-[#111816] px-4 py-3 text-sm leading-relaxed text-[#E2ECE7]">
+                {isDelivery ? (
+                  <p>
                     {scriptLang === 'es'
                       ? 'Un miembro de nuestro equipo le llevará una tableta y le ayudará a conectarse. El proveedor de atención se unirá a la visita por video.'
                       : 'A member of our team will bring a tablet and help you connect. The care provider will join the visit by video.'}
                   </p>
-                )}
-
-                <span className="mb-1.5 block text-[11px] font-semibold text-[#34D399]">
-                  {scriptLang === 'es'
-                    ? 'Seguridad de la enfermera y acceso al hogar'
-                    : 'Nurse safety & home access'}
-                </span>
-
-                <p>
-                  {scriptLang === 'es'
-                    ? 'Para la seguridad de nuestras enfermeras, ¿tiene mascotas en casa? Si es así, le pedimos amablemente mantenerlas en otra habitación o en un área segura durante la visita.'
-                    : 'For the safety of our nurses, do you have any pets in the home? If so, we kindly ask that they be kept in another room or a secure area during the visit.'}
-                </p>
-
-                <p className="mt-2">
-                  {scriptLang === 'es'
-                    ? 'Además, para facilitar la llegada de la enfermera, ¿hay estacionamiento disponible o algún código de portón, timbre o indicación especial para entrar a su casa?'
-                    : 'Also, to help our nurse arrive smoothly, is there easy parking available or any gate code, buzzer, or special instructions to access your home?'}
-                </p>
-
-                {showGaWeaponsPrompt && (
-                  <div className="mt-3 border-t border-[#1F2D27] pt-3">
-                    <span className="mb-1 block text-[11px] font-semibold text-[#FBBF24]">
-                      {scriptLang === 'es'
-                        ? 'Georgia — Seguridad de nuestras enfermeras'
-                        : 'Georgia — Nurse safety check'}
-                    </span>
-                    <p>
-                      {scriptLang === 'es'
-                        ? 'Y como verificación estándar de seguridad en Georgia para nuestras enfermeras, ¿hay armas de fuego o armas en el hogar? Si es así, le pedimos amablemente mantenerlas guardadas en un lugar seguro durante la visita.'
-                        : 'And as a standard safety check in Georgia for our nurses, are there any firearms or weapons in the home? If so, we kindly ask that they remain safely secured and put away during the visit.'}
-                    </p>
-                  </div>
-                )}
-
-                {showB2bPrompt && (
-                  <div className="mt-3 border-t border-[#1F2D27] pt-3">
-                    <span className="mb-1 block text-[11px] font-semibold text-[#7CC7A8]">
-                      {scriptLang === 'es'
-                        ? 'Otro miembro en casa (B2B)'
-                        : 'Another household member (B2B)'}
-                    </span>
-                    <p>
-                      {scriptLang === 'es'
-                        ? 'Por cierto, ¿vive algún otro miembro de Clover Health en su casa que también desee programar una visita?'
-                        : 'By the way, does any other Clover Health member live in your home who would also like to schedule a visit?'}
-                    </p>
-                  </div>
-                )}
-
-                {isInHome && (
-                  <p
-                    className={`mt-3 italic text-[#7CC7A8] lg:text-[14px] ${mobileInstructionClass}`}
-                  >
+                ) : (
+                  <p className="italic text-[#7CC7A8]">
                     {scriptLang === 'es'
-                      ? 'Declaración de consentimiento: solo para visitas virtuales y con Video on Wheels — confirma la dirección abajo y pasa directo al Paso 8.'
-                      : 'Telehealth Consent applies to Virtual and Video on Wheels ONLY — confirm the address below and proceed to Step 8.'}
+                      ? 'Declaración de consentimiento: solo para visitas virtuales y con Video on Wheels — confirma la dirección, realiza las preguntas QA abajo y pasa directo al Paso 8.'
+                      : 'Telehealth Consent applies to Virtual and Video on Wheels ONLY — confirm the address, complete the guided QA questions below, and proceed to Step 8.'}
                   </p>
                 )}
               </div>
@@ -1825,21 +1515,378 @@ export function FastSchedulePicker({
                 </div>
               )}
             </div>
+            {/* Unified Spoken Nurse-Safety, Parking, GA Weapons, B2B & Virtual Tech Probing Checklist */}
+            <QaProbingBar
+              lang={lang}
+              scriptLang={scriptLang}
+              nodeId={nodeId}
+              call={call}
+              members={members}
+              mode="full"
+              onUpdateCall={onUpdateCall}
+              onJumpNode={onJumpNode}
+              onAddHouseholdMember={onAddHouseholdMember}
+            />
           </div>
         )}
-
-        {/* Always-Visible Contextual QA Probing Chips, Time Blocks Rule, Tech Check & B2B Rules */}
-        <QaProbingBar
-          lang={lang}
-          scriptLang={scriptLang}
-          nodeId={nodeId}
-          call={call}
-          members={members}
-          onUpdateCall={onUpdateCall}
-          onJumpNode={onJumpNode}
-          onAddHouseholdMember={onAddHouseholdMember}
-        />
       </div>
+
+      {/* FLOATING SLOT PICKER MODAL (Option 1 -> Auto-Advance to Option 2) */}
+      {slotModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            lang === 'es'
+              ? 'Elegir fecha y bloque horario'
+              : 'Pick appointment date and time block'
+          }
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm lg:items-center lg:p-4"
+          onClick={() => setSlotModalOpen(false)}
+        >
+          <div
+            className="w-full max-h-[88dvh] overflow-y-auto rounded-t-2xl border-t border-[#24332D] bg-[#111816] px-4 pb-5 pt-3 shadow-2xl pb-safe lg:max-w-md lg:rounded-2xl lg:border lg:p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Mobile Drag Handle */}
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#2B3E37] lg:hidden" />
+
+            {/* Modal Header: Option 1 / Option 2 Tabs + Close */}
+            <div className="flex items-center justify-between gap-2 border-b border-[#212E29] pb-3">
+              <div className="grid flex-1 grid-cols-2 gap-1.5 rounded-xl border border-[#212E29] bg-[#0B0F0E] p-1">
+                {(
+                  [
+                    {
+                      id: 'slot1' as const,
+                      label: lang === 'es' ? 'Opción 1' : 'Option 1',
+                      done: slot1HasData,
+                    },
+                    {
+                      id: 'slot2' as const,
+                      label: lang === 'es' ? 'Opción 2' : 'Option 2',
+                      done: slot2HasData,
+                    },
+                  ] as const
+                ).map((tab) => {
+                  const active = activeSlot === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveSlot(tab.id);
+                        setAutoAdvanceMsg(false);
+                      }}
+                      className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold whitespace-nowrap transition-colors ${
+                        active
+                          ? 'bg-[#152B23] text-[#34D399]'
+                          : tab.done
+                            ? 'text-[#D1DDD8] hover:text-[#F3F7F5]'
+                            : 'text-[#8FA49C] hover:text-[#F3F7F5]'
+                      }`}
+                    >
+                      {tab.done && (
+                        <Check className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                      )}
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSlotModalOpen(false)}
+                aria-label={lang === 'es' ? 'Cerrar' : 'Close'}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Auto-advance visual cue when Option 1 completes */}
+            {autoAdvanceMsg && activeSlot === 'slot2' && (
+              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-[#10B981]/45 bg-[#10221B] px-3 py-1.5 text-[11px] font-medium text-[#34D399]">
+                <span className="truncate">
+                  {lang === 'es'
+                    ? 'Opción 1 guardada ✓ · Ahora elige Opción 2'
+                    : 'Option 1 saved ✓ · Now pick Option 2'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSlot('slot1');
+                    setAutoAdvanceMsg(false);
+                  }}
+                  className="shrink-0 font-semibold underline"
+                >
+                  {lang === 'es' ? 'Editar 1' : 'Edit 1'}
+                </button>
+              </div>
+            )}
+
+            {/* Modal Body: Controls + 14-Day Strip + Blocks + Manual Field */}
+            <div className="mt-3 space-y-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-[#D1DDD8]">
+                  {activeSlot === 'slot1'
+                    ? lang === 'es'
+                      ? 'Elige día y bloque para Opción 1'
+                      : 'Pick day & block for Option 1'
+                    : lang === 'es'
+                      ? 'Elige día y bloque para Opción 2'
+                      : 'Pick day & block for Option 2'}
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateCall({ includeWeekends: !call.includeWeekends })
+                    }
+                    className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                      call.includeWeekends
+                        ? 'border-amber-500/50 bg-[#21190B] text-[#FBBF24]'
+                        : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
+                    }`}
+                  >
+                    <span>{lang === 'es' ? 'Sáb/Dom' : 'Weekends'}</span>
+                    <span>{call.includeWeekends ? 'ON' : 'OFF'}</span>
+                  </button>
+
+                  <label className="relative inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 text-[11px] font-medium text-[#D1DDD8] whitespace-nowrap hover:border-[#10B981]/50">
+                    <Calendar className="h-3.5 w-3.5 text-[#34D399]" />
+                    <span>{lang === 'es' ? 'Calendario' : 'Calendar'}</span>
+                    <input
+                      ref={dateInputRef}
+                      type="date"
+                      value={activeMeta.dateIso}
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          handleSelectDateIso(e.target.value);
+                        }
+                      }}
+                      aria-label={
+                        lang === 'es'
+                          ? 'Elegir fecha en calendario'
+                          : 'Pick date from calendar'
+                      }
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    />
+                  </label>
+
+                  {activeSlotText.trim() && (
+                    <button
+                      type="button"
+                      onClick={handleClearActiveSlot}
+                      aria-label={
+                        lang === 'es' ? 'Limpiar opción' : 'Clear option'
+                      }
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* In-Person Mon-Fri General Scheduling Rule Warning if Weekends toggled ON */}
+              {call.includeWeekends &&
+                (() => {
+                  const m = resolveModalityFromContext(call.visitType, nodeId);
+                  return m === 'in_person' || m === 'vow';
+                })() && (
+                  <p className="rounded-lg border border-amber-500/45 bg-[#21190B] px-2.5 py-1.5 text-[11px] leading-snug text-[#FEF3C7]">
+                    {lang === 'es'
+                      ? 'Regla CareLink: citas In-Person son solo Lunes–Viernes (desactiva Sáb/Dom salvo excepción).'
+                      : 'CareLink Rule: In-Person appts are Monday–Friday only (turn Weekends OFF unless approved exception).'}
+                  </p>
+                )}
+
+              {/* 14-Day Horizontal Carousel */}
+              <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-1.5 overflow-x-auto pb-1">
+                {upcomingDays.map((d) => {
+                  const isSelected = activeMeta.dateIso === d.iso;
+                  return (
+                    <button
+                      key={d.iso}
+                      type="button"
+                      onClick={() => handleSelectDateIso(d.iso)}
+                      className={`flex min-h-[54px] min-w-[62px] shrink-0 flex-col items-center justify-center rounded-xl border px-2 py-1.5 transition-colors ${
+                        isSelected
+                          ? 'border-[#10B981] bg-[#132921] text-[#ECFDF5]'
+                          : d.isWeekend
+                            ? 'border-amber-500/30 bg-[#19150D] text-[#E5C98E] hover:border-amber-500/60'
+                            : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
+                      }`}
+                    >
+                      <span
+                        className={`text-[10px] font-semibold leading-none ${
+                          isSelected
+                            ? 'text-[#34D399]'
+                            : d.isWeekend
+                              ? 'text-[#FBBF24]'
+                              : 'text-[#8FA49C]'
+                        }`}
+                      >
+                        {d.isToday
+                          ? lang === 'es'
+                            ? 'Hoy'
+                            : 'Today'
+                          : d.weekdayShort}
+                      </span>
+                      <span className="mt-1 font-mono text-xs font-semibold leading-none tabular-nums whitespace-nowrap">
+                        {d.monthDayShort}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Time Blocks + Custom Time */}
+              <div className="grid grid-cols-4 gap-1.5">
+                {OFFICIAL_TIME_BLOCKS.map((blk) => {
+                  const isSelected = activeMeta.block === blk.id;
+                  return (
+                    <button
+                      key={blk.id}
+                      type="button"
+                      onClick={() => handleSelectBlock(blk.id)}
+                      className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl border px-1 py-1 text-center transition-colors ${
+                        isSelected
+                          ? 'border-[#10B981] bg-[#132921] text-[#ECFDF5]'
+                          : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
+                      }`}
+                    >
+                      <span className="text-[11px] font-semibold leading-tight">
+                        {lang === 'es' ? blk.nameEs : blk.nameEn}
+                      </span>
+                      <span
+                        className={`mt-0.5 font-mono text-[9.5px] tabular-nums whitespace-nowrap ${
+                          isSelected ? 'text-[#34D399]' : 'text-[#8FA49C]'
+                        }`}
+                      >
+                        {blk.shortRange}
+                      </span>
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSelectBlock(
+                      activeMeta.block === 'custom' ? '' : 'custom'
+                    )
+                  }
+                  className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl border px-1 py-1 text-center transition-colors ${
+                    activeMeta.block === 'custom'
+                      ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
+                      : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
+                  }`}
+                >
+                  <Clock className="h-3.5 w-3.5" />
+                  <span className="mt-0.5 text-[10px] font-semibold leading-tight">
+                    {lang === 'es' ? 'Hora' : 'Custom'}
+                  </span>
+                </button>
+              </div>
+
+              {activeMeta.block === 'custom' && (
+                <input
+                  type="text"
+                  value={activeMeta.customTime}
+                  onChange={(e) => handleCustomTimeChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') e.currentTarget.blur();
+                  }}
+                  placeholder={
+                    lang === 'es'
+                      ? 'Ej. 10:00 AM – 11:00 AM'
+                      : 'e.g. 10:00 AM – 11:00 AM'
+                  }
+                  className="h-10 w-full rounded-lg border border-[#10B981]/50 bg-[#0B0F0E] px-3 font-mono text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
+                />
+              )}
+
+              {/* Direct Manual Text Input */}
+              <input
+                type="text"
+                value={activeSlotText}
+                onChange={(e) =>
+                  handleManualSlotInput(activeSlot, e.target.value)
+                }
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') e.currentTarget.blur();
+                }}
+                placeholder={
+                  scriptLang === 'es'
+                    ? 'O escribe manualmente: jueves, 14 de mayo, de 8:00 AM a 12:00 PM'
+                    : 'Or type manually: Thursday, May 14, 8:00 AM – 12:00 PM'
+                }
+                className="h-10 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] px-3 font-mono text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
+              />
+            </div>
+
+            {/* Modal Footer Actions */}
+            <div className="mt-4 flex items-center gap-2 border-t border-[#212E29] pt-3">
+              {holdState.active && anySlotHasData ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSlotModalOpen(false)}
+                    className="min-h-[44px] rounded-xl border border-[#24332D] bg-[#0B0F0E] px-4 text-xs font-semibold text-[#D1DDD8] hover:text-[#F3F7F5]"
+                  >
+                    {lang === 'es' ? 'Cerrar' : 'Close'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResumeAndOffer}
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-4 text-xs font-semibold text-[#051B14] transition-colors hover:bg-[#34D399]"
+                  >
+                    <Play className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      {lang === 'es'
+                        ? `Retomar y leer (${formatHoldDuration(holdState.elapsedSec)}) →`
+                        : `Resume & read (${formatHoldDuration(holdState.elapsedSec)}) →`}
+                    </span>
+                  </button>
+                </>
+              ) : bothSlotsFilled ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSlotModalOpen(false)}
+                    className="min-h-[44px] rounded-xl border border-[#24332D] bg-[#0B0F0E] px-4 text-xs font-semibold text-[#D1DDD8] hover:text-[#F3F7F5]"
+                  >
+                    {lang === 'es' ? 'Listo' : 'Done'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResumeAndOffer}
+                    className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-4 text-xs font-semibold text-[#051B14] transition-colors hover:bg-[#34D399]"
+                  >
+                    <span>
+                      {lang === 'es'
+                        ? 'Leer las 2 opciones'
+                        : 'Read both options'}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setSlotModalOpen(false)}
+                  className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#10B981] px-4 text-xs font-semibold text-[#051B14] transition-colors hover:bg-[#34D399]"
+                >
+                  {lang === 'es' ? 'Listo' : 'Done'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
