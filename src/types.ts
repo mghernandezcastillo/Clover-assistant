@@ -228,6 +228,17 @@ export type VirtualTechCheckStatus =
   | 'failed_reschedule'
   | 'callback';
 
+export type KahunaScenarioId =
+  | 'appointment'
+  | 'account_contact'
+  | 'account_diabetic'
+  | 'account_link'
+  | 'account_aor'
+  | 'account_other'
+  | 'misrouted'
+  | 'downtime'
+  | 'cancellation';
+
 export interface AgentPrefs {
   agentName: string;
   lang: Lang;
@@ -304,5 +315,11 @@ export interface LiveCallState {
   qaCarelinkPhoneAddrConfirmed: boolean;
   qaResultCodeSet: boolean;
   qaAwsDispositionSet: boolean;
+  // Post-call Compliance Reports (Big Kahuna Form 2.0 & Grievances)
+  kahunaScenarios: KahunaScenarioId[];
+  kahunaCompleted: boolean;
+  kahunaEnrollmentEmailSent: boolean;
+  grievanceFlagged: boolean;
+  grievanceEmailSent: boolean;
 }
 

@@ -185,7 +185,9 @@ export function LeftRouteRail({
             const targetNodeId =
               step.stepNumber === 1 && callDirection === 'inbound'
                 ? 'n1-inbound'
-                : step.defaultNodeId;
+                : step.stepNumber === 2 && callDirection === 'inbound'
+                  ? 'n2-pitch-inbound'
+                  : step.defaultNodeId;
 
             return (
               <li key={step.stepNumber}>

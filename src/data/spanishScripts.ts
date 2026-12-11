@@ -149,6 +149,12 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
       text: 'Me estoy comunicando para ver si desea programar su visita de bienestar sin cargo que forma parte de sus beneficios de Clover.\n\nUn proveedor de atención de Clover pasará unos 30 minutos con usted en la comodidad de su propio hogar, para que no tenga que viajar. Puede revisar sus medicamentos, responder sus preguntas y ayudarlo con cualquier atención o apoyo que usted pueda necesitar.\n\nLa visita es una gran oportunidad para controlar su salud general y permitir que nuestros proveedores lo ayuden con cualquier necesidad que pueda tener.\n\nNo tiene costo para usted y los miembros que realicen una visita elegible pueden obtener una recompensa de $150. ¿Le gustaría que lo ayudara a buscar un horario que le convenga?',
     },
   ],
+  'n2-pitch-inbound': [
+    {
+      kind: 'spoken',
+      text: 'Con mucho gusto le explico su visita de bienestar sin cargo que forma parte de sus beneficios de Clover.\n\nUn proveedor de atención de Clover pasará unos 30 minutos con usted en la comodidad de su propio hogar, para que no tenga que viajar. Puede revisar sus medicamentos, responder sus preguntas y ayudarlo con cualquier atención o apoyo que usted pueda necesitar.\n\nLa visita es una gran oportunidad para controlar su salud general y permitir que nuestros proveedores lo ayuden con cualquier necesidad que pueda tener.\n\nNo tiene costo para usted y los miembros que realicen una visita elegible pueden obtener una recompensa de $150. ¿Le gustaría que lo ayudara a buscar un horario que le convenga?',
+    },
+  ],
   'n3-fork': [
     { kind: 'branch', text: '[Si está interesado] ' },
     {

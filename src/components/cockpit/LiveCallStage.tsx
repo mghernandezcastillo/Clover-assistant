@@ -22,6 +22,10 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import {
+  CallComplianceSummary,
+  ComplianceReportTab,
+} from '../../data/complianceReports';
 import { DecisionChoice, DecisionNode } from '../../data/decisionGraph';
 import { VISIT_EXAM_EXAMPLES } from '../../data/spanishScripts';
 import {
@@ -66,6 +70,7 @@ interface LiveCallStageProps {
   call: LiveCallState;
   members: LiveCallState[];
   activeMemberIndex: number;
+  compliance: CallComplianceSummary;
   node: DecisionNode;
   canGoBack: boolean;
   memberInputRef: RefObject<HTMLInputElement | null>;
@@ -77,6 +82,11 @@ interface LiveCallStageProps {
   onSelectHouseholdMember: (idx: number) => void;
   onRemoveHouseholdMember: (idx: number) => void;
   onUpdateCall: (patch: Partial<LiveCallState>) => void;
+  onSetKahunaCompleted: (done: boolean) => void;
+  onSetEnrollmentEmailSent: (sent: boolean) => void;
+  onSetGrievanceFlagged: (flagged: boolean) => void;
+  onSetGrievanceEmailSent: (sent: boolean) => void;
+  onOpenReports: (tab?: ComplianceReportTab) => void;
   onToggleVerifyPoint: (point: string) => void;
   onChoose: (choice: DecisionChoice) => void;
   onGoBack: () => void;
@@ -116,6 +126,7 @@ export function LiveCallStage({
   call,
   members,
   activeMemberIndex,
+  compliance,
   node,
   canGoBack,
   memberInputRef,
@@ -127,6 +138,11 @@ export function LiveCallStage({
   onSelectHouseholdMember,
   onRemoveHouseholdMember,
   onUpdateCall,
+  onSetKahunaCompleted,
+  onSetEnrollmentEmailSent,
+  onSetGrievanceFlagged,
+  onSetGrievanceEmailSent,
+  onOpenReports,
   onToggleVerifyPoint,
   onChoose,
   onGoBack,
@@ -559,6 +575,7 @@ export function LiveCallStage({
 
   const showClinicalChecksTrigger =
     node.id === 'n2-pitch' ||
+    node.id === 'n2-pitch-inbound' ||
     node.id === 'n6-select' ||
     node.id === 'n6-virtual' ||
     node.id === 'n6-virtual-objection' ||
@@ -1081,7 +1098,13 @@ export function LiveCallStage({
                   <QaSystemsChecklist
                     lang={lang}
                     call={call}
+                    compliance={compliance}
                     onUpdateCall={onUpdateCall}
+                    onSetKahunaCompleted={onSetKahunaCompleted}
+                    onSetEnrollmentEmailSent={onSetEnrollmentEmailSent}
+                    onSetGrievanceFlagged={onSetGrievanceFlagged}
+                    onSetGrievanceEmailSent={onSetGrievanceEmailSent}
+                    onOpenReports={onOpenReports}
                   />
 
                   <div className="space-y-2.5 rounded-xl border border-[#212E29] bg-[#111816] p-3 lg:space-y-4 lg:p-5">

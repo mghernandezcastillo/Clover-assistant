@@ -139,11 +139,11 @@ export const DECISION_NODES: DecisionNode[] = [
       },
       {
         id: 'c-inb-explain',
-        labelEn: 'Calling back from voicemail / asks what CCV is → Step 2',
-        labelEs: 'Devuelve llamada o pregunta qué es la visita → Paso 2',
-        hintEn: 'Explain no-cost visit & $150 reward',
-        hintEs: 'Explicar visita sin costo y recompensa de $150',
-        targetNodeId: 'n2-pitch',
+        labelEn: 'Calling back / asks what the visit is → Step 2 (Explain CCV)',
+        labelEs: 'Devuelve llamada o pregunta qué es la visita → Paso 2 (Explicar CCV)',
+        hintEn: 'Explain 30-min no-cost visit & $150 reward (Inbound wording)',
+        hintEs: 'Explicar visita de 30 min sin costo y recompensa de $150',
+        targetNodeId: 'n2-pitch-inbound',
         tone: 'neutral',
       },
       {
@@ -409,6 +409,66 @@ export const DECISION_NODES: DecisionNode[] = [
     ],
     complianceEs: 'Usa lenguaje aprobado: "no-charge wellness visit", "about 30 minutes", "$150 reward" por una "eligible visit". NUNCA digas "cash".',
     complianceEn: 'Approved phrasing: no-charge wellness visit, about 30 minutes, $150 reward for an eligible visit. NEVER say cash.',
+    choices: [
+      {
+        id: 'c-s2-interested',
+        labelEn: 'Interested — "Yes, let’s schedule it"',
+        labelEs: 'Interesado — "Sí, busquemos un horario"',
+        hintEn: 'Step 3 → Straight to Step 5 Verification',
+        hintEs: 'Paso 3 → Directo a Paso 5 Verificación',
+        targetNodeId: 'n3-interested',
+        tone: 'primary',
+      },
+      {
+        id: 'c-s2-unsure',
+        labelEn: 'Unsure / Not interested',
+        labelEs: 'Dudoso / No interesado',
+        hintEn: 'Step 3 → Step 4 (Do NOT repeat pitch)',
+        hintEs: 'Paso 3 → Paso 4 (NO repetir el pitch)',
+        targetNodeId: 'n3-unsure',
+        tone: 'caution',
+      },
+      {
+        id: 'c-s2-faq',
+        labelEn: 'Member asks a specific question / $150 FAQ',
+        labelEs: 'Hace pregunta puntual / Bono $150',
+        hintEn: 'Opens 24 Objections & FAQs on right dock',
+        hintEs: 'Abre Objeciones y FAQs en el panel derecho',
+        openRightTab: 'objections',
+        tone: 'neutral',
+      },
+    ],
+  },
+  {
+    id: 'n2-pitch-inbound',
+    stepNumber: 2,
+    shortLabelEn: 'S2 · Explain CCV (Inbound)',
+    shortLabelEs: 'P2 · Explicar CCV (Inbound)',
+    titleEn: 'Step 2 (Inbound): Explain the Clover Care Visit',
+    titleEs: 'Paso 2 (Inbound): Explicar la Clover Care Visit',
+    segments: [
+      {
+        kind: 'spoken',
+        text: 'I’d be happy to explain your no-charge wellness visit that is part of your Clover benefits.\n\nA Clover care provider will spend about 30 minutes with you to review your medicines, answer your questions, and help with any care or support you may need. We bring the care to you, so there’s no need to travel.\n\nThe visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need.\n\nThere is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
+      },
+    ],
+    memorizeText:
+      'I\'d be happy to explain your no-charge wellness visit that is part of your Clover benefits. A Clover care provider will spend about 30 minutes with you to review your medicines, answer your questions, and help with any care or support you may need. We bring the care to you, so there\'s no need to travel. The visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need. There is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
+    keyTokens: [
+      'no-charge wellness visit',
+      '30 minutes',
+      'review your medicines',
+      'bring the care to you',
+      'no need to travel',
+      'overall health',
+      'no cost',
+      '$150 reward',
+      'eligible visit',
+    ],
+    complianceEs:
+      'Inbound: Primera frase adaptada para llamada entrante y resto oficial intacto ("no-charge wellness visit", "about 30 minutes", "$150 reward" por una "eligible visit"). NUNCA digas "cash".',
+    complianceEn:
+      'Inbound: Opening adapted for incoming calls with the official body intact (no-charge wellness visit, about 30 minutes, $150 reward for an eligible visit). NEVER say cash.',
     choices: [
       {
         id: 'c-s2-interested',

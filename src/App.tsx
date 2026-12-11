@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
   ClipboardList,
   FileText,
+  Flag,
   GitBranch,
   MessageSquareText,
   Settings,
@@ -14,6 +15,10 @@ import {
   CloudUserProfile,
 } from './components/cockpit/AgentSettingsModal';
 import { CareLinkQuickRefModal } from './components/cockpit/CareLinkGuideComponents';
+import {
+  ComplianceReportsModal,
+  NewCallComplianceGuardModal,
+} from './components/cockpit/ComplianceReportsModal';
 import { LeftRouteRail } from './components/cockpit/LeftRouteRail';
 import { LiveCallStage } from './components/cockpit/LiveCallStage';
 import {
@@ -21,6 +26,10 @@ import {
   PWAInstallHeaderButton,
 } from './components/cockpit/PWAInstallControls';
 import { RightDockTab, RightQuickDock } from './components/cockpit/RightQuickDock';
+import {
+  ComplianceReportTab,
+  getCallComplianceSummary,
+} from './data/complianceReports';
 import { DecisionChoice, getNodeById } from './data/decisionGraph';
 import { auth, signInWithGoogle, signOutUser } from './firebase';
 import { usePWAInstall } from './hooks/usePWAInstall';
@@ -36,6 +45,7 @@ import {
 import {
   AgentPrefs,
   CallDirection,
+  KahunaScenarioId,
   Lang,
   LiveCallState,
   MobileModule,
@@ -83,6 +93,10 @@ export default function App() {
   const [mobileModule, setMobileModule] = useState<MobileModule>('script');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [careLinkGuideOpen, setCareLinkGuideOpen] = useState(false);
+  const [reportsModalOpen, setReportsModalOpen] = useState(false);
+  const [reportsModalTab, setReportsModalTab] =
+    useState<ComplianceReportTab>('kahuna');
+  const [newCallGuardOpen, setNewCallGuardOpen] = useState(false);
   const [faqQuery, setFaqQuery] = useState('');
 
   const [cloudUser, setCloudUser] = useState<CloudUserProfile | null>(null);
@@ -275,6 +289,10 @@ export default function App() {
   const call = members[safeMemberIndex] ?? members[0];
   const lang: Lang = prefs.lang;
   const activeNode = getNodeById(call.activeNodeId);
+  const compliance = useMemo(
+    () => getCallComplianceSummary(members),
+    [members]
+  );
 
   const updateActiveMember = useCallback(
     (updater: (prev: LiveCallState) => LiveCallState) => {
@@ -422,8 +440,20 @@ export default function App() {
     (direction: CallDirection) => {
       setPrefs((prev) => ({ ...prev, callDirection: direction }));
       const nextEntryNodeId = direction === 'inbound' ? 'n1-inbound' : 'n1-entry';
+      const nextStep2NodeId =
+        direction === 'inbound' ? 'n2-pitch-inbound' : 'n2-pitch';
       updateActiveMember((prev) => {
         const currentStep = getNodeById(prev.activeNodeId).stepNumber;
+        if (currentStep === 2 && (prev.activeNodeId === 'n2-pitch' || prev.activeNodeId === 'n2-pitch-inbound')) {
+          return {
+            ...prev,
+            activeNodeId: nextStep2NodeId,
+            trail:
+              prev.trail.length <= 1
+                ? [nextStep2NodeId]
+                : [...prev.trail.slice(0, -1), nextStep2NodeId],
+          };
+        }
         if (currentStep !== 1) return prev;
         if (
           prev.activeNodeId === 'n1-entry' ||
@@ -446,7 +476,9 @@ export default function App() {
     [updateActiveMember]
   );
 
-  const handleNewCall = useCallback(() => {
+  const executeNewCall = useCallback(() => {
+    setNewCallGuardOpen(false);
+    setReportsModalOpen(false);
     setMembers([createInitialCallState(prefsRef.current.callDirection)]);
     setActiveMemberIndex(0);
     setFaqQuery('');
@@ -457,6 +489,80 @@ export default function App() {
         memberInputRef.current?.focus();
       }, 30);
     }
+  }, []);
+
+  const handleNewCall = useCallback(() => {
+    if (compliance.pendingCount > 0) {
+      setNewCallGuardOpen(true);
+      return;
+    }
+    executeNewCall();
+  }, [compliance.pendingCount, executeNewCall]);
+
+  const handleOpenReports = useCallback(
+    (preferredTab?: ComplianceReportTab) => {
+      const autoTab: ComplianceReportTab =
+        preferredTab ??
+        compliance.pendingItems[0]?.targetTab ??
+        (compliance.grievanceFlagged ? 'grievance' : 'kahuna');
+      setReportsModalTab(autoTab);
+      setNewCallGuardOpen(false);
+      setReportsModalOpen(true);
+    },
+    [compliance.grievanceFlagged, compliance.pendingItems]
+  );
+
+  const handleToggleKahunaScenario = useCallback(
+    (scenarioId: KahunaScenarioId) => {
+      setMembers((prevMembers) => {
+        const exists = prevMembers.some((m) =>
+          (m.kahunaScenarios ?? []).includes(scenarioId)
+        );
+        return prevMembers.map((m) => {
+          const current = m.kahunaScenarios ?? [];
+          const next = exists
+            ? current.filter((id) => id !== scenarioId)
+            : current.includes(scenarioId)
+              ? current
+              : [...current, scenarioId];
+          return {
+            ...m,
+            kahunaScenarios: next,
+            kahunaCompleted: exists ? m.kahunaCompleted : false,
+          };
+        });
+      });
+    },
+    []
+  );
+
+  const handleSetKahunaCompleted = useCallback((done: boolean) => {
+    setMembers((prev) => prev.map((m) => ({ ...m, kahunaCompleted: done })));
+  }, []);
+
+  const handleSetEnrollmentEmailSent = useCallback((sent: boolean) => {
+    setMembers((prev) =>
+      prev.map((m) => ({ ...m, kahunaEnrollmentEmailSent: sent }))
+    );
+  }, []);
+
+  const handleSetGrievanceFlagged = useCallback((flagged: boolean) => {
+    setMembers((prev) =>
+      prev.map((m) => ({
+        ...m,
+        grievanceFlagged: flagged,
+        grievanceEmailSent: flagged ? m.grievanceEmailSent : false,
+      }))
+    );
+  }, []);
+
+  const handleSetGrievanceEmailSent = useCallback((sent: boolean) => {
+    setMembers((prev) =>
+      prev.map((m) => ({
+        ...m,
+        grievanceEmailSent: sent,
+      }))
+    );
   }, []);
 
   const handleToggleVerifyPoint = useCallback(
@@ -549,6 +655,9 @@ export default function App() {
         // Third-party verbal consent granted
         if (choice.id === 'c-tp-continue') {
           patch.thirdPartyVerbalConsent = true;
+          if (prefsRef.current.callDirection === 'inbound') {
+            targetId = 'n2-pitch-inbound';
+          }
         }
 
         // Smart routing after Slot Taken recovery
@@ -668,7 +777,14 @@ export default function App() {
   // Global live-call keyboard shortcuts (1-4 branch select, Alt+Left/Backspace back, / objections search)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || settingsOpen) return;
+      if (
+        e.metaKey ||
+        e.ctrlKey ||
+        settingsOpen ||
+        reportsModalOpen ||
+        newCallGuardOpen
+      )
+        return;
 
       const target = e.target as HTMLElement | null;
       const isTyping =
@@ -716,6 +832,8 @@ export default function App() {
     call.trail.length,
     handleChoice,
     handleGoBack,
+    newCallGuardOpen,
+    reportsModalOpen,
     settingsOpen,
   ]);
 
@@ -880,8 +998,42 @@ export default function App() {
           ))}
         </nav>
 
-        {/* Zone 3: PWA Install + Settings Gear + Primary Action CTA */}
+        {/* Zone 3: Compact Reports Trigger + PWA Install + Settings Gear + Primary Action CTA */}
         <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
+          <button
+            type="button"
+            onClick={() => handleOpenReports()}
+            aria-label={
+              lang === 'es'
+                ? 'Reportes: Big Kahuna 2.0 y Quejas'
+                : 'Reports: Big Kahuna 2.0 & Grievances'
+            }
+            title={
+              compliance.pendingCount > 0
+                ? lang === 'es'
+                  ? `Reportes pendientes (${compliance.pendingCount}): Kahuna 2.0 / Quejas`
+                  : `Pending reports (${compliance.pendingCount}): Kahuna 2.0 / Grievances`
+                : lang === 'es'
+                  ? 'Big Kahuna 2.0 y Quejas (Grievances)'
+                  : 'Big Kahuna 2.0 & Grievances'
+            }
+            className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold whitespace-nowrap transition-colors lg:h-9 lg:px-2.5 ${
+              compliance.pendingCount > 0
+                ? 'border-amber-500/60 bg-[#21190B] text-[#FBBF24] hover:bg-[#2B210E]'
+                : 'border-[#24332D] bg-[#111816] text-[#D1DDD8] hover:bg-[#1C2925]'
+            }`}
+          >
+            <Flag className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden sm:inline">
+              {lang === 'es' ? 'Reportes' : 'Reports'}
+            </span>
+            {compliance.pendingCount > 0 && (
+              <span className="font-mono text-[11px] font-bold tabular-nums">
+                {compliance.pendingCount}
+              </span>
+            )}
+          </button>
+
           <PWAInstallHeaderButton pwa={pwa} lang={lang} />
           <button
             type="button"
@@ -968,6 +1120,7 @@ export default function App() {
             call={call}
             members={members}
             activeMemberIndex={safeMemberIndex}
+            compliance={compliance}
             node={activeNode}
             canGoBack={call.trail.length > 1}
             memberInputRef={memberInputRef}
@@ -979,6 +1132,11 @@ export default function App() {
             onSelectHouseholdMember={handleSelectHouseholdMember}
             onRemoveHouseholdMember={handleRemoveHouseholdMember}
             onUpdateCall={handleUpdateCall}
+            onSetKahunaCompleted={handleSetKahunaCompleted}
+            onSetEnrollmentEmailSent={handleSetEnrollmentEmailSent}
+            onSetGrievanceFlagged={handleSetGrievanceFlagged}
+            onSetGrievanceEmailSent={handleSetGrievanceEmailSent}
+            onOpenReports={handleOpenReports}
             onToggleVerifyPoint={handleToggleVerifyPoint}
             onChoose={handleChoice}
             onGoBack={handleGoBack}
@@ -1004,6 +1162,7 @@ export default function App() {
             call={call}
             members={members}
             activeMemberIndex={safeMemberIndex}
+            compliance={compliance}
             activeTab={rightDockTab}
             faqQuery={faqQuery}
             faqSearchRef={faqSearchRef}
@@ -1012,6 +1171,11 @@ export default function App() {
             onToggleVerifyPoint={handleToggleVerifyPoint}
             onClearVerifyPoints={handleClearVerifyPoints}
             onUpdateCall={handleUpdateCall}
+            onSetKahunaCompleted={handleSetKahunaCompleted}
+            onSetEnrollmentEmailSent={handleSetEnrollmentEmailSent}
+            onSetGrievanceFlagged={handleSetGrievanceFlagged}
+            onSetGrievanceEmailSent={handleSetGrievanceEmailSent}
+            onOpenReports={handleOpenReports}
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenCareLinkGuide={() => setCareLinkGuideOpen(true)}
             onNewCall={handleNewCall}
@@ -1086,6 +1250,28 @@ export default function App() {
         activeState={call.memberState}
         activeVisitType={call.visitType}
         onClose={() => setCareLinkGuideOpen(false)}
+      />
+
+      <ComplianceReportsModal
+        open={reportsModalOpen}
+        initialTab={reportsModalTab}
+        lang={lang}
+        compliance={compliance}
+        onToggleKahunaScenario={handleToggleKahunaScenario}
+        onSetKahunaCompleted={handleSetKahunaCompleted}
+        onSetEnrollmentEmailSent={handleSetEnrollmentEmailSent}
+        onSetGrievanceFlagged={handleSetGrievanceFlagged}
+        onSetGrievanceEmailSent={handleSetGrievanceEmailSent}
+        onClose={() => setReportsModalOpen(false)}
+      />
+
+      <NewCallComplianceGuardModal
+        open={newCallGuardOpen}
+        lang={lang}
+        compliance={compliance}
+        onOpenReports={(tab) => handleOpenReports(tab)}
+        onConfirmNewCall={executeNewCall}
+        onCancel={() => setNewCallGuardOpen(false)}
       />
 
       <OfflineIndicator lang={lang} />

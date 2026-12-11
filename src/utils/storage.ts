@@ -92,6 +92,11 @@ export function createInitialCallState(
     qaCarelinkPhoneAddrConfirmed: false,
     qaResultCodeSet: false,
     qaAwsDispositionSet: false,
+    kahunaScenarios: [],
+    kahunaCompleted: false,
+    kahunaEnrollmentEmailSent: false,
+    grievanceFlagged: false,
+    grievanceEmailSent: false,
   };
 }
 
@@ -126,6 +131,11 @@ export function createHouseholdMemberState(source: LiveCallState): LiveCallState
     b2bSameProvider: source.b2bSameProvider,
     b2bSameBlock: source.b2bSameBlock,
     b2bSameDay: source.b2bSameDay || Boolean(source.confirmedDate.trim()),
+    kahunaScenarios: [...source.kahunaScenarios],
+    kahunaCompleted: source.kahunaCompleted,
+    kahunaEnrollmentEmailSent: source.kahunaEnrollmentEmailSent,
+    grievanceFlagged: source.grievanceFlagged,
+    grievanceEmailSent: source.grievanceEmailSent,
     additionalNotes: source.memberName.trim()
       ? `Scheduled on same call with ${source.memberName.trim()}`
       : 'Scheduled on same household call',

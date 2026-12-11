@@ -12,6 +12,10 @@ import {
   resolveModalityFromContext,
 } from '../../data/carelinkParams';
 import {
+  CallComplianceSummary,
+  ComplianceReportTab,
+} from '../../data/complianceReports';
+import {
   Lang,
   LiveCallState,
   MemberStateCode,
@@ -313,13 +317,25 @@ export function NpNotesPanel({
 interface QaSystemsChecklistProps {
   lang: Lang;
   call: LiveCallState;
+  compliance?: CallComplianceSummary;
   onUpdateCall: (patch: Partial<LiveCallState>) => void;
+  onSetKahunaCompleted?: (done: boolean) => void;
+  onSetEnrollmentEmailSent?: (sent: boolean) => void;
+  onSetGrievanceFlagged?: (flagged: boolean) => void;
+  onSetGrievanceEmailSent?: (sent: boolean) => void;
+  onOpenReports?: (tab: ComplianceReportTab) => void;
 }
 
 export function QaSystemsChecklist({
   lang,
   call,
+  compliance,
   onUpdateCall,
+  onSetKahunaCompleted,
+  onSetEnrollmentEmailSent,
+  onSetGrievanceFlagged,
+  onSetGrievanceEmailSent,
+  onOpenReports,
 }: QaSystemsChecklistProps) {
   const items = [
     {
@@ -351,47 +367,216 @@ export function QaSystemsChecklist({
   const doneCount = items.filter((i) => i.checked).length;
 
   return (
-    <div className="rounded-xl border border-[#212E29] bg-[#0F1513] p-3">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#E2ECE7]">
-          <ClipboardCheck className="h-3.5 w-3.5 text-[#34D399]" />
-          <span>
-            {lang === 'es'
-              ? 'Checklist QA antes de cerrar'
-              : 'Pre-Close QA Systems Checklist'}
+    <div className="space-y-3 rounded-xl border border-[#212E29] bg-[#0F1513] p-3">
+      <div>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#E2ECE7]">
+            <ClipboardCheck className="h-3.5 w-3.5 text-[#34D399]" />
+            <span>
+              {lang === 'es'
+                ? 'Checklist QA antes de cerrar'
+                : 'Pre-Close QA Systems Checklist'}
+            </span>
           </span>
-        </span>
-        <span
-          className={`font-mono text-[11px] font-bold tabular-nums ${
-            doneCount === 4 ? 'text-[#34D399]' : 'text-[#FBBF24]'
-          }`}
-        >
-          {doneCount}/4
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-        {items.map((item) => (
-          <label
-            key={item.key}
-            className={`flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors ${
-              item.checked
-                ? 'border-[#10B981]/50 bg-[#13241E] text-[#ECFDF5]'
-                : 'border-[#212E29] bg-[#0B0F0E] text-[#B7C7C0] hover:text-[#F3F7F5]'
+          <span
+            className={`font-mono text-[11px] font-bold tabular-nums ${
+              doneCount === 4 ? 'text-[#34D399]' : 'text-[#FBBF24]'
             }`}
           >
-            <input
-              type="checkbox"
-              checked={item.checked}
-              onChange={(e) => onUpdateCall({ [item.key]: e.target.checked })}
-              className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
-            />
-            <span className="leading-snug">
-              {lang === 'es' ? item.labelEs : item.labelEn}
-            </span>
-          </label>
-        ))}
+            {doneCount}/4
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+          {items.map((item) => (
+            <label
+              key={item.key}
+              className={`flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors ${
+                item.checked
+                  ? 'border-[#10B981]/50 bg-[#13241E] text-[#ECFDF5]'
+                  : 'border-[#212E29] bg-[#0B0F0E] text-[#B7C7C0] hover:text-[#F3F7F5]'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={item.checked}
+                onChange={(e) => onUpdateCall({ [item.key]: e.target.checked })}
+                className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
+              />
+              <span className="leading-snug">
+                {lang === 'es' ? item.labelEs : item.labelEn}
+              </span>
+            </label>
+          ))}
+        </div>
       </div>
+
+      {/* Compact Post-Call Reports Section: Big Kahuna 2.0 & Grievances */}
+      {compliance && onOpenReports && (
+        <div className="space-y-1.5 border-t border-[#1D2823] pt-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-[#E2ECE7]">
+              {lang === 'es'
+                ? 'Reportes obligatorios (Kahuna 2.0 / Quejas)'
+                : 'Required Reports (Kahuna 2.0 / Grievances)'}
+            </span>
+            {compliance.pendingCount > 0 ? (
+              <span className="font-mono text-[11px] font-bold text-[#FBBF24] tabular-nums">
+                {compliance.pendingCount}{' '}
+                {lang === 'es' ? 'pend.' : 'pending'}
+              </span>
+            ) : (
+              <span className="font-mono text-[11px] font-semibold text-[#34D399]">
+                OK
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            {/* Big Kahuna 2.0 Row */}
+            <div
+              className={`flex min-h-[40px] flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors ${
+                compliance.requiresKahuna && !compliance.kahunaCompleted
+                  ? 'border-amber-500/50 bg-[#1B160B] text-[#FEF3C7]'
+                  : compliance.kahunaCompleted
+                    ? 'border-[#10B981]/50 bg-[#13241E] text-[#ECFDF5]'
+                    : 'border-[#212E29] bg-[#0B0F0E] text-[#B7C7C0]'
+              }`}
+            >
+              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={compliance.kahunaCompleted}
+                  onChange={(e) => onSetKahunaCompleted?.(e.target.checked)}
+                  className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
+                />
+                <span className="min-w-0 leading-snug">
+                  <strong className="font-semibold">Big Kahuna 2.0</strong>
+                  {compliance.hasScheduledMember
+                    ? lang === 'es'
+                      ? ' · Cita agendada (Appointment 3.0)'
+                      : ' · Scheduled Appt (Appointment 3.0)'
+                    : compliance.requiresKahuna
+                      ? lang === 'es'
+                        ? ` · ${compliance.activeKahunaScenarios.length} escenario(s)`
+                        : ` · ${compliance.activeKahunaScenarios.length} scenario(s)`
+                      : lang === 'es'
+                        ? ' · Otros 8 escenarios si aplica'
+                        : ' · Other 8 scenarios if applicable'}
+                </span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => onOpenReports('kahuna')}
+                className="min-h-[30px] shrink-0 rounded-md border border-[#24332D] bg-[#111816] px-2 py-0.5 text-[11px] font-semibold text-[#34D399] whitespace-nowrap hover:border-[#10B981]/60"
+              >
+                {lang === 'es' ? 'Ver guía' : 'Guide'}
+              </button>
+            </div>
+
+            {/* Enrollment Email Row (ONLY shown when Scenario 2 is active) */}
+            {compliance.requiresEnrollmentEmail && (
+              <div
+                className={`flex min-h-[40px] flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors ${
+                  !compliance.enrollmentEmailSent
+                    ? 'border-amber-500/50 bg-[#1B160B] text-[#FEF3C7]'
+                    : 'border-[#10B981]/50 bg-[#13241E] text-[#ECFDF5]'
+                }`}
+              >
+                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={compliance.enrollmentEmailSent}
+                    onChange={(e) =>
+                      onSetEnrollmentEmailSent?.(e.target.checked)
+                    }
+                    className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
+                  />
+                  <span className="min-w-0 leading-snug">
+                    {lang === 'es'
+                      ? 'Correo a enrollment.mailbox@cloverhealth.com enviado'
+                      : 'Email to enrollment.mailbox@cloverhealth.com sent'}
+                  </span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => onOpenReports('kahuna')}
+                  className="min-h-[30px] shrink-0 rounded-md border border-[#24332D] bg-[#111816] px-2 py-0.5 text-[11px] font-semibold text-[#34D399] whitespace-nowrap hover:border-[#10B981]/60"
+                >
+                  {lang === 'es' ? 'Plantilla' : 'Template'}
+                </button>
+              </div>
+            )}
+
+            {/* Grievance Row */}
+            <div
+              className={`flex min-h-[40px] flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors ${
+                compliance.grievanceFlagged && !compliance.grievanceEmailSent
+                  ? 'border-amber-500/50 bg-[#1B160B] text-[#FEF3C7]'
+                  : compliance.grievanceFlagged && compliance.grievanceEmailSent
+                    ? 'border-[#10B981]/50 bg-[#13241E] text-[#ECFDF5]'
+                    : 'border-[#212E29] bg-[#0B0F0E] text-[#9CAFA7]'
+              }`}
+            >
+              {compliance.grievanceFlagged ? (
+                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={compliance.grievanceEmailSent}
+                    onChange={(e) => onSetGrievanceEmailSent?.(e.target.checked)}
+                    className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
+                  />
+                  <span className="min-w-0 leading-snug">
+                    <strong className="font-semibold">
+                      {lang === 'es' ? 'Queja (Grievance)' : 'Grievance'}
+                    </strong>
+                    {compliance.grievanceEmailSent
+                      ? lang === 'es'
+                        ? ' · Correo (SECURE) enviado'
+                        : ' · (SECURE) email sent'
+                      : lang === 'es'
+                        ? ' · Pendiente enviar correo (SECURE)'
+                        : ' · Pending (SECURE) email'}
+                  </span>
+                </label>
+              ) : (
+                <span className="min-w-0 flex-1 leading-snug">
+                  <strong className="font-medium text-[#D1DDD8]">
+                    {lang === 'es' ? 'Queja (Grievance)' : 'Grievance'}
+                  </strong>
+                  {lang === 'es'
+                    ? ' · Sin queja en esta llamada'
+                    : ' · None on this call'}
+                </span>
+              )}
+
+              <div className="flex shrink-0 items-center gap-1">
+                {!compliance.grievanceFlagged && onSetGrievanceFlagged && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSetGrievanceFlagged(true);
+                      onOpenReports('grievance');
+                    }}
+                    className="min-h-[30px] rounded-md border border-amber-500/40 bg-[#1B160B] px-2 py-0.5 text-[11px] font-semibold text-[#FBBF24] whitespace-nowrap hover:bg-[#271F0E]"
+                  >
+                    {lang === 'es' ? 'Hubo queja' : 'Flag'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onOpenReports('grievance')}
+                  className="min-h-[30px] rounded-md border border-[#24332D] bg-[#111816] px-2 py-0.5 text-[11px] font-semibold text-[#34D399] whitespace-nowrap hover:border-[#10B981]/60"
+                >
+                  {lang === 'es' ? 'Plantilla' : 'Template'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

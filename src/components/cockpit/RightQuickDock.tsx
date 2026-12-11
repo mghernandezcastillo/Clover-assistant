@@ -17,6 +17,10 @@ import {
   SPANISH_FAQ_TRANSLATIONS,
   VISIT_EXAM_EXAMPLES,
 } from '../../data/spanishScripts';
+import {
+  CallComplianceSummary,
+  ComplianceReportTab,
+} from '../../data/complianceReports';
 import { AgentPrefs, FaqCategory, Lang, LiveCallState } from '../../types';
 import {
   buildCrmSummary,
@@ -37,6 +41,7 @@ interface RightQuickDockProps {
   call: LiveCallState;
   members: LiveCallState[];
   activeMemberIndex: number;
+  compliance: CallComplianceSummary;
   activeTab: RightDockTab;
   faqQuery: string;
   faqSearchRef: RefObject<HTMLInputElement | null>;
@@ -45,6 +50,11 @@ interface RightQuickDockProps {
   onToggleVerifyPoint: (point: string) => void;
   onClearVerifyPoints: () => void;
   onUpdateCall: (patch: Partial<LiveCallState>) => void;
+  onSetKahunaCompleted: (done: boolean) => void;
+  onSetEnrollmentEmailSent: (sent: boolean) => void;
+  onSetGrievanceFlagged: (flagged: boolean) => void;
+  onSetGrievanceEmailSent: (sent: boolean) => void;
+  onOpenReports: (tab?: ComplianceReportTab) => void;
   onOpenSettings: () => void;
   onOpenCareLinkGuide: () => void;
   onNewCall: () => void;
@@ -55,6 +65,7 @@ export function RightQuickDock({
   call,
   members,
   activeMemberIndex,
+  compliance,
   activeTab,
   faqQuery,
   faqSearchRef,
@@ -63,6 +74,11 @@ export function RightQuickDock({
   onToggleVerifyPoint,
   onClearVerifyPoints,
   onUpdateCall,
+  onSetKahunaCompleted,
+  onSetEnrollmentEmailSent,
+  onSetGrievanceFlagged,
+  onSetGrievanceEmailSent,
+  onOpenReports,
   onOpenSettings,
   onOpenCareLinkGuide,
   onNewCall,
@@ -789,11 +805,17 @@ export function RightQuickDock({
             />
           )}
 
-          {/* 4-System Pre-Close QA Checklist (LVH, Carelink Phone/Addr, Result Code, AWS Disposition) */}
+          {/* 4-System Pre-Close QA Checklist + Big Kahuna / Grievances Reports */}
           <QaSystemsChecklist
             lang={lang}
             call={call}
+            compliance={compliance}
             onUpdateCall={onUpdateCall}
+            onSetKahunaCompleted={onSetKahunaCompleted}
+            onSetEnrollmentEmailSent={onSetEnrollmentEmailSent}
+            onSetGrievanceFlagged={onSetGrievanceFlagged}
+            onSetGrievanceEmailSent={onSetGrievanceEmailSent}
+            onOpenReports={onOpenReports}
           />
 
           <div className="shrink-0 space-y-2 border-t border-[#212E29] pt-2.5 text-xs lg:space-y-2.5 lg:pt-3">
