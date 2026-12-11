@@ -250,6 +250,7 @@ export interface LiveCallState {
   trail: string[];
   memberName: string;
   memberSinceYear: string;
+  hasPriorCcv?: boolean;
   priorCcvDate: string;
   authorizedRepName: string;
   authorizedRepRelation: string;

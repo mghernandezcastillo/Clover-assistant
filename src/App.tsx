@@ -53,15 +53,18 @@ import {
 function inferVisitTypeFromNode(nodeId: string): VisitTypeOption | null {
   switch (nodeId) {
     case 'n6-virtual':
+    case 'n6-virtual-objection':
     case 'n7-schedule-virtual':
       return 'Virtual (Video)';
     case 'n6-ipad-nj-ga':
     case 'n7-schedule-delivery':
       return 'Virtual (iPad Delivery - NJ/GA)';
     case 'n6-vow':
+    case 'n6-vow-objection':
     case 'n7-schedule-vow':
       return 'Video on Wheels';
     case 'n6-inhome':
+    case 'n6-inhome-objection':
     case 'n7-schedule-inhome':
       return 'In-Home';
     default:

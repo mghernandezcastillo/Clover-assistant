@@ -289,7 +289,89 @@ export function LiveCallStage({
     [node.id, node.segments, prefs]
   );
 
-  const displayedSegments = resolvedSegments;
+  const recentMemberYears = useMemo(() => {
+    const yr = new Date().getFullYear();
+    return [yr, yr - 1, yr - 2, yr - 3, yr - 4, yr - 5].map(String);
+  }, []);
+
+  const trimmedMemberSince = call.memberSinceYear.trim();
+  const hasMemberSince = trimmedMemberSince.length > 0;
+  const isCustomMemberYear =
+    hasMemberSince && !recentMemberYears.includes(trimmedMemberSince);
+  const hasPriorCcvActive = Boolean(call.hasPriorCcv || call.priorCcvDate.trim());
+
+  const displayedSegments = useMemo<ScriptSegment[]>(() => {
+    if (node.id !== 'n5-verified' || isScriptCustomized) {
+      return resolvedSegments;
+    }
+
+    const segments: ScriptSegment[] = [];
+    if (scriptLang === 'es') {
+      if (hasMemberSince) {
+        segments.push(
+          { kind: 'spoken', text: 'Gracias. Y gracias por ser miembro de Clover desde ' },
+          { kind: 'variable', text: '<Year>', varKey: '<Year>' },
+          { kind: 'spoken', text: hasPriorCcvActive ? '.\n' : '.' }
+        );
+      } else {
+        segments.push({
+          kind: 'spoken',
+          text: hasPriorCcvActive ? 'Gracias.\n' : 'Gracias.',
+        });
+      }
+
+      if (hasPriorCcvActive) {
+        segments.push(
+          { kind: 'spoken', text: 'Veo que tuvo una Clover Care Visit en ' },
+          { kind: 'variable', text: '<Month/Year>', varKey: '<Month/Year>' },
+          { kind: 'spoken', text: '. Esta visita será similar.' }
+        );
+      }
+
+      segments.push({
+        kind: 'instruction',
+        text: 'No nombre a los médicos del miembro a menos que exista un motivo claro relacionado con la atención para hacerlo.',
+      });
+      return segments;
+    }
+
+    if (hasMemberSince) {
+      segments.push(
+        {
+          kind: 'spoken',
+          text: 'Thank you. And thank you for being a Clover member since ',
+        },
+        { kind: 'variable', text: '<Year>', varKey: '<Year>' },
+        { kind: 'spoken', text: hasPriorCcvActive ? '.\n' : '.' }
+      );
+    } else {
+      segments.push({
+        kind: 'spoken',
+        text: hasPriorCcvActive ? 'Thank you.\n' : 'Thank you.',
+      });
+    }
+
+    if (hasPriorCcvActive) {
+      segments.push(
+        { kind: 'spoken', text: 'I see that you had a Clover Care Visit in ' },
+        { kind: 'variable', text: '<Month/Year>', varKey: '<Month/Year>' },
+        { kind: 'spoken', text: '. This visit will be similar.' }
+      );
+    }
+
+    segments.push({
+      kind: 'instruction',
+      text: 'Do not name the member’s doctors unless there is a clear care-related reason to do so.',
+    });
+    return segments;
+  }, [
+    node.id,
+    isScriptCustomized,
+    resolvedSegments,
+    scriptLang,
+    hasMemberSince,
+    hasPriorCcvActive,
+  ]);
 
   const nodePhoneContext = getNodePhoneContext(node.id);
 
@@ -479,8 +561,11 @@ export function LiveCallStage({
     node.id === 'n2-pitch' ||
     node.id === 'n6-select' ||
     node.id === 'n6-virtual' ||
+    node.id === 'n6-virtual-objection' ||
     node.id === 'n6-vow' ||
-    node.id === 'n6-inhome';
+    node.id === 'n6-vow-objection' ||
+    node.id === 'n6-inhome' ||
+    node.id === 'n6-inhome-objection';
 
   const isPhiUnlocked = call.verifiedPoints.length >= 3;
 
@@ -1186,6 +1271,23 @@ export function LiveCallStage({
                       }
                       if (seg.kind === 'variable') {
                         const resolved = resolveVariable(seg);
+                        if (seg.varKey === '<Month/Year>') {
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              title={seg.varKey}
+                              onClick={() => setPriorCcvPickerOpen(true)}
+                              className={
+                                resolved.isFilled
+                                  ? 'inline cursor-pointer break-words font-semibold text-[#34D399] underline decoration-[#10B981]/50 underline-offset-4 hover:text-[#6EE7B7]'
+                                  : 'inline cursor-pointer break-words font-semibold text-[#E879F9] underline decoration-[#E879F9]/50 underline-offset-4 hover:text-[#F0ABFC]'
+                              }
+                            >
+                              {resolved.text}
+                            </button>
+                          );
+                        }
                         return (
                           <span
                             key={idx}
@@ -1601,62 +1703,163 @@ export function LiveCallStage({
                   />
                 )}
 
-                {/* STEP 5 VERIFIED: Numeric Year + Fast 2-Tap Prior CCV Picker */}
+                {/* STEP 5 VERIFIED: 1-Tap Member Since Year & Prior CCV Controls */}
                 {node.id === 'n5-verified' && (
-                  <div className="grid shrink-0 grid-cols-2 gap-2 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2 text-xs lg:gap-3 lg:p-4">
-                    <div>
-                      <label
-                        htmlFor="step5-join-year"
-                        className="block text-[10px] text-[#8FA49C] lg:text-[11px]"
-                      >
-                        {lang === 'es' ? 'Miembro desde (<Year>)' : 'Since (<Year>)'}
-                      </label>
-                      <input
-                        id="step5-join-year"
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        maxLength={4}
-                        value={call.memberSinceYear}
-                        onChange={(e) =>
-                          onUpdateCall({
-                            memberSinceYear: e.target.value
-                              .replace(/\D/g, '')
-                              .slice(0, 4),
-                          })
-                        }
-                        onKeyDown={(e) => {
-                          if (e.key === 'Escape') e.currentTarget.blur();
-                        }}
-                        placeholder="2021"
-                        className="mt-0.5 h-8 w-full rounded-md border border-[#24332D] bg-[#0B0F0E] px-2 font-mono text-xs text-[#F3F7F5] tabular-nums placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:mt-1 lg:h-9 lg:px-2.5"
-                      />
-                    </div>
-                    <div>
-                      <span className="block text-[10px] text-[#8FA49C] lg:text-[11px]">
-                        {lang === 'es'
-                          ? 'CCV previa (Mes/Año)'
-                          : 'Prior CCV (Month/Year)'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setPriorCcvPickerOpen(true)}
-                        className="mt-0.5 flex h-8 w-full items-center justify-between gap-1.5 rounded-md border border-[#24332D] bg-[#0B0F0E] px-2 text-left text-xs transition-colors hover:border-[#10B981]/60 lg:mt-1 lg:h-9 lg:px-2.5"
-                      >
-                        <span
-                          className={`truncate ${
-                            call.priorCcvDate
-                              ? 'font-medium text-[#34D399]'
-                              : 'text-[#5B7068]'
+                  <div className="shrink-0 space-y-2.5 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2.5 text-xs lg:space-y-3 lg:p-4">
+                    {/* Row 1: Clover Member Since (<Year>) */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="step5-join-year"
+                          className="text-[11px] font-semibold text-[#8FA49C]"
+                        >
+                          {lang === 'es'
+                            ? 'Miembro desde (opcional)'
+                            : 'Clover member since (optional)'}
+                        </label>
+                        <span className="text-[11px] text-[#6B8078] tabular-nums">
+                          {hasMemberSince
+                            ? lang === 'es'
+                              ? `Desde ${trimmedMemberSince}`
+                              : `Since ${trimmedMemberSince}`
+                            : lang === 'es'
+                              ? 'Omitido'
+                              : 'Skipped'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1.5 lg:flex lg:flex-wrap lg:items-center">
+                        <button
+                          type="button"
+                          onClick={() => onUpdateCall({ memberSinceYear: '' })}
+                          className={`min-h-[40px] whitespace-nowrap rounded-lg border px-2 text-xs font-semibold transition-colors lg:min-h-[36px] lg:px-3 ${
+                            !hasMemberSince
+                              ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
+                              : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
                           }`}
                         >
-                          {call.priorCcvDate ||
-                            (lang === 'es'
-                              ? 'Elegir mes/año...'
-                              : 'Pick month/year...')}
-                        </span>
-                        <Calendar className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
-                      </button>
+                          {lang === 'es' ? 'No aplica' : 'Skip'}
+                        </button>
+
+                        {recentMemberYears.map((yr) => {
+                          const active = trimmedMemberSince === yr;
+                          return (
+                            <button
+                              key={yr}
+                              type="button"
+                              onClick={() =>
+                                onUpdateCall({
+                                  memberSinceYear: active ? '' : yr,
+                                })
+                              }
+                              className={`min-h-[40px] whitespace-nowrap rounded-lg border px-2 font-mono text-xs font-semibold tabular-nums transition-colors lg:min-h-[36px] lg:px-3 ${
+                                active
+                                  ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
+                                  : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
+                              }`}
+                            >
+                              {yr}
+                            </button>
+                          );
+                        })}
+
+                        <input
+                          id="step5-join-year"
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={4}
+                          value={isCustomMemberYear ? call.memberSinceYear : ''}
+                          onChange={(e) =>
+                            onUpdateCall({
+                              memberSinceYear: e.target.value
+                                .replace(/\D/g, '')
+                                .slice(0, 4),
+                            })
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') e.currentTarget.blur();
+                          }}
+                          placeholder={lang === 'es' ? 'Otro' : 'Other'}
+                          aria-label={
+                            lang === 'es'
+                              ? 'Otro año de ingreso'
+                              : 'Custom join year'
+                          }
+                          className={`min-h-[40px] w-full rounded-lg border px-2 text-center font-mono text-xs tabular-nums focus:border-[#10B981] focus:outline-none lg:min-h-[36px] lg:w-[74px] ${
+                            isCustomMemberYear
+                              ? 'border-[#10B981] bg-[#132921] font-semibold text-[#34D399]'
+                              : 'border-[#24332D] bg-[#0B0F0E] text-[#F3F7F5] placeholder:text-[#5B7068]'
+                          }`}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Row 2: Prior CCV Toggle + Fast Month/Year Trigger */}
+                    <div className="space-y-1.5 border-t border-[#1F2D27] pt-2.5">
+                      <span className="block text-[11px] font-semibold text-[#8FA49C]">
+                        {lang === 'es'
+                          ? 'Última visita (CCV previa)'
+                          : 'Last visit (Prior CCV)'}
+                      </span>
+
+                      <div className="flex flex-col gap-1.5 lg:flex-row lg:items-center">
+                        <div className="grid grid-cols-2 gap-1.5 lg:flex lg:shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateCall({
+                                hasPriorCcv: false,
+                                priorCcvDate: '',
+                              })
+                            }
+                            className={`min-h-[40px] whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors lg:min-h-[36px] ${
+                              !hasPriorCcvActive
+                                ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
+                                : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
+                            }`}
+                          >
+                            {lang === 'es' ? 'Sin CCV previa' : 'No prior CCV'}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onUpdateCall({ hasPriorCcv: true });
+                              if (!call.priorCcvDate.trim()) {
+                                setPriorCcvPickerOpen(true);
+                              }
+                            }}
+                            className={`min-h-[40px] whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors lg:min-h-[36px] ${
+                              hasPriorCcvActive
+                                ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
+                                : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
+                            }`}
+                          >
+                            {lang === 'es' ? 'Tuvo CCV' : 'Had prior CCV'}
+                          </button>
+                        </div>
+
+                        {hasPriorCcvActive && (
+                          <button
+                            type="button"
+                            onClick={() => setPriorCcvPickerOpen(true)}
+                            className={`flex min-h-[40px] w-full flex-1 items-center justify-between gap-2 rounded-lg border px-3 text-left text-xs transition-colors lg:min-h-[36px] ${
+                              call.priorCcvDate.trim()
+                                ? 'border-[#10B981]/60 bg-[#0B0F0E] text-[#34D399] hover:border-[#10B981]'
+                                : 'border-[#D97706]/60 bg-[#1B160C] text-[#FBBF24] hover:border-[#FBBF24]'
+                            }`}
+                          >
+                            <span className="truncate font-semibold">
+                              {call.priorCcvDate.trim() ||
+                                (lang === 'es'
+                                  ? 'Elegir Mes / Año de última visita...'
+                                  : 'Pick Month / Year of last visit...')}
+                            </span>
+                            <Calendar className="h-3.5 w-3.5 shrink-0" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1962,7 +2165,12 @@ export function LiveCallStage({
         lang={lang}
         scriptLang={scriptLang}
         value={call.priorCcvDate}
-        onChange={(nextVal) => onUpdateCall({ priorCcvDate: nextVal })}
+        onChange={(nextVal) =>
+          onUpdateCall({
+            priorCcvDate: nextVal,
+            hasPriorCcv: Boolean(nextVal.trim()),
+          })
+        }
         onClose={() => setPriorCcvPickerOpen(false)}
       />
 

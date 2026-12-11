@@ -147,6 +147,7 @@ export function resolveModalityFromContext(
 ): CareLinkModality | null {
   if (
     nodeId === 'n6-inhome' ||
+    nodeId === 'n6-inhome-objection' ||
     nodeId === 'n7-schedule-inhome' ||
     visitType === 'In-Home'
   ) {
@@ -154,6 +155,7 @@ export function resolveModalityFromContext(
   }
   if (
     nodeId === 'n6-vow' ||
+    nodeId === 'n6-vow-objection' ||
     nodeId === 'n7-schedule-vow' ||
     visitType === 'Video on Wheels'
   ) {
@@ -161,6 +163,7 @@ export function resolveModalityFromContext(
   }
   if (
     nodeId === 'n6-virtual' ||
+    nodeId === 'n6-virtual-objection' ||
     nodeId === 'n6-ipad-nj-ga' ||
     nodeId === 'n7-schedule-virtual' ||
     nodeId === 'n7-schedule-delivery' ||

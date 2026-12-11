@@ -39,6 +39,7 @@ export function createInitialCallState(
     trail: [startNodeId],
     memberName: '',
     memberSinceYear: '',
+    hasPriorCcv: false,
     priorCcvDate: '',
     authorizedRepName: '',
     authorizedRepRelation: '',

@@ -232,23 +232,17 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'instruction', text: 'Finalice la llamada.' },
   ],
   'n5-verified': [
-    { kind: 'branch', text: '[El miembro verifica su identidad.] ' },
-    { kind: 'spoken', text: 'Gracias.\n\n' },
-    {
-      kind: 'note',
-      text: 'Herramienta opcional para generar la confianza tras la verificación\n',
-    },
-    {
-      kind: 'instruction',
-      text: 'Utilícela solo si está aprobada. No nombre a los médicos del miembro a menos que exista un motivo claro relacionado con la atención para hacerlo.\n',
-    },
     { kind: 'spoken', text: 'Gracias. Y gracias por ser miembro de Clover desde ' },
     { kind: 'variable', text: '<Year>', varKey: '<Year>' },
     { kind: 'spoken', text: '.\n' },
     { kind: 'branch', text: '[CCV anterior] ' },
     { kind: 'spoken', text: 'Veo que tuvo una Clover Care Visit en ' },
     { kind: 'variable', text: '<Month/Year>', varKey: '<Month/Year>' },
-    { kind: 'spoken', text: '. Esta visita será similar.' },
+    { kind: 'spoken', text: '. Esta visita será similar.\n' },
+    {
+      kind: 'instruction',
+      text: 'Utilice el Trust Builder solo si está aprobado. No nombre a los médicos del miembro a menos que exista un motivo claro relacionado con la atención para hacerlo.',
+    },
   ],
   'n6-select': [
     {
@@ -259,17 +253,17 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n6-virtual': [
     {
       kind: 'spoken',
-      text: 'La opción de visita que le recomendamos es una visita por video. Puede realizar toda la visita desde su hogar con un teléfono inteligente, una tableta o una computadora. No necesita viajar a ningún lugar. ¿Usted o alguien de la familia tiene un dispositivo que pueda usar?\n\n',
+      text: 'La opción de visita que le recomendamos es una visita por video. Puede realizar toda la visita desde su hogar con un teléfono inteligente, una tableta o una computadora. No necesita viajar a ningún lugar. ¿Usted o alguien de la familia tiene un dispositivo que pueda usar? Puede usar el dispositivo de un familiar, cuidador o amigo si no tiene uno propio.',
     },
-    { kind: 'branch', text: '[Si la respuesta es afirmativa] ' },
+  ],
+  'n6-virtual-objection': [
     {
       kind: 'spoken',
-      text: 'Puedo consultar los próximos horarios disponibles para usted. ¿Por lo general, es mejor por la mañana o por la tarde?\n\n',
+      text: 'Comprendo. ¿Puedo preguntarle qué es lo que no le convence de una visita por video? ¿Es el uso de la tecnología, el hecho de no tener un dispositivo o que desea que haya alguien con usted?\n\n',
     },
-    { kind: 'branch', text: '[No desea una visita virtual.] ' },
     {
-      kind: 'spoken',
-      text: 'Comprendo. ¿Puedo preguntarle qué es lo que no le convence de una visita por video? ¿Es el uso de la tecnología, el hecho de no tener un dispositivo o que desea que haya alguien con usted?',
+      kind: 'note',
+      text: 'Nota: Un amigo o familiar (hijo, hija, nieto, nieta, vecino) puede ayudar con la tecnología.',
     },
   ],
   'n6-ipad-nj-ga': [
@@ -286,9 +280,10 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n6-vow': [
     {
       kind: 'spoken',
-      text: 'La opción de visita que recomendamos es una visita con Video on Wheels. Para esta visita, un asistente médico irá a su hogar y también puede ponerse en contacto con otro proveedor de atención a través de un video mientras está en su casa. No necesita su propio dispositivo y no necesita viajar.\n\nPuedo consultar los próximos horarios disponibles para usted. ¿Por lo general, es mejor por la mañana o por la tarde?\n\n',
+      text: 'La opción de visita que recomendamos es una visita con Video on Wheels. Para esta visita, un asistente médico irá a su hogar y también puede ponerse en contacto con otro proveedor de atención a través de un video mientras está en su casa. No necesita su propio dispositivo y no necesita viajar.',
     },
-    { kind: 'branch', text: '[No desea el servicio de Video on Wheels.] ' },
+  ],
+  'n6-vow-objection': [
     {
       kind: 'spoken',
       text: 'Comprendo. ¿Puedo preguntarle qué es lo que no le convence de este tipo de visita?\n',
@@ -301,9 +296,10 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n6-inhome': [
     {
       kind: 'spoken',
-      text: 'La opción de visita que le recomendamos es una visita domiciliaria. Un miembro del equipo de atención irá a su hogar. Puede realizar la visita en un lugar que le resulte cómodo y no necesita viajar.\n\nPuedo consultar los próximos horarios disponibles para usted. ¿Por lo general, es mejor por la mañana o por la tarde?\n\n',
+      text: 'La opción de visita que le recomendamos es una visita domiciliaria. Un miembro del equipo de atención irá a su hogar. Puede realizar la visita en un lugar que le resulte cómodo y no necesita viajar.',
     },
-    { kind: 'branch', text: '[No desea a alguien en su hogar.] ' },
+  ],
+  'n6-inhome-objection': [
     {
       kind: 'spoken',
       text: 'Comprendo. ¿Puedo preguntarle qué es lo que le resulta difícil de una visita domiciliaria?\n',

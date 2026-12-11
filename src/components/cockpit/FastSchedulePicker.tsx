@@ -598,8 +598,8 @@ export function FastSchedulePicker({
               >
                 <p>
                   {scriptLang === 'es'
-                    ? '¿Cuándo suele ser más fácil para usted: por la mañana o por la tarde?'
-                    : 'Which is usually easier for you: morning or afternoon?'}
+                    ? 'Puedo consultar los próximos horarios disponibles para usted. ¿Cuándo suele ser más fácil para usted: por la mañana o por la tarde?'
+                    : 'I can check the next available times for you. Which is usually easier for you: morning or afternoon?'}
                 </p>
                 <p
                   className={`mt-2 italic text-[#7CC7A8] lg:text-[15px] ${mobileInstructionClass}`}
