@@ -92,6 +92,7 @@ export function createInitialCallState(
     qaCarelinkPhoneAddrConfirmed: false,
     qaResultCodeSet: false,
     qaAwsDispositionSet: false,
+    lvhRewardCheckedStart: false,
     contactPhoneConfirmed: false,
     contactEmailConfirmed: false,
     contactAddressConfirmed: false,

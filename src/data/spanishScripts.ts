@@ -75,7 +75,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
     {
       kind: 'spoken',
-      text: '.\n\nEsta llamada puede ser grabada con fines de calidad y capacitación. ¿En qué le puedo ayudar hoy?\n',
+      text: '. ¿En qué le puedo ayudar hoy?\n',
     },
     {
       kind: 'instruction',
@@ -438,7 +438,10 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     },
   ],
   'n8-recap-virtual': [
-    { kind: 'spoken', text: 'Genial. Su Clover Care Visit está programada.\n• Fecha: ' },
+    {
+      kind: 'spoken',
+      text: 'Genial. Su Clover Care Visit está programada. ¿Tiene lápiz y papel a la mano para tomar nota de los detalles de su cita?\n• Fecha: ',
+    },
     { kind: 'variable', text: '<Day of week, Date>', varKey: '<Day of week, Date>' },
     { kind: 'spoken', text: '\n• Hora: ' },
     { kind: 'variable', text: '<Time or Time Window>', varKey: '<Time or Time Window>' },
@@ -465,7 +468,10 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     },
   ],
   'n8-recap-inhome': [
-    { kind: 'spoken', text: 'Genial. Su Clover Care Visit está programada.\n• Fecha: ' },
+    {
+      kind: 'spoken',
+      text: 'Genial. Su Clover Care Visit está programada. ¿Tiene lápiz y papel a la mano para tomar nota de los detalles de su cita?\n• Fecha: ',
+    },
     { kind: 'variable', text: '<Day of week, Date>', varKey: '<Day of week, Date>' },
     { kind: 'spoken', text: '\n• Hora: ' },
     { kind: 'variable', text: '<Time or Time Window>', varKey: '<Time or Time Window>' },
@@ -488,7 +494,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'note', text: 'Para una visita domiciliaria o con Video on Wheels\n' },
     {
       kind: 'spoken',
-      text: 'Un profesional médico de nuestro equipo de atención llamará antes de llegar. Para la seguridad de nuestras enfermeras, si tiene mascotas, por favor manténgalas en otra habitación o en un área segura durante la visita. Además, avísenos si hay algo especial que nuestra enfermera deba saber sobre el estacionamiento o el acceso a su casa.',
+      text: 'Un profesional médico de nuestro equipo de atención le llamará antes de llegar.',
     },
   ],
   'n8-close': [

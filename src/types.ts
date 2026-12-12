@@ -316,6 +316,7 @@ export interface LiveCallState {
   qaResultCodeSet: boolean;
   qaAwsDispositionSet: boolean;
   // 1-Tap Contact & Link Confirmation Checklists (no keyboard typing needed on phone)
+  lvhRewardCheckedStart: boolean;
   contactPhoneConfirmed: boolean;
   contactEmailConfirmed: boolean;
   contactAddressConfirmed: boolean;

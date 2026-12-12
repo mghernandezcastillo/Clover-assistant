@@ -231,8 +231,8 @@ export function QaProbingBar({
 
             <p className="text-[13.5px] leading-relaxed text-[#F3F7F5] lg:text-[15.5px] lg:leading-relaxed">
               {scriptLang === 'es'
-                ? '“Para la seguridad de nuestras enfermeras, ¿tiene mascotas en casa? Si es así, le pedimos amablemente mantenerlas en otra habitación o en un área segura durante la visita.”'
-                : '“For the safety of our nurses, do you have any pets in the home? If so, we kindly ask that they be kept in another room or a secure area during the visit.”'}
+                ? '“¿Tiene animales o mascotas en casa, como un perro o un gato? Si es así, ¿podría mantenerlos apartados por la seguridad de nuestras enfermeras (podrían ser alérgicas)?”'
+                : '“Do you have any animals or pets, like a dog or a cat? If so, could you please put them away for the safety of our nurses (they could be allergic)?”'}
             </p>
 
             <div className="grid grid-cols-2 gap-1.5">
@@ -305,8 +305,8 @@ export function QaProbingBar({
 
             <p className="text-[13.5px] leading-relaxed text-[#F3F7F5] lg:text-[15.5px] lg:leading-relaxed">
               {scriptLang === 'es'
-                ? '“Además, para facilitar la llegada de la enfermera, ¿hay estacionamiento disponible o algún código de portón, timbre o indicación especial para entrar a su casa?”'
-                : '“Also, to help our nurse arrive smoothly, is there easy parking available or any gate code, buzzer, or special instructions to access your home?”'}
+                ? '“¿Hay estacionamiento disponible, como estacionamiento en la calle o entrada privada (driveway)? ¿Y hay algún código de entrada o indicación especial para llegar a su hogar?”'
+                : '“Is there parking available, like street parking or a driveway? And is there any gate code or special instruction to access your home?”'}
             </p>
 
             <div className="grid grid-cols-2 gap-1.5">

@@ -6,7 +6,6 @@ import {
   Check,
   Clock,
   Mail,
-  MapPin,
   Pause,
   Phone,
   Play,
@@ -174,7 +173,7 @@ export function FastSchedulePicker({
             ? call.contactEmailConfirmed && call.contactPhoneConfirmed
             : call.contactPhoneConfirmed)
       )
-    : Boolean(call.contactAddressConfirmed && call.contactPhoneConfirmed);
+    : Boolean(call.contactPhoneConfirmed);
 
   const activeMeta: SlotSelectionMeta =
     activeSlot === 'slot1' ? call.slot1Meta : call.slot2Meta;
@@ -1136,22 +1135,9 @@ export function FastSchedulePicker({
                         ? 'Checklist de enlace y contacto'
                         : 'Video link & contact checklist'
                       : lang === 'es'
-                        ? 'Checklist de dirección y teléfono'
-                        : 'Address & phone checklist'}
+                        ? 'Checklist de teléfono (llamada previa)'
+                        : 'Phone checklist (pre-arrival call)'}
                   </span>
-                  {!isVirtual && (
-                    <span
-                      className={`font-mono text-[11px] font-bold tabular-nums ${
-                        call.contactAddressConfirmed && call.contactPhoneConfirmed
-                          ? 'text-[#34D399]'
-                          : 'text-[#FBBF24]'
-                      }`}
-                    >
-                      {(call.contactAddressConfirmed ? 1 : 0) +
-                        (call.contactPhoneConfirmed ? 1 : 0)}
-                      /2
-                    </span>
-                  )}
                 </div>
 
                 {isVirtual && (
@@ -1317,67 +1303,35 @@ export function FastSchedulePicker({
                   </button>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateCall({
-                        contactAddressConfirmed: !call.contactAddressConfirmed,
-                      })
-                    }
-                    className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
-                      call.contactAddressConfirmed
-                        ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
-                        : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
-                    }`}
-                  >
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
-                        call.contactAddressConfirmed
-                          ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
-                          : 'border-[#334840] bg-[#111816] text-transparent'
-                      }`}
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                    </span>
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
-                    <span className="min-w-0 flex-1 leading-snug">
-                      {lang === 'es'
-                        ? 'Dirección completa confirmada en el sistema (incl. Apt / Bldg / Lot #)'
-                        : 'Full address confirmed in computer system (incl. Apt / Bldg / Lot #)'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateCall({
-                        contactPhoneConfirmed: !call.contactPhoneConfirmed,
-                      })
-                    }
-                    className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateCall({
+                      contactPhoneConfirmed: !call.contactPhoneConfirmed,
+                    })
+                  }
+                  className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                    call.contactPhoneConfirmed
+                      ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+                      : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+                  }`}
+                >
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
                       call.contactPhoneConfirmed
-                        ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
-                        : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+                        ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                        : 'border-[#334840] bg-[#111816] text-transparent'
                     }`}
                   >
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
-                        call.contactPhoneConfirmed
-                          ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
-                          : 'border-[#334840] bg-[#111816] text-transparent'
-                      }`}
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                    </span>
-                    <Phone className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
-                    <span className="min-w-0 flex-1 leading-snug">
-                      {lang === 'es'
-                        ? 'Teléfono confirmado en el sistema (llamada antes de llegar)'
-                        : 'Phone number confirmed in computer system (pre-arrival call)'}
-                    </span>
-                  </button>
-                </div>
+                    <Check className="h-3.5 w-3.5" />
+                  </span>
+                  <Phone className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                  <span className="min-w-0 flex-1 leading-snug">
+                    {lang === 'es'
+                      ? 'Teléfono confirmado en el sistema (llamada antes de llegar)'
+                      : 'Phone number confirmed in computer system (pre-arrival call)'}
+                  </span>
+                </button>
               )}
             </div>
             {/* Unified Spoken Nurse-Safety, Parking, GA Weapons, B2B & Virtual Tech Probing Checklist */}

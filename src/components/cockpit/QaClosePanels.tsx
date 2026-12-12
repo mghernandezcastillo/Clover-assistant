@@ -359,7 +359,7 @@ export function QaSystemsChecklist({
     {
       key: 'qaLvhRewardUpdated' as const,
       checked: call.qaLvhRewardUpdated,
-      labelEs: 'Fecha de Reward actualizada en LVH App (3 pts)',
+      labelEs: 'Fecha de Reward discussion actualizada en LVH App (3 pts)',
       labelEn: 'Reward discussion date updated in LVH App (3 pts)',
     },
     {

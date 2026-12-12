@@ -112,7 +112,7 @@ export const DECISION_NODES: DecisionNode[] = [
       { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
       {
         kind: 'spoken',
-        text: '.\n\nThis call may be recorded for quality and training purposes. How can I help you today?\n',
+        text: '. How can I help you today?\n',
       },
       {
         kind: 'instruction',
@@ -120,12 +120,12 @@ export const DECISION_NODES: DecisionNode[] = [
       },
     ],
     memorizeText:
-      'Thank you for calling Clover Health, my name is <Agent Name>. This call may be recorded for quality and training purposes. How can I help you today?',
-    keyTokens: ['Clover Health', '<Agent Name>', 'recorded', 'quality and training'],
+      'Thank you for calling Clover Health, my name is <Agent Name>. How can I help you today?',
+    keyTokens: ['Clover Health', '<Agent Name>', 'How can I help you today'],
     complianceEs:
-      'Inbound: Da tu nombre y el aviso obligatorio de grabación desde el saludo. No menciones datos médicos ni citas previas antes de verificar 3 puntos en el Paso 5.',
+      'Inbound: Saluda con tu nombre y pregunta cómo puedes ayudar. No menciones datos médicos ni citas previas antes de verificar 3 puntos en el Paso 5.',
     complianceEn:
-      'Inbound: State your name and deliver the mandatory recording disclosure right away. Do not share health info or prior visits before completing 3-point verification in Step 5.',
+      'Inbound: Greet with your name and ask how you can help. Do not share health info or prior visits before completing 3-point verification in Step 5.',
     choices: [
       {
         id: 'c-inb-verify',
@@ -1556,7 +1556,10 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 8: Confirm Details & Video Prep',
     titleEs: 'Paso 8: Confirmar cita y preparación (Video)',
     segments: [
-      { kind: 'spoken', text: 'Great. Your Clover Care Visit is scheduled.\n• Date: ' },
+      {
+        kind: 'spoken',
+        text: 'Great. Your Clover Care Visit is scheduled. Do you have a pen and paper handy to take note of your appointment details?\n• Date: ',
+      },
       { kind: 'variable', text: '<Day of week, Date>', varKey: '<Day of week, Date>' },
       { kind: 'spoken', text: '\n• Time: ' },
       { kind: 'variable', text: '<Time or Time Window>', varKey: '<Time or Time Window>' },
@@ -1575,10 +1578,10 @@ export const DECISION_NODES: DecisionNode[] = [
       },
     ],
     memorizeText:
-      'Great. Your Clover Care Visit is scheduled. The visit will take about 30 minutes. Please have your medicine bottles or an up-to-date medicine list ready. Please also write down any questions you want to ask. Please charge your phone or tablet before the visit. Our nurse will call you about 15 minutes before to tell you when to join the video visit.',
-    keyTokens: ['30 minutes', 'medicine bottles', 'up-to-date medicine list', 'write down any questions', 'charge your phone or tablet', '15 minutes before'],
-    complianceEs: 'Recapitula los 4 datos de la cita, pide medicinas + preguntas, indica cargar el dispositivo y avisa la llamada 15 minutos antes.',
-    complianceEn: 'Recap all 4 appointment fields, medicine bottles/list + questions, charge device, and nurse call 15 minutes before.',
+      'Great. Your Clover Care Visit is scheduled. Do you have a pen and paper handy to take note of your appointment details? The visit will take about 30 minutes. Please have your medicine bottles or an up-to-date medicine list ready. Please also write down any questions you want to ask. Please charge your phone or tablet before the visit. Our nurse will call you about 15 minutes before to tell you when to join the video visit.',
+    keyTokens: ['pen and paper', '30 minutes', 'medicine bottles', 'up-to-date medicine list', 'write down any questions', 'charge your phone or tablet', '15 minutes before'],
+    complianceEs: 'Pide que tome nota, recapitula los 4 datos de la cita, pide medicinas + preguntas, indica cargar el dispositivo y avisa la llamada 15 minutos antes.',
+    complianceEn: 'Ask member to take note, recap all 4 appointment fields, medicine bottles/list + questions, charge device, and nurse call 15 minutes before.',
     choices: [
       {
         id: 'c-s8v-close',
@@ -1597,7 +1600,10 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 8: Confirm Details & In-Home / VoW Prep',
     titleEs: 'Paso 8: Confirmar cita (In-Home o Video on Wheels)',
     segments: [
-      { kind: 'spoken', text: 'Great. Your Clover Care Visit is scheduled.\n• Date: ' },
+      {
+        kind: 'spoken',
+        text: 'Great. Your Clover Care Visit is scheduled. Do you have a pen and paper handy to take note of your appointment details?\n• Date: ',
+      },
       { kind: 'variable', text: '<Day of week, Date>', varKey: '<Day of week, Date>' },
       { kind: 'spoken', text: '\n• Time: ' },
       { kind: 'variable', text: '<Time or Time Window>', varKey: '<Time or Time Window>' },
@@ -1612,14 +1618,14 @@ export const DECISION_NODES: DecisionNode[] = [
       { kind: 'note', text: 'For an in-home or Video on Wheels visit:\n' },
       {
         kind: 'spoken',
-        text: 'A medical professional from our care team will call before arriving. For the safety of our nurses, if you have any pets, please keep them in another room or a secure area during the visit. Also, please let us know if there is anything special our nurse should know about parking or accessing your home.',
+        text: 'A medical professional from our care team will call before arriving.',
       },
     ],
     memorizeText:
-      'Great. Your Clover Care Visit is scheduled. The visit will take about 30 minutes. Please have your medicine bottles or an up-to-date medicine list ready. Please also write down any questions you want to ask. A medical professional from our care team will call before arriving. For the safety of our nurses, if you have any pets, please keep them in another room or a secure area during the visit. Also, please let us know if there is anything special our nurse should know about parking or accessing your home.',
-    keyTokens: ['30 minutes', 'medicine bottles', 'up-to-date medicine list', 'call before arriving', 'safety of our nurses', 'pets', 'secure area', 'parking'],
-    complianceEs: 'En visitas presenciales (In-Home o Video on Wheels) avisa SIEMPRE llamada previa, mascotas (por seguridad de las enfermeras) y parking/acceso.',
-    complianceEn: 'For In-Home or Video on Wheels, ALWAYS mention calling before arriving, pets (for the safety of our nurses), and parking/home access.',
+      'Great. Your Clover Care Visit is scheduled. Do you have a pen and paper handy to take note of your appointment details? The visit will take about 30 minutes. Please have your medicine bottles or an up-to-date medicine list ready. Please also write down any questions you want to ask. A medical professional from our care team will call before arriving.',
+    keyTokens: ['pen and paper', '30 minutes', 'medicine bottles', 'up-to-date medicine list', 'call before arriving'],
+    complianceEs: 'Pide que tome nota, recapitula los 4 datos, pide medicinas + preguntas y avisa la llamada antes de llegar (mascotas y parking ya se cubrieron en el Paso 7).',
+    complianceEn: 'Ask member to take note, recap all 4 fields, medicine bottles/list + questions, and advise the care team will call before arriving (pets & parking already covered in Step 7).',
     choices: [
       {
         id: 'c-s8ih-close',
