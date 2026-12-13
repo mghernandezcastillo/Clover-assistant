@@ -9,6 +9,7 @@ interface LeftRouteRailProps {
   callDirection: CallDirection;
   agentName: string;
   call: LiveCallState;
+  laptopMode?: boolean;
   onChangeLang: (lang: Lang) => void;
   onChangeScriptLang: (scriptLang: Lang) => void;
   onChangeCallDirection: (direction: CallDirection) => void;
@@ -24,6 +25,7 @@ export function LeftRouteRail({
   callDirection,
   agentName,
   call,
+  laptopMode = false,
   onChangeLang,
   onChangeScriptLang,
   onChangeCallDirection,
@@ -46,7 +48,11 @@ export function LeftRouteRail({
   return (
     <aside className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-[#111816] lg:w-full lg:border-r lg:border-[#212E29]">
       {/* Persistent Shift Config: Script Language + Coach Language + Agent Name */}
-      <div className="shrink-0 space-y-2 border-b border-[#212E29] p-3 lg:space-y-2.5 lg:p-4">
+      <div
+        className={`shrink-0 space-y-2 border-b border-[#212E29] p-3 ${
+          laptopMode ? 'lg:space-y-1.5 lg:p-2.5' : 'lg:space-y-2.5 lg:p-4'
+        }`}
+      >
         <div className="grid grid-cols-2 gap-2 lg:block lg:space-y-2">
           {/* Spoken Script Language Switcher */}
           <div className="flex items-center justify-between gap-1.5">
@@ -168,8 +174,16 @@ export function LeftRouteRail({
       </div>
 
       {/* Live 9-Step Call Route + Voicemail (2-column zero-scroll grid on mobile, vertical rail on desktop) */}
-      <div className="cockpit-scroll flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
-        <div className="mb-2 flex shrink-0 items-center justify-between px-0.5 lg:px-1.5">
+      <div
+        className={`cockpit-scroll flex min-h-0 flex-1 flex-col overflow-y-auto p-3 ${
+          laptopMode ? 'lg:p-2' : ''
+        }`}
+      >
+        <div
+          className={`mb-2 flex shrink-0 items-center justify-between px-0.5 lg:px-1.5 ${
+            laptopMode ? 'lg:mb-1' : ''
+          }`}
+        >
           <span className="text-[11px] font-semibold text-[#8FA49C]">
             {lang === 'es' ? 'Flujo de llamada (1–9)' : 'Call Flow (1–9)'}
           </span>
@@ -178,7 +192,11 @@ export function LeftRouteRail({
           </span>
         </div>
 
-        <ol className="grid shrink-0 grid-cols-2 gap-1.5 lg:block lg:space-y-1">
+        <ol
+          className={`grid shrink-0 grid-cols-2 gap-1.5 lg:block ${
+            laptopMode ? 'lg:space-y-0.5' : 'lg:space-y-1'
+          }`}
+        >
           {mainSteps.map((step) => {
             const isActive = currentStepNum === step.stepNumber;
             const isVisited = visitedStepNumbers.has(step.stepNumber);
@@ -194,7 +212,9 @@ export function LeftRouteRail({
                 <button
                   type="button"
                   onClick={() => onSelectStepNode(targetNodeId)}
-                  className={`flex min-h-[44px] w-full items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-left text-xs transition-colors lg:min-h-0 lg:gap-2 lg:rounded-lg lg:border-transparent ${
+                  className={`flex min-h-[44px] w-full items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-left text-xs transition-colors lg:min-h-0 lg:gap-1.5 lg:rounded-lg lg:border-transparent ${
+                    laptopMode ? 'lg:px-2 lg:py-1.5 lg:text-[11.5px]' : 'lg:gap-2'
+                  } ${
                     isActive
                       ? 'border-[#10B981]/50 bg-[#162822] font-semibold text-[#ECFDF5] lg:ring-1 lg:ring-[#10B981]/50'
                       : isVisited
@@ -235,11 +255,17 @@ export function LeftRouteRail({
         </ol>
 
         {/* Dedicated Voicemail Quick Jump (Desktop) */}
-        <div className="mt-3 hidden border-t border-[#212E29] pt-3 lg:block">
+        <div
+          className={`hidden border-t border-[#212E29] lg:block ${
+            laptopMode ? 'mt-2 pt-2' : 'mt-3 pt-3'
+          }`}
+        >
           <button
             type="button"
             onClick={() => onSelectStepNode(voicemailStep.defaultNodeId)}
-            className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
+            className={`flex w-full items-center justify-between gap-2 rounded-lg text-left transition-colors ${
+              laptopMode ? 'px-2 py-1.5 text-[11.5px]' : 'px-2.5 py-2 text-xs'
+            } ${
               currentStepNum === 0
                 ? 'bg-[#21190B] font-semibold text-[#FEF3C7] ring-1 ring-[#D97706]/70'
                 : 'text-[#D6B87A] hover:bg-[#1A1A14]'
@@ -293,7 +319,11 @@ export function LeftRouteRail({
       </div>
 
       {/* Live Call Status Footer (Unboxed Tabular Metadata) */}
-      <div className="shrink-0 border-t border-[#212E29] bg-[#0E1412] px-3 py-2 text-[11px] text-[#8FA49C] lg:space-y-1 lg:px-4 lg:py-3">
+      <div
+        className={`shrink-0 border-t border-[#212E29] bg-[#0E1412] px-3 py-2 text-[11px] text-[#8FA49C] lg:space-y-1 ${
+          laptopMode ? 'lg:px-2.5 lg:py-2' : 'lg:px-4 lg:py-3'
+        }`}
+      >
         {/* Mobile 1-row summary */}
         <div className="flex items-center justify-between gap-2 lg:hidden">
           <span className="truncate font-medium text-[#E2ECE7]">

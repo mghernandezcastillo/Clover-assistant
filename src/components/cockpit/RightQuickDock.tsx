@@ -46,6 +46,7 @@ interface RightQuickDockProps {
   activeTab: RightDockTab;
   faqQuery: string;
   faqSearchRef: RefObject<HTMLInputElement | null>;
+  laptopMode?: boolean;
   onChangeTab: (tab: RightDockTab) => void;
   onChangeFaqQuery: (q: string) => void;
   onToggleVerifyPoint: (point: string) => void;
@@ -71,6 +72,7 @@ export function RightQuickDock({
   activeTab,
   faqQuery,
   faqSearchRef,
+  laptopMode = false,
   onChangeTab,
   onChangeFaqQuery,
   onToggleVerifyPoint,
@@ -198,8 +200,16 @@ export function RightQuickDock({
 
       {/* TAB 1: HIPAA 3-POINT VERIFICATION GATE, OFFICIAL NUMBERS & CLINICAL CHECKS */}
       {activeTab === 'verify' && (
-        <div className="cockpit-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3 lg:space-y-4 lg:p-4">
-          <div className="space-y-2 border-b border-[#212E29] pb-2.5 lg:space-y-3 lg:pb-4">
+        <div
+          className={`cockpit-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3 ${
+            laptopMode ? 'lg:space-y-2.5 lg:p-2.5' : 'lg:space-y-4 lg:p-4'
+          }`}
+        >
+          <div
+            className={`space-y-2 border-b border-[#212E29] pb-2.5 ${
+              laptopMode ? 'lg:space-y-2 lg:pb-2.5' : 'lg:space-y-3 lg:pb-4'
+            }`}
+          >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-xs font-semibold text-[#E2ECE7]">
                 {lang === 'es'
@@ -237,7 +247,9 @@ export function RightQuickDock({
                     key={pt}
                     type="button"
                     onClick={() => onToggleVerifyPoint(pt)}
-                    className={`flex min-h-[40px] w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs transition-colors lg:min-h-0 lg:px-3 lg:py-2 ${
+                    className={`flex min-h-[40px] w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs transition-colors lg:min-h-0 ${
+                      laptopMode ? 'lg:px-2.5 lg:py-1.5' : 'lg:px-3 lg:py-2'
+                    } ${
                       isLastOdd ? 'col-span-2 lg:col-span-1' : ''
                     } ${
                       checked

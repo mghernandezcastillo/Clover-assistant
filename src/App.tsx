@@ -5,7 +5,11 @@ import {
   FileText,
   Flag,
   GitBranch,
+  Laptop,
+  Maximize2,
   MessageSquareText,
+  PanelLeft,
+  PanelRight,
   Settings,
   ShieldCheck,
 } from 'lucide-react';
@@ -105,6 +109,33 @@ export default function App() {
   const [visitInfoTab, setVisitInfoTab] = useState<VisitInfoTab>('explain');
   const [faqQuery, setFaqQuery] = useState('');
 
+  // Opt-in Small-Laptop Sidekick Mode (stored strictly per-device, never affects mobile or cloud prefs)
+  const [laptopMode, setLaptopMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem('clover_ccv_laptop_mode_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [laptopTextScale, setLaptopTextScale] = useState<MobileTextScale>(() => {
+    if (typeof window === 'undefined') return 'normal';
+    try {
+      const saved = window.localStorage.getItem('clover_ccv_laptop_text_scale_v1');
+      if (saved === 'compact' || saved === 'normal' || saved === 'large') {
+        return saved;
+      }
+      return 'normal';
+    } catch {
+      return 'normal';
+    }
+  });
+  const [laptopLeftOpen, setLaptopLeftOpen] = useState(true);
+  const [laptopRightOpen, setLaptopRightOpen] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
+  );
+
   const [cloudUser, setCloudUser] = useState<CloudUserProfile | null>(null);
   const [cloudSyncState, setCloudSyncState] = useState<CloudSyncState>('signed_out');
   const [cloudAuthBusy, setCloudAuthBusy] = useState(false);
@@ -122,6 +153,86 @@ export default function App() {
   useEffect(() => {
     saveAgentPrefs(prefs);
   }, [prefs]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(
+        'clover_ccv_laptop_mode_v1',
+        laptopMode ? '1' : '0'
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [laptopMode]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(
+        'clover_ccv_laptop_text_scale_v1',
+        laptopTextScale
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [laptopTextScale]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const requestAppFullscreen = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        void document.documentElement.requestFullscreen().catch(() => {
+          // Ignore browser/iframe fullscreen restrictions gracefully
+        });
+      }
+    } catch {
+      // Ignore fullscreen errors
+    }
+  }, []);
+
+  const exitAppFullscreen = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        void document.exitFullscreen().catch(() => {
+          // Ignore fullscreen exit errors
+        });
+      }
+    } catch {
+      // Ignore fullscreen errors
+    }
+  }, []);
+
+  const handleToggleLaptopMode = useCallback(() => {
+    setLaptopMode((prev) => {
+      const next = !prev;
+      if (next) {
+        setLaptopLeftOpen(true);
+        setLaptopRightOpen(true);
+        requestAppFullscreen();
+      } else {
+        exitAppFullscreen();
+      }
+      return next;
+    });
+  }, [exitAppFullscreen, requestAppFullscreen]);
+
+  const handleCycleLaptopTextScale = useCallback(() => {
+    setLaptopTextScale((prev) => {
+      const order: MobileTextScale[] = ['compact', 'normal', 'large'];
+      return order[(order.indexOf(prev) + 1) % order.length];
+    });
+  }, []);
 
   // Listen to Firebase Auth state
   useEffect(() => {
@@ -653,7 +764,11 @@ export default function App() {
             setMobileModule('crm');
           }
         } else if (mappedTab === 'objections' && window.innerWidth >= 1024) {
+          setLaptopRightOpen(true);
           window.setTimeout(() => faqSearchRef.current?.focus(), 40);
+        }
+        if (window.innerWidth >= 1024 && !choice.targetNodeId) {
+          setLaptopRightOpen(true);
         }
       }
 
@@ -811,6 +926,7 @@ export default function App() {
       if (e.key === '/') {
         e.preventDefault();
         setRightDockTab('objections');
+        setLaptopRightOpen(true);
         setMobileModule('faqs');
         window.setTimeout(() => faqSearchRef.current?.focus(), 20);
         return;
@@ -879,6 +995,7 @@ export default function App() {
       active: rightDockTab === 'objections',
       onClick: () => {
         setRightDockTab('objections');
+        setLaptopRightOpen(true);
         setMobileModule('faqs');
         window.setTimeout(() => faqSearchRef.current?.focus(), 20);
       },
@@ -946,8 +1063,14 @@ export default function App() {
 
   return (
     <div className="flex h-[100dvh] w-full max-w-full flex-col overflow-hidden bg-[#0B0F0E] text-[#F3F7F5]">
-      {/* Strict 3-Zone Top Navigation Bar (Compact 44px on mobile, 56px on desktop) */}
-      <header className="flex h-11 w-full min-w-0 shrink-0 items-center justify-between gap-2 overflow-hidden border-b border-[#212E29] bg-[#0E1412] px-3 sm:px-5 lg:h-14 lg:gap-8 lg:px-6">
+      {/* Strict 3-Zone Top Navigation Bar (Compact 44px on mobile & Laptop Mode, 56px on standard desktop) */}
+      <header
+        className={`flex h-11 w-full min-w-0 shrink-0 items-center justify-between gap-2 overflow-hidden border-b border-[#212E29] bg-[#0E1412] px-3 sm:px-5 ${
+          laptopMode
+            ? 'lg:h-11 lg:gap-3 lg:px-4'
+            : 'lg:h-14 lg:gap-8 lg:px-6'
+        }`}
+      >
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
@@ -956,7 +1079,9 @@ export default function App() {
               prefs.callDirection === 'inbound' ? 'n1-inbound' : 'n1-entry'
             )
           }
-          className="font-display text-sm font-bold tracking-tight text-[#F3F7F5] whitespace-nowrap shrink-0 lg:text-base"
+          className={`font-display text-sm font-bold tracking-tight text-[#F3F7F5] whitespace-nowrap shrink-0 ${
+            laptopMode ? 'lg:text-sm' : 'lg:text-base'
+          }`}
         >
           Clover CCV Live
         </button>
@@ -993,7 +1118,9 @@ export default function App() {
         {/* Zone 2 (Desktop): 5 Concise Single-Line Live Jump Links */}
         <nav
           aria-label="Live call shortcuts"
-          className="hidden lg:flex items-center gap-6 text-sm font-medium"
+          className={`hidden lg:flex items-center font-medium ${
+            laptopMode ? 'gap-3.5 text-xs' : 'gap-6 text-sm'
+          }`}
         >
           {navShortcuts.map((item) => (
             <button
@@ -1011,8 +1138,108 @@ export default function App() {
           ))}
         </nav>
 
-        {/* Zone 3: Compact Reports Trigger + PWA Install + Settings Gear + Primary Action CTA */}
-        <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
+        {/* Zone 3: Laptop Mode Controls + Reports + PWA Install + Settings + Primary Action CTA */}
+        <div className={`flex shrink-0 items-center gap-1.5 ${laptopMode ? 'lg:gap-1.5' : 'lg:gap-2'}`}>
+          {/* Dedicated Small-Laptop Sidekick Mode Controls (Desktop/Laptop only) */}
+          {laptopMode && (
+            <div className="hidden items-center gap-1 lg:flex">
+              <button
+                type="button"
+                onClick={() => setLaptopLeftOpen((prev) => !prev)}
+                aria-label={
+                  lang === 'es'
+                    ? 'Mostrar u ocultar panel izquierdo'
+                    : 'Toggle left flow panel'
+                }
+                title={
+                  lang === 'es'
+                    ? laptopLeftOpen
+                      ? 'Ocultar flujo izquierdo'
+                      : 'Mostrar flujo izquierdo'
+                    : laptopLeftOpen
+                      ? 'Hide left flow panel'
+                      : 'Show left flow panel'
+                }
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+                  laptopLeftOpen
+                    ? 'border-[#10B981]/50 bg-[#132921] text-[#34D399]'
+                    : 'border-[#24332D] bg-[#111816] text-[#8FA49C] hover:text-[#F3F7F5]'
+                }`}
+              >
+                <PanelLeft className="h-3.5 w-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setLaptopRightOpen((prev) => !prev)}
+                aria-label={
+                  lang === 'es'
+                    ? 'Mostrar u ocultar panel derecho'
+                    : 'Toggle right dock panel'
+                }
+                title={
+                  lang === 'es'
+                    ? laptopRightOpen
+                      ? 'Ocultar panel derecho (Verif/FAQs/CRM)'
+                      : 'Mostrar panel derecho (Verif/FAQs/CRM)'
+                    : laptopRightOpen
+                      ? 'Hide right dock (Verify/FAQs/CRM)'
+                      : 'Show right dock (Verify/FAQs/CRM)'
+                }
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+                  laptopRightOpen
+                    ? 'border-[#10B981]/50 bg-[#132921] text-[#34D399]'
+                    : 'border-[#24332D] bg-[#111816] text-[#8FA49C] hover:text-[#F3F7F5]'
+                }`}
+              >
+                <PanelRight className="h-3.5 w-3.5" />
+              </button>
+
+              {!isFullscreen && (
+                <button
+                  type="button"
+                  onClick={requestAppFullscreen}
+                  aria-label={
+                    lang === 'es'
+                      ? 'Entrar en pantalla completa'
+                      : 'Enter fullscreen'
+                  }
+                  title={
+                    lang === 'es'
+                      ? 'Pantalla completa'
+                      : 'Enter fullscreen'
+                  }
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#24332D] bg-[#111816] text-[#D1DDD8] transition-colors hover:border-[#10B981]/50 hover:text-[#34D399]"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={handleToggleLaptopMode}
+            aria-pressed={laptopMode}
+            title={
+              laptopMode
+                ? lang === 'es'
+                  ? 'Salir del Modo Portátil (volver a vista normal)'
+                  : 'Exit Small-Laptop Mode'
+                : lang === 'es'
+                  ? 'Activar Modo Portátil (pantalla completa y botones siempre visibles abajo)'
+                  : 'Enable Small-Laptop Mode (fullscreen + pinned bottom controls)'
+            }
+            className={`hidden items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold whitespace-nowrap transition-colors lg:inline-flex ${
+              laptopMode
+                ? 'h-8 border-[#10B981]/60 bg-[#132921] text-[#34D399] hover:bg-[#19352B]'
+                : 'h-9 border-[#24332D] bg-[#111816] px-2.5 text-[#D1DDD8] hover:border-[#10B981]/50 hover:text-[#34D399]'
+            }`}
+          >
+            <Laptop className="h-3.5 w-3.5 shrink-0" />
+            <span>{lang === 'es' ? 'Portátil' : 'Laptop'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => handleOpenReports()}
@@ -1030,7 +1257,9 @@ export default function App() {
                   ? 'Big Kahuna 2.0 y Quejas (Grievances)'
                   : 'Big Kahuna 2.0 & Grievances'
             }
-            className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold whitespace-nowrap transition-colors lg:h-9 lg:px-2.5 ${
+            className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold whitespace-nowrap transition-colors ${
+              laptopMode ? 'lg:h-8 lg:px-2' : 'lg:h-9 lg:px-2.5'
+            } ${
               compliance.pendingCount > 0
                 ? 'border-amber-500/60 bg-[#21190B] text-[#FBBF24] hover:bg-[#2B210E]'
                 : 'border-[#24332D] bg-[#111816] text-[#D1DDD8] hover:bg-[#1C2925]'
@@ -1065,14 +1294,20 @@ export default function App() {
                   ? 'Configuración'
                   : 'Settings'
             }
-            className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium whitespace-nowrap transition-colors lg:h-9 lg:px-2.5 ${
+            className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium whitespace-nowrap transition-colors ${
+              laptopMode ? 'lg:h-8 lg:px-2' : 'lg:h-9 lg:px-2.5'
+            } ${
               needsAgentName
                 ? 'border-amber-500/50 bg-[#21190B] text-[#FBBF24] hover:bg-[#2A200E]'
                 : 'border-[#24332D] bg-[#111816] text-[#D1DDD8] hover:bg-[#1C2925]'
             }`}
           >
             <Settings className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden max-w-[96px] truncate sm:inline">
+            <span
+              className={`hidden truncate sm:inline ${
+                laptopMode ? 'max-w-[72px]' : 'max-w-[96px]'
+              }`}
+            >
               {prefs.agentName.trim() || (lang === 'es' ? 'Ajustes' : 'Settings')}
             </span>
           </button>
@@ -1080,12 +1315,16 @@ export default function App() {
           <button
             type="button"
             onClick={handleNewCall}
-            className="h-8 rounded-lg bg-[#10B981] px-3 text-xs font-semibold text-[#051B14] whitespace-nowrap shrink-0 transition-colors hover:bg-[#34D399] active:scale-[0.98] lg:h-9 lg:px-4"
+            className={`h-8 rounded-lg bg-[#10B981] px-3 text-xs font-semibold text-[#051B14] whitespace-nowrap shrink-0 transition-colors hover:bg-[#34D399] active:scale-[0.98] ${
+              laptopMode ? 'lg:h-8 lg:px-3' : 'lg:h-9 lg:px-4'
+            }`}
           >
             {lang === 'es' ? 'Nueva' : 'New Call'}
-            <span className="hidden lg:inline">
-              {lang === 'es' ? ' llamada' : ''}
-            </span>
+            {!laptopMode && (
+              <span className="hidden lg:inline">
+                {lang === 'es' ? ' llamada' : ''}
+              </span>
+            )}
           </button>
         </div>
       </header>
@@ -1098,7 +1337,13 @@ export default function App() {
             mobileModule === 'flow'
               ? 'flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden'
               : 'hidden'
-          } lg:flex lg:h-full lg:w-[252px] lg:shrink-0`}
+          } ${
+            laptopMode
+              ? laptopLeftOpen
+                ? 'lg:flex lg:h-full lg:w-[196px] lg:shrink-0'
+                : 'lg:hidden'
+              : 'lg:flex lg:h-full lg:w-[252px] lg:shrink-0'
+          }`}
         >
           <LeftRouteRail
             lang={lang}
@@ -1106,6 +1351,7 @@ export default function App() {
             callDirection={prefs.callDirection}
             agentName={prefs.agentName}
             call={call}
+            laptopMode={laptopMode}
             onChangeLang={(nextLang) => handleUpdatePrefs({ lang: nextLang })}
             onChangeScriptLang={(nextScriptLang) =>
               handleUpdatePrefs({ scriptLang: nextScriptLang })
@@ -1137,6 +1383,9 @@ export default function App() {
             node={activeNode}
             canGoBack={call.trail.length > 1}
             memberInputRef={memberInputRef}
+            laptopMode={laptopMode}
+            laptopTextScale={laptopTextScale}
+            onCycleLaptopTextScale={handleCycleLaptopTextScale}
             onCycleMobileTextScale={handleCycleMobileTextScale}
             onChangeCallDirection={handleChangeCallDirection}
             onSaveCustomScript={handleSaveCustomScript}
@@ -1169,7 +1418,13 @@ export default function App() {
             mobileModule === 'crm'
               ? 'flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden'
               : 'hidden'
-          } lg:flex lg:h-full lg:w-[356px] lg:shrink-0`}
+          } ${
+            laptopMode
+              ? laptopRightOpen
+                ? 'lg:flex lg:h-full lg:w-[304px] lg:shrink-0'
+                : 'lg:hidden'
+              : 'lg:flex lg:h-full lg:w-[356px] lg:shrink-0'
+          }`}
         >
           <RightQuickDock
             prefs={prefs}
@@ -1180,6 +1435,7 @@ export default function App() {
             activeTab={rightDockTab}
             faqQuery={faqQuery}
             faqSearchRef={faqSearchRef}
+            laptopMode={laptopMode}
             onChangeTab={handleChangeRightDockTab}
             onChangeFaqQuery={setFaqQuery}
             onToggleVerifyPoint={handleToggleVerifyPoint}

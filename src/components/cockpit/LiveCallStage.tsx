@@ -35,6 +35,7 @@ import {
   CallOutcome,
   Lang,
   LiveCallState,
+  MobileTextScale,
   PreferredTimeOfDay,
   ScriptSegment,
 } from '../../types';
@@ -96,6 +97,9 @@ interface LiveCallStageProps {
   onOpenCareLinkGuide: () => void;
   onOpenVisitInfo: (tab?: VisitInfoTab) => void;
   onNewCall: () => void;
+  laptopMode?: boolean;
+  laptopTextScale?: MobileTextScale;
+  onCycleLaptopTextScale?: () => void;
 }
 
 const OUTCOME_OPTIONS: CallOutcome[] = [
@@ -153,6 +157,9 @@ export function LiveCallStage({
   onOpenCareLinkGuide,
   onOpenVisitInfo,
   onNewCall,
+  laptopMode = false,
+  laptopTextScale = 'normal',
+  onCycleLaptopTextScale,
 }: LiveCallStageProps) {
   const [copiedSingle, setCopiedSingle] = useState(false);
   const [copiedAll, setCopiedAll] = useState(false);
@@ -466,6 +473,25 @@ export function LiveCallStage({
   const textScaleShortLabel =
     mobileTextScale === 'compact' ? 'S' : mobileTextScale === 'normal' ? 'M' : 'L';
 
+  const laptopTeleprompterClass = useMemo(() => {
+    if (laptopTextScale === 'large') {
+      return 'lg:text-[19.5px] lg:leading-[1.62]';
+    }
+    if (laptopTextScale === 'compact') {
+      return 'lg:text-[15.5px] lg:leading-[1.52]';
+    }
+    return 'lg:text-[17.5px] lg:leading-[1.58]';
+  }, [laptopTextScale]);
+
+  const laptopInstructionClass = useMemo(() => {
+    if (laptopTextScale === 'large') return 'lg:text-[14.5px] lg:leading-relaxed';
+    if (laptopTextScale === 'compact') return 'lg:text-[12.5px] lg:leading-snug';
+    return 'lg:text-[13.5px] lg:leading-snug';
+  }, [laptopTextScale]);
+
+  const laptopTextScaleShortLabel =
+    laptopTextScale === 'compact' ? 'S' : laptopTextScale === 'normal' ? 'M' : 'L';
+
   const handleCopySingleSummary = async () => {
     const ok = await copyTextToClipboard(crmSummaryText);
     if (ok) {
@@ -663,10 +689,26 @@ export function LiveCallStage({
     .join(' ');
 
   return (
-    <div className="relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-3 py-2 lg:cockpit-scroll lg:block lg:overflow-y-auto lg:overflow-x-hidden lg:px-8 lg:py-6">
-      <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-2 lg:mx-auto lg:block lg:h-auto lg:max-w-3xl lg:space-y-5">
+    <div
+      className={`relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-3 py-2 ${
+        laptopMode
+          ? 'lg:px-4 lg:py-2.5'
+          : 'lg:cockpit-scroll lg:block lg:overflow-y-auto lg:overflow-x-hidden lg:px-8 lg:py-6'
+      }`}
+    >
+      <div
+        className={`flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-2 ${
+          laptopMode
+            ? 'lg:mx-auto lg:max-w-4xl lg:gap-2'
+            : 'lg:mx-auto lg:block lg:h-auto lg:max-w-3xl lg:space-y-5'
+        }`}
+      >
         {/* Persistent Live Member Strip (+ Household Member Trigger) */}
-        <div className="w-full min-w-0 shrink-0 space-y-1.5 border-b border-[#212E29] pb-2 lg:space-y-2.5 lg:pb-4">
+        <div
+          className={`w-full min-w-0 shrink-0 space-y-1.5 border-b border-[#212E29] pb-2 ${
+            laptopMode ? 'lg:space-y-1.5 lg:pb-2' : 'lg:space-y-2.5 lg:pb-4'
+          }`}
+        >
           <div className="flex w-full min-w-0 items-center justify-between gap-1.5 lg:flex-wrap lg:gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-1.5 lg:gap-2.5">
               {canGoBack && (
@@ -752,13 +794,34 @@ export function LiveCallStage({
             </button>
 
             {/* Desktop Right Meta & Back Button */}
-            <div className="hidden items-center gap-3 text-xs text-[#8FA49C] lg:flex">
+            <div
+              className={`hidden items-center text-xs text-[#8FA49C] lg:flex ${
+                laptopMode ? 'gap-2' : 'gap-3'
+              }`}
+            >
+              {laptopMode && onCycleLaptopTextScale && (
+                <button
+                  type="button"
+                  onClick={onCycleLaptopTextScale}
+                  title={
+                    lang === 'es'
+                      ? 'Cambiar tamaño de letra en Modo Portátil (S / M / L)'
+                      : 'Cycle Laptop Mode script font size (S / M / L)'
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#24332D] bg-[#111816] px-2 py-1 font-mono text-[11px] font-semibold text-[#D1DDD8] whitespace-nowrap transition-colors hover:border-[#10B981]/50 hover:bg-[#1C2925]"
+                >
+                  <Type className="h-3.5 w-3.5 text-[#34D399]" />
+                  <span>{laptopTextScaleShortLabel}</span>
+                </button>
+              )}
               {canGoBack && (
                 <button
                   type="button"
                   onClick={onGoBack}
                   title="Alt + ←"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#24332D] bg-[#111816] px-2.5 py-1.5 text-xs font-medium text-[#D1DDD8] whitespace-nowrap transition-colors hover:bg-[#1C2925]"
+                  className={`inline-flex items-center gap-1.5 rounded-lg border border-[#24332D] bg-[#111816] text-xs font-medium text-[#D1DDD8] whitespace-nowrap transition-colors hover:bg-[#1C2925] ${
+                    laptopMode ? 'px-2 py-1' : 'px-2.5 py-1.5'
+                  }`}
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>{lang === 'es' ? 'Atrás' : 'Back'}</span>
@@ -840,7 +903,9 @@ export function LiveCallStage({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -3 }}
             transition={{ duration: 0.13, ease: [0.16, 1, 0.3, 1] }}
-            className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2 lg:block lg:space-y-5"
+            className={`flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2 ${
+              laptopMode ? 'lg:gap-2' : 'lg:block lg:space-y-5'
+            }`}
           >
             {/* Step 1 Only: Compact 1-Tap Outbound / Inbound Call Opening Switcher */}
             {node.stepNumber === 1 && (
@@ -851,7 +916,9 @@ export function LiveCallStage({
                     ? 'Tipo de inicio de llamada'
                     : 'Call opening mode'
                 }
-                className="grid w-full shrink-0 grid-cols-2 gap-1 rounded-xl border border-[#24332D] bg-[#111816] p-1 lg:inline-grid lg:w-auto lg:min-w-[290px]"
+                className={`grid w-full shrink-0 grid-cols-2 gap-1 rounded-xl border border-[#24332D] bg-[#111816] p-1 lg:inline-grid lg:w-auto lg:min-w-[290px] ${
+                  laptopMode ? 'lg:self-start' : ''
+                }`}
               >
                 <button
                   type="button"
@@ -885,7 +952,13 @@ export function LiveCallStage({
             {/* Step Heading + Discreet Recovery & Edit Actions */}
             <div className="flex w-full min-w-0 shrink-0 items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <h1 className="truncate text-[14px] font-bold tracking-tight text-[#F3F7F5] lg:whitespace-normal lg:text-2xl">
+                <h1
+                  className={`truncate text-[14px] font-bold tracking-tight text-[#F3F7F5] ${
+                    laptopMode
+                      ? 'lg:truncate lg:text-lg lg:leading-tight'
+                      : 'lg:whitespace-normal lg:text-2xl'
+                  }`}
+                >
                   <span className="lg:hidden">
                     {lang === 'es' ? node.titleEs : node.titleEn}
                   </span>
@@ -894,7 +967,11 @@ export function LiveCallStage({
                   </span>
                 </h1>
                 {lang === 'es' && scriptLang === 'en' && (
-                  <p className="mt-1 hidden text-sm text-[#8FA49C] lg:block">
+                  <p
+                    className={`hidden text-[#8FA49C] lg:block ${
+                      laptopMode ? 'mt-0.5 text-xs' : 'mt-1 text-sm'
+                    }`}
+                  >
                     {node.titleEs}
                   </p>
                 )}
@@ -968,7 +1045,13 @@ export function LiveCallStage({
 
             {/* STEP 9 SPECIALIZED CRM SUMMARY, NP NOTES (//) & HANDOFF STAGE */}
             {node.id === 'n9-acw' ? (
-              <div className="flex min-h-0 flex-1 flex-col gap-2 lg:block lg:space-y-5">
+              <div
+                className={`flex min-h-0 flex-1 flex-col gap-2 lg:block ${
+                  laptopMode
+                    ? 'lg:cockpit-scroll lg:overflow-y-auto lg:pr-1 lg:space-y-3.5'
+                    : 'lg:space-y-5'
+                }`}
+              >
                 {/* Mobile 3-Tab Switcher: 15-Item CRM | NP Notes (//) | ACW & QA */}
                 <div className="grid shrink-0 grid-cols-3 gap-1 rounded-lg border border-[#212E29] bg-[#111816] p-1 text-xs lg:hidden">
                   <button
@@ -1342,10 +1425,22 @@ export function LiveCallStage({
               </div>
             ) : (
               <>
+                {/* MIDDLE STAGE CONTENT (Scrolls cleanly in Laptop Mode so bottom 1–4 buttons stay pinned) */}
+                <div
+                  className={`flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2 lg:block ${
+                    laptopMode
+                      ? 'lg:cockpit-scroll lg:overflow-y-auto lg:pr-1 lg:space-y-2.5'
+                      : 'lg:space-y-5'
+                  }`}
+                >
                 {/* PRIMARY LIVE TELEPROMPTER SURFACE (Hidden in standard Step 7 because Guided 4-Micro-Steps renders each line cleanly in context; preserved if user manually customized Step 7 script) */}
                 {(!isSchedulingStep || isScriptCustomized) && (
                   <div
-                    className={`cockpit-scroll min-h-0 w-full min-w-0 max-w-full flex-1 overflow-y-auto overflow-x-hidden rounded-xl border px-3.5 py-3 whitespace-pre-line break-words lg:flex-none lg:overflow-visible lg:px-7 lg:py-7 ${mobileTeleprompterClass} lg:text-[21px] lg:leading-[1.72] ${
+                    className={`cockpit-scroll min-h-0 w-full min-w-0 max-w-full flex-1 overflow-y-auto overflow-x-hidden rounded-xl border px-3.5 py-3 whitespace-pre-line break-words lg:flex-none lg:overflow-visible ${mobileTeleprompterClass} ${
+                      laptopMode
+                        ? `lg:px-5 lg:py-3.5 ${laptopTeleprompterClass}`
+                        : 'lg:px-7 lg:py-7 lg:text-[21px] lg:leading-[1.72]'
+                    } ${
                       node.isVerbatim
                         ? 'border-[#D97706]/70 bg-[#21190B] text-[#FEF3C7]'
                         : 'border-[#212E29] bg-[#111816] text-[#F3F7F5]'
@@ -1392,7 +1487,11 @@ export function LiveCallStage({
                         return (
                           <span
                             key={idx}
-                            className={`my-1.5 block italic text-[#7CC7A8] lg:my-2 lg:text-[15px] lg:leading-relaxed ${mobileInstructionClass}`}
+                            className={`my-1.5 block italic text-[#7CC7A8] ${mobileInstructionClass} ${
+                              laptopMode
+                                ? `lg:my-1.5 ${laptopInstructionClass}`
+                                : 'lg:my-2 lg:text-[15px] lg:leading-relaxed'
+                            }`}
                           >
                             {seg.text.trim()}
                           </span>
@@ -2131,11 +2230,17 @@ export function LiveCallStage({
                   </div>
                 )}
 
+                </div>
+
                 {/* COMPLIANCE GUARDRAIL LINE */}
                 <button
                   type="button"
                   onClick={() => setRuleExpandedMobile((prev) => !prev)}
-                  className="flex w-full min-w-0 shrink-0 items-start justify-between gap-2 overflow-hidden rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-1.5 text-left text-[11px] leading-snug text-[#B7C7C0] lg:pointer-events-none lg:px-5 lg:py-3 lg:text-xs lg:leading-relaxed"
+                  className={`flex w-full min-w-0 shrink-0 items-start justify-between gap-2 overflow-hidden rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-1.5 text-left text-[11px] leading-snug text-[#B7C7C0] lg:pointer-events-none ${
+                    laptopMode
+                      ? 'lg:px-3.5 lg:py-1.5 lg:text-[11.5px] lg:leading-snug'
+                      : 'lg:px-5 lg:py-3 lg:text-xs lg:leading-relaxed'
+                  }`}
                 >
                   <p
                     className={`min-w-0 flex-1 break-words ${
@@ -2157,16 +2262,30 @@ export function LiveCallStage({
                 </button>
 
                 {/* PINNED THUMB-ZONE DECISION BRANCHING BUTTONS */}
-                <div className="w-full min-w-0 shrink-0 lg:pt-1">
+                <div
+                  className={`w-full min-w-0 shrink-0 ${
+                    laptopMode
+                      ? 'lg:border-t lg:border-[#1D2924] lg:pt-2'
+                      : 'lg:pt-1'
+                  }`}
+                >
                   <div className="hidden items-center justify-between lg:flex">
-                    <h2 className="text-xs font-semibold text-[#8FA49C]">
+                    <h2
+                      className={`font-semibold text-[#8FA49C] ${
+                        laptopMode ? 'text-[11px]' : 'text-xs'
+                      }`}
+                    >
                       {lang === 'es'
                         ? '¿Qué ocurre ahora en la llamada? Elige o presiona 1–4'
                         : 'What happened on the call? Click or press 1–4'}
                     </h2>
                   </div>
 
-                  <div className="grid w-full min-w-0 grid-cols-1 gap-1.5 lg:mt-3 lg:grid-cols-2 lg:gap-3">
+                  <div
+                    className={`grid w-full min-w-0 grid-cols-1 gap-1.5 lg:grid-cols-2 ${
+                      laptopMode ? 'lg:mt-1.5 lg:gap-2' : 'lg:mt-3 lg:gap-3'
+                    }`}
+                  >
                     {node.choices.map((choice, idx) => {
                       const toneStyles =
                         choice.tone === 'primary'
@@ -2195,17 +2314,37 @@ export function LiveCallStage({
                           key={choice.id}
                           type="button"
                           onClick={() => onChoose(choice)}
-                          className={`group flex min-h-[44px] w-full min-w-0 items-center justify-between gap-2.5 overflow-hidden rounded-xl border px-3 py-2 text-left transition-colors lg:min-h-[64px] lg:gap-3 lg:px-4 lg:py-3.5 ${toneStyles}`}
+                          className={`group flex min-h-[44px] w-full min-w-0 items-center justify-between gap-2.5 overflow-hidden rounded-xl border px-3 py-2 text-left transition-colors ${
+                            laptopMode
+                              ? 'lg:min-h-[46px] lg:gap-2 lg:px-3 lg:py-2'
+                              : 'lg:min-h-[64px] lg:gap-3 lg:px-4 lg:py-3.5'
+                          } ${toneStyles}`}
                         >
-                          <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:items-start lg:gap-3">
+                          <div
+                            className={`flex min-w-0 flex-1 items-center gap-2.5 ${
+                              laptopMode
+                                ? 'lg:items-center lg:gap-2.5'
+                                : 'lg:items-start lg:gap-3'
+                            }`}
+                          >
                             <span
                               aria-hidden="true"
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border font-mono text-[11px] font-semibold tabular-nums lg:mt-0.5 lg:h-6 lg:w-6 lg:text-xs ${badgeStyles}`}
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border font-mono text-[11px] font-semibold tabular-nums ${
+                                laptopMode
+                                  ? 'lg:h-5 lg:w-5 lg:text-[11px]'
+                                  : 'lg:mt-0.5 lg:h-6 lg:w-6 lg:text-xs'
+                              } ${badgeStyles}`}
                             >
                               {idx + 1}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <p className="break-words text-[13px] font-semibold leading-tight lg:text-[15px] lg:leading-snug">
+                              <p
+                                className={`break-words text-[13px] font-semibold leading-tight ${
+                                  laptopMode
+                                    ? 'lg:text-[13.5px] lg:leading-tight'
+                                    : 'lg:text-[15px] lg:leading-snug'
+                                }`}
+                              >
                                 {lang === 'es' ? choice.labelEs : choice.labelEn}
                               </p>
                               {(choice.hintEs || choice.hintEn) && (
@@ -2214,7 +2353,11 @@ export function LiveCallStage({
                                     showMobileHint
                                       ? 'mt-0.5 truncate text-[11px]'
                                       : 'hidden'
-                                  } opacity-75 lg:mt-1 lg:block lg:whitespace-normal lg:text-xs`}
+                                  } opacity-75 ${
+                                    laptopMode
+                                      ? 'lg:mt-0.5 lg:block lg:truncate lg:text-[11px]'
+                                      : 'lg:mt-1 lg:block lg:whitespace-normal lg:text-xs'
+                                  }`}
                                 >
                                   {applyCustomPhonesToText(
                                     (lang === 'es'
