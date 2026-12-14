@@ -614,6 +614,7 @@ export default function App() {
         if (
           prev.activeNodeId === 'n1-entry' ||
           prev.activeNodeId === 'n1-inbound' ||
+          prev.activeNodeId === 'n1-inbound-other' ||
           prev.activeNodeId === 'n1-someone-else' ||
           prev.activeNodeId === 'n1-member'
         ) {
@@ -862,9 +863,19 @@ export default function App() {
         let targetId = choice.targetNodeId!;
         const patch: Partial<LiveCallState> = {};
 
-        // Clear saved Mock Call intent when taking the regular Schedule path from Step 1 Inbound
-        if (choice.id === 'c-inb-verify' || choice.id === 'c-inb-explain') {
+        // Set or clear Inbound intent directly from Step 1 Inbound & Other screens
+        if (
+          choice.id === 'c-inb-schedule' ||
+          choice.id === 'c-inb-oth-explain' ||
+          choice.id === 'c-inb-oth-verify' ||
+          choice.id === 'c-inb-verify' ||
+          choice.id === 'c-inb-explain'
+        ) {
           patch.inboundIntent = '';
+        } else if (choice.id === 'c-inb-reschedule') {
+          patch.inboundIntent = 'reschedule';
+        } else if (choice.id === 'c-inb-cancel') {
+          patch.inboundIntent = 'cancel';
         }
 
         // Clean post-HIPAA routing:

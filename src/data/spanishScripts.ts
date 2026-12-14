@@ -89,11 +89,21 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     },
     {
       kind: 'spoken',
-      text: ' ¿En qué le puedo ayudar hoy?\n',
+      text: ' ¿En qué le puedo ayudar hoy?\n\nEsta llamada puede ser grabada con fines de calidad y capacitación. ¿Es un buen momento para hablar?\n',
     },
     {
       kind: 'instruction',
-      text: 'Hable despacio. Use oraciones cortas. Escuche antes de responder. No mencione visitas previas, médicos ni información de salud antes de completar la verificación de 3 puntos en el Paso 5. No diga que es enfermero a menos que esté autorizado.',
+      text: 'Hable despacio. Use oraciones cortas. Escuche el motivo de la llamada. No mencione visitas previas, médicos ni información de salud antes de completar la verificación de 3 puntos en el Paso 5.',
+    },
+  ],
+  'n1-inbound-other': [
+    {
+      kind: 'spoken',
+      text: 'Con mucho gusto le ayudo. Nuestro departamento se encarga específicamente de su Clover Care Visit anual, una visita de bienestar sin costo con un proveedor de atención de Clover.\n\nSi busca un cuidador en casa de forma continua u otros beneficios del plan, el apoyo disponible depende de los beneficios de su plan y de la evaluación médica del proveedor durante la visita de bienestar; además, puedo comunicarle con Servicios al Miembro (Member Services) o Gestión de Cuidados (Care Management).\n\n¿Le gustaría que le explique la Clover Care Visit para agendarla, o prefiere que verifiquemos su cuenta para ayudarle con su solicitud?\n',
+    },
+    {
+      kind: 'instruction',
+      text: 'Guía previa a HIPAA: No comparta datos de la cuenta todavía. Elija el caso exacto abajo para verificar en el Paso 5 y entrar directo al flujo, o pase primero al Paso 2 para explicar la Clover Care Visit.',
     },
   ],
   'n1-someone-else': [
@@ -278,11 +288,11 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n5-verify': [
     {
       kind: 'spoken',
-      text: 'Para programar su visita y proteger su privacidad, ¿puede verificar su domicilio y fecha de nacimiento, O los últimos 4 dígitos de su número de identificación de miembro de Clover Health, que figura en su tarjeta de identificación de Clover?\n\n',
+      text: 'Para poder agendar su cita y proteger su privacidad, ¿podría verificar algunos datos conmigo?\n\n',
     },
     {
       kind: 'instruction',
-      text: 'Requiere 3 puntos de identificación: CPID, Domicilio, Nombre completo, Fecha de nacimiento o Teléfono. No mencione visitas previas, médicos, afecciones de salud u otra información personal hasta completar la verificación. Nunca dicte las respuestas al miembro.',
+      text: 'Frase flexible (sin amarillo). Pida cualquiera de los 3 puntos mínimos: Nombre completo, Fecha de nacimiento (DOB), Domicilio, CPID (últimos 4) o Teléfono. No mencione visitas previas, médicos ni datos de salud hasta verificar. Nunca dicte los datos al miembro.',
     },
   ],
   'n5-worried': [
@@ -383,10 +393,10 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
       kind: 'spoken',
       text: 'Su Clover Care Visit es opcional y sus beneficios de Clover permanecen activos en cualquier caso. Al terminar con sus preguntas sobre la visita, puedo transferirlo en caliente con Servicios al Miembro para los detalles exactos de dental u otros beneficios.\n\n',
     },
-    { kind: 'branch', text: '[Enfermería continua / Comidas / Limpieza / Transporte] ' },
+    { kind: 'branch', text: '[Cuidador continuo / Ayuda en casa / Comidas / Limpieza / Transporte] ' },
     {
       kind: 'spoken',
-      text: 'La Clover Care Visit es un chequeo anual de bienestar de unos 30 minutos; no es un servicio continuo de enfermería, asistente del hogar, comidas ni transporte. Puedo comunicarlo con Servicios al Miembro o Gestión de Cuidados (Care Management) para revisar qué programas de apoyo ofrece su plan.\n',
+      text: 'Nuestro departamento atiende la Clover Care Visit anual de unos 30 minutos; no es un servicio continuo de cuidador cada ciertos días, asistente del hogar, comidas ni transporte. El apoyo continuo disponible depende de los beneficios de su plan y de la evaluación médica durante su visita de bienestar. Puedo agendarle su Clover Care Visit ahora y también transferirlo en caliente con Servicios al Miembro o Gestión de Cuidados (Care Management) para revisar qué programas ofrece su plan.\n',
     },
     {
       kind: 'instruction',

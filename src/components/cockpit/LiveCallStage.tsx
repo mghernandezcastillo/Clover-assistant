@@ -33,6 +33,7 @@ import {
 import {
   DecisionChoice,
   DecisionNode,
+  getInboundIntentMeta,
   INBOUND_MOCK_INTENTS,
 } from '../../data/decisionGraph';
 import {
@@ -367,7 +368,43 @@ export function LiveCallStage({
     }
   };
 
-  const displayedSegments = resolvedSegments;
+  const isNonSchedulingVerify =
+    node.id === 'n5-verify' &&
+    !isOutboundCall &&
+    (Boolean(call.inboundIntent) || !call.trail.includes('n2-pitch-inbound'));
+
+  const activeInboundIntentMeta = useMemo(
+    () => getInboundIntentMeta(call.inboundIntent),
+    [call.inboundIntent]
+  );
+
+  const displayedSegments = useMemo<ScriptSegment[]>(() => {
+    if (isNonSchedulingVerify && !isScriptCustomized) {
+      if (scriptLang === 'es') {
+        return [
+          {
+            kind: 'spoken',
+            text: 'Para proteger su privacidad, ¿podría verificar algunos datos conmigo?\n\n',
+          },
+          {
+            kind: 'instruction',
+            text: 'Frase flexible (sin amarillo). Pida cualquiera de los 3 puntos mínimos: Nombre completo, Fecha de nacimiento (DOB), Domicilio, CPID (últimos 4) o Teléfono. Al verificar 3/3 entrará directo al flujo seleccionado.',
+          },
+        ];
+      }
+      return [
+        {
+          kind: 'spoken',
+          text: 'To protect your privacy, can you please verify a few details with me?\n\n',
+        },
+        {
+          kind: 'instruction',
+          text: 'Flexible wording (not yellow verbatim). Ask for any 3 minimum points: Full Name, DOB, Address, CPID (Last 4), or Phone Number. Once 3/3 are verified, you will enter the selected flow directly.',
+        },
+      ];
+    }
+    return resolvedSegments;
+  }, [isNonSchedulingVerify, isScriptCustomized, scriptLang, resolvedSegments]);
 
   const hasHighlightedSegments = useMemo(
     () => displayedSegments.some((seg) => Boolean(seg.highlight)),
@@ -380,14 +417,14 @@ export function LiveCallStage({
     if (customScriptRaw) {
       return customScriptRaw;
     }
-    const baseSegments = getDefaultSegmentsForLang(
-      node.id,
-      node.segments,
-      scriptLang
-    );
+    const baseSegments = isNonSchedulingVerify
+      ? displayedSegments
+      : getDefaultSegmentsForLang(node.id, node.segments, scriptLang);
     return serializeSegmentsToEditableText(baseSegments, prefs, nodePhoneContext);
   }, [
     customScriptRaw,
+    isNonSchedulingVerify,
+    displayedSegments,
     node.id,
     node.segments,
     scriptLang,
@@ -1643,6 +1680,60 @@ export function LiveCallStage({
                   </button>
                 )}
 
+                {/* STEP 1 INBOUND "OTHER" HUB: 1-TAP MOCK CALL CASES (SAVES INTENT -> STEP 5 HIPAA) */}
+                {node.id === 'n1-inbound-other' && (
+                  <div className="shrink-0 space-y-2 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2.5 text-xs lg:p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-[#34D399]">
+                        {lang === 'es'
+                          ? 'Casos Mock Calls — elige uno para verificar en Paso 5 y entrar directo'
+                          : 'Mock Call cases — pick one to verify in Step 5 and enter directly'}
+                      </span>
+                      <span className="hidden text-[10.5px] text-[#7F978E] sm:inline">
+                        {lang === 'es' ? 'Pasa por Paso 5 HIPAA' : 'Goes via Step 5 HIPAA'}
+                      </span>
+                    </div>
+                    <div className="grid w-full min-w-0 grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {INBOUND_MOCK_INTENTS.filter(
+                        (item) => item.id !== 'cancel' && item.id !== 'reschedule'
+                      ).map((item) => {
+                        const isCaution = item.tone === 'caution';
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => onSelectInboundIntent(item.id, false)}
+                            className={`group flex min-h-[44px] w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left transition-colors ${
+                              isCaution
+                                ? 'border-amber-500/45 bg-[#1F1A10] text-[#FEF3C7] hover:border-amber-400 hover:bg-[#2A2213]'
+                                : 'border-[#24332D] bg-[#131C19] text-[#E2ECE7] hover:border-[#10B981]/60 hover:bg-[#172721]'
+                            }`}
+                          >
+                            <div className="flex min-w-0 flex-1 items-center gap-2">
+                              <span
+                                className={
+                                  isCaution ? 'text-[#FBBF24]' : 'text-[#34D399]'
+                                }
+                              >
+                                {renderInboundIntentIcon(item.id)}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-xs font-semibold leading-tight">
+                                  {lang === 'es' ? item.labelEs : item.labelEn}
+                                </p>
+                                <p className="truncate text-[10.5px] opacity-75">
+                                  {lang === 'es' ? item.hintEs : item.hintEn}
+                                </p>
+                              </div>
+                            </div>
+                            <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* CONTEXTUAL INLINE LIVE INPUTS */}
                 {node.id === 'n1-member' && (
                   <div className="flex shrink-0 items-center gap-2 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-1.5 text-xs lg:flex-wrap lg:gap-3 lg:px-4 lg:py-3">
@@ -1772,6 +1863,58 @@ export function LiveCallStage({
                 {/* STEP 5 INLINE 3-POINT VERIFICATION CHECKER */}
                 {node.id === 'n5-verify' && (
                   <div className="shrink-0 space-y-1.5 rounded-xl border border-[#212E29] bg-[#0F1513] px-2.5 py-2 lg:space-y-3 lg:p-4">
+                    {!isOutboundCall && activeInboundIntentMeta && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#10B981]/40 bg-[#12261F] px-2.5 py-1.5 text-[11px] text-[#ECFDF5]">
+                        <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold">
+                          <span className="text-[#34D399]">
+                            {renderInboundIntentIcon(activeInboundIntentMeta.id)}
+                          </span>
+                          <span className="truncate">
+                            {lang === 'es'
+                              ? `Destino al verificar 3/3: ${activeInboundIntentMeta.labelEs}`
+                              : `After 3/3 verify: ${activeInboundIntentMeta.labelEn}`}
+                          </span>
+                        </span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onUpdateCall({ inboundIntent: '' });
+                              onJumpNode('n2-pitch-inbound');
+                            }}
+                            className="rounded border border-[#24332D] bg-[#0B0F0E] px-2 py-0.5 text-[10.5px] font-semibold text-[#FDE047] transition-colors hover:border-amber-400/60"
+                          >
+                            {lang === 'es' ? 'Explicar CCV (P2)' : 'Explain CCV (S2)'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateCall({ inboundIntent: '' })}
+                            aria-label={
+                              lang === 'es'
+                                ? 'Quitar flujo preseleccionado'
+                                : 'Clear preselected flow'
+                            }
+                            className="rounded p-0.5 text-[#8FA49C] hover:text-[#F3F7F5]"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {!isOutboundCall &&
+                      !activeInboundIntentMeta &&
+                      call.trail.includes('n2-pitch-inbound') && (
+                        <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#34D399]">
+                          <Check className="h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            {lang === 'es'
+                              ? 'Paso 2 explicado → al verificar 3/3 pasarás directo al Paso 6 (Tipo de visita).'
+                              : 'Step 2 explained → after 3/3 verification you go straight to Step 6 (Visit Type).'}
+                          </span>
+                        </div>
+                      )}
+
                     {hasThirdPartyAuthorized && (
                       <div className="flex items-center gap-1.5 text-[11px] text-[#34D399]">
                         <UserCheck className="h-3.5 w-3.5 shrink-0" />
