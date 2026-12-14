@@ -5,10 +5,14 @@ import {
   ArrowLeft,
   ArrowRight,
   Calendar,
+  CalendarCheck,
+  CalendarClock,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
+  Flag,
+  Gift,
   Lock,
   MapPin,
   Pencil,
@@ -21,16 +25,23 @@ import {
   UserCheck,
   UserPlus,
   X,
+  XCircle,
 } from 'lucide-react';
 import {
   CallComplianceSummary,
   ComplianceReportTab,
 } from '../../data/complianceReports';
-import { DecisionChoice, DecisionNode } from '../../data/decisionGraph';
+import {
+  DecisionChoice,
+  DecisionNode,
+  getInboundIntentMeta,
+  INBOUND_MOCK_INTENTS,
+} from '../../data/decisionGraph';
 import {
   AgentPrefs,
   CallDirection,
   CallOutcome,
+  InboundIntent,
   Lang,
   LiveCallState,
   MobileTextScale,
@@ -80,6 +91,7 @@ interface LiveCallStageProps {
   memberInputRef: RefObject<HTMLInputElement | null>;
   onCycleMobileTextScale: () => void;
   onChangeCallDirection: (direction: CallDirection) => void;
+  onSelectInboundIntent: (intent: InboundIntent, jumpDirectIfVerified?: boolean) => void;
   onSaveCustomScript: (nodeId: string, text: string) => void;
   onResetCustomScript: (nodeId: string) => void;
   onAddHouseholdMember: () => void;
@@ -142,6 +154,7 @@ export function LiveCallStage({
   memberInputRef,
   onCycleMobileTextScale,
   onChangeCallDirection,
+  onSelectInboundIntent,
   onSaveCustomScript,
   onResetCustomScript,
   onAddHouseholdMember,
@@ -188,6 +201,7 @@ export function LiveCallStage({
   const [ruleExpandedMobile, setRuleExpandedMobile] = useState(false);
   const [priorCcvPickerOpen, setPriorCcvPickerOpen] = useState(false);
   const [scriptEditorOpen, setScriptEditorOpen] = useState(false);
+  const [intentChangerOpen, setIntentChangerOpen] = useState(false);
   const [mobileStep9Tab, setMobileStep9Tab] = useState<'summary' | 'npNotes' | 'edit'>('summary');
   const [desktopStep9DocTab, setDesktopStep9DocTab] = useState<'summary' | 'npNotes'>('summary');
 
@@ -208,6 +222,7 @@ export function LiveCallStage({
     setRuleExpandedMobile(false);
     setPriorCcvPickerOpen(false);
     setScriptEditorOpen(false);
+    setIntentChangerOpen(false);
     if (node.id === 'n9-acw') {
       setMobileStep9Tab('summary');
     }
@@ -351,13 +366,27 @@ export function LiveCallStage({
   const isVerbatimDisplay = Boolean(
     node.isVerbatim || (node.id === 'n5-verified' && !isOutboundCall)
   );
-  const visibleChoices = useMemo(
-    () =>
-      node.choices.filter(
-        (c) => !(c.id === 'c-s5-existing-appt' && isOutboundCall)
-      ),
-    [node.choices, isOutboundCall]
-  );
+  const activeInboundIntentMeta = !isOutboundCall
+    ? getInboundIntentMeta(call.inboundIntent)
+    : undefined;
+  const visibleChoices = node.choices;
+
+  const renderInboundIntentIcon = (id: Exclude<InboundIntent, ''>) => {
+    switch (id) {
+      case 'cancel':
+        return <XCircle className="h-3.5 w-3.5 shrink-0" />;
+      case 'reschedule':
+        return <CalendarClock className="h-3.5 w-3.5 shrink-0" />;
+      case 'confirm':
+        return <CalendarCheck className="h-3.5 w-3.5 shrink-0" />;
+      case 'temp_address':
+        return <MapPin className="h-3.5 w-3.5 shrink-0" />;
+      case 'missed_visit':
+        return <AlertTriangle className="h-3.5 w-3.5 shrink-0" />;
+      case 'rewards_benefits':
+        return <Gift className="h-3.5 w-3.5 shrink-0" />;
+    }
+  };
 
   const displayedSegments = useMemo<ScriptSegment[]>(() => {
     if (node.id !== 'n5-verified' || isScriptCustomized) {
@@ -1504,6 +1533,91 @@ export function LiveCallStage({
                       : 'lg:space-y-5'
                   }`}
                 >
+                {/* STEP 5 ACTIVE INBOUND MOCK CALL ROUTE BANNER */}
+                {(node.id === 'n5-verify' || node.id === 'n5-worried') &&
+                  !isOutboundCall &&
+                  activeInboundIntentMeta && (
+                    <div className="shrink-0 space-y-2 rounded-xl border border-[#10B981]/50 bg-[#10221C] px-3 py-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <span className="text-[#34D399]">
+                            {renderInboundIntentIcon(activeInboundIntentMeta.id)}
+                          </span>
+                          <p className="min-w-0 truncate text-[11.5px] text-[#ECFDF5] lg:text-xs">
+                            <span className="font-bold text-[#34D399]">
+                              {lang === 'es' ? 'Ruta elegida: ' : 'Selected flow: '}
+                            </span>
+                            <span className="font-semibold">
+                              {lang === 'es'
+                                ? activeInboundIntentMeta.labelEs
+                                : activeInboundIntentMeta.labelEn}
+                            </span>
+                            <span className="hidden text-[#9FC7B7] sm:inline">
+                              {lang === 'es'
+                                ? ' · Al verificar 3/3 HIPAA entrarás directo'
+                                : ' · Auto-opens after 3/3 HIPAA verification'}
+                            </span>
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setIntentChangerOpen((prev) => !prev)}
+                          className="shrink-0 rounded-md border border-[#10B981]/45 bg-[#0B1713] px-2 py-1 text-[11px] font-semibold text-[#34D399] transition-colors hover:bg-[#142B23]"
+                        >
+                          {intentChangerOpen
+                            ? lang === 'es'
+                              ? 'Listo'
+                              : 'Done'
+                            : lang === 'es'
+                              ? 'Cambiar'
+                              : 'Change'}
+                        </button>
+                      </div>
+
+                      {intentChangerOpen && (
+                        <div className="flex flex-wrap gap-1.5 border-t border-[#10B981]/25 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onUpdateCall({ inboundIntent: '' });
+                              setIntentChangerOpen(false);
+                            }}
+                            className="rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 py-1 text-[11px] font-semibold text-[#D1DDD8] hover:border-[#10B981]"
+                          >
+                            {lang === 'es'
+                              ? 'Agendar nueva CCV'
+                              : 'Schedule new CCV'}
+                          </button>
+                          {INBOUND_MOCK_INTENTS.map((item) => {
+                            const active = call.inboundIntent === item.id;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => {
+                                  onUpdateCall({ inboundIntent: item.id });
+                                  setIntentChangerOpen(false);
+                                }}
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                  active
+                                    ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
+                                    : item.tone === 'caution'
+                                      ? 'border-amber-500/40 bg-[#1B150A] text-[#FEF3C7] hover:border-amber-400'
+                                      : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/60'
+                                }`}
+                              >
+                                {renderInboundIntentIcon(item.id)}
+                                <span>
+                                  {lang === 'es' ? item.shortEs : item.shortEn}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                 {/* PRIMARY LIVE TELEPROMPTER SURFACE (Hidden in standard Step 7 because Guided 4-Micro-Steps renders each line cleanly in context; preserved if user manually customized Step 7 script) */}
                 {(!isSchedulingStep || isScriptCustomized) && (
                   <div
@@ -1674,6 +1788,63 @@ export function LiveCallStage({
                         {call.thirdPartyVerbalConsent ? 'OK' : 'MARCAR'}
                       </span>
                     </button>
+                  </div>
+                )}
+
+                {/* STEP 1 INBOUND: 6 DEDICATED MOCK CALL MOTIVE FLOWS (→ STEP 5 HIPAA → DEDICATED FLOW) */}
+                {node.id === 'n1-inbound' && (
+                  <div className="w-full min-w-0 shrink-0 space-y-1.5 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2 lg:px-3.5 lg:py-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-[#34D399]">
+                        {lang === 'es'
+                          ? 'Motivo de la llamada (Mock Calls → Paso 5 HIPAA)'
+                          : 'Inbound Call Reason (Mock Calls → Step 5 HIPAA)'}
+                      </span>
+                      <span className="hidden text-[10.5px] text-[#7F978E] sm:inline">
+                        {lang === 'es'
+                          ? '1 toque · verifica 3 pts y entra directo'
+                          : '1 tap · verify 3 pts then auto-open'}
+                      </span>
+                    </div>
+
+                    <div className="grid w-full min-w-0 grid-cols-2 gap-1.5 lg:grid-cols-3">
+                      {INBOUND_MOCK_INTENTS.map((item) => {
+                        const isCaution = item.tone === 'caution';
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => onSelectInboundIntent(item.id, false)}
+                            className={`group flex min-h-[40px] w-full min-w-0 items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                              isCaution
+                                ? 'border-amber-500/45 bg-[#1F1A10] text-[#FEF3C7] hover:border-amber-400 hover:bg-[#2A2213]'
+                                : 'border-[#24332D] bg-[#131C19] text-[#E2ECE7] hover:border-[#10B981]/60 hover:bg-[#172721]'
+                            }`}
+                          >
+                            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                              <span
+                                className={
+                                  isCaution ? 'text-[#FBBF24]' : 'text-[#34D399]'
+                                }
+                              >
+                                {renderInboundIntentIcon(item.id)}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-[11.5px] font-semibold leading-tight lg:text-xs">
+                                  {lang === 'es' ? item.labelEs : item.labelEn}
+                                </p>
+                                {!laptopMode && (
+                                  <p className="hidden truncate text-[10px] opacity-70 lg:block">
+                                    {lang === 'es' ? item.hintEs : item.hintEn}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <ArrowRight className="h-3 w-3 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
 
@@ -2172,6 +2343,159 @@ export function LiveCallStage({
                         )}
                       </div>
                     </div>
+
+                    {/* Row 3 (Inbound only): Quick Jump to any of the 6 Mock Call Flows if member pivots post-verification */}
+                    {!isOutboundCall && (
+                      <div className="space-y-1.5 border-t border-[#1F2D27] pt-2.5">
+                        <span className="block text-[11px] font-semibold text-[#8FA49C]">
+                          {lang === 'es'
+                            ? '¿Llamó por otra gestión? (Ya verificado 3/3)'
+                            : 'Calling for another reason? (Already verified 3/3)'}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {INBOUND_MOCK_INTENTS.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => onSelectInboundIntent(item.id, true)}
+                              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                item.tone === 'caution'
+                                  ? 'border-amber-500/45 bg-[#1F1A10] text-[#FEF3C7] hover:border-amber-400'
+                                  : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/60 hover:text-[#34D399]'
+                              }`}
+                            >
+                              {renderInboundIntentIcon(item.id)}
+                              <span>
+                                {lang === 'es' ? item.shortEs : item.shortEn}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* DEDICATED INBOUND FLOW CONTEXTUAL HELPERS */}
+                {node.id === 'n5-inb-missed-visit' && (
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/60 bg-[#21190B] px-3 py-2.5 text-xs">
+                    <div className="flex min-w-0 flex-1 items-center gap-2 text-[#FEF3C7]">
+                      <Flag className="h-4 w-4 shrink-0 text-[#FBBF24]" />
+                      <span className="min-w-0 leading-snug">
+                        {call.grievanceFlagged
+                          ? lang === 'es'
+                            ? 'Queja (Grievance) ya marcada en esta llamada.'
+                            : 'Grievance already flagged for this call.'
+                          : lang === 'es'
+                            ? 'Obligatorio en cita perdida / supervisor: registrar Queja (Grievance).'
+                            : 'Required for missed visit / supervisor: log formal Grievance.'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSetGrievanceFlagged(true);
+                        onOpenReports('grievance');
+                      }}
+                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg bg-[#D97706] px-3 py-1.5 text-xs font-bold text-[#140E04] transition-colors hover:bg-[#F59E0B]"
+                    >
+                      <Flag className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {lang === 'es'
+                          ? 'Abrir Reportes → Queja'
+                          : 'Open Reports → Grievance'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+
+                {node.id === 'n5-inb-cancel' && (
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[#24332D] bg-[#0F1513] px-3 py-2 text-xs">
+                    <span className="text-[#B7C7C0]">
+                      {lang === 'es'
+                        ? '¿Requiere reporte de cancelación en Big Kahuna?'
+                        : 'Need to log this cancellation in Big Kahuna Reports?'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onOpenReports('kahuna')}
+                      className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-[#10B981]/50 bg-[#12261F] px-3 py-1 text-[11px] font-semibold text-[#34D399] transition-colors hover:bg-[#173329]"
+                    >
+                      <Flag className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {lang === 'es'
+                          ? 'Abrir Reportes (Big Kahuna)'
+                          : 'Open Reports (Big Kahuna)'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+
+                {node.id === 'n5-inb-reschedule' && (
+                  <div className="grid shrink-0 grid-cols-1 gap-2 rounded-xl border border-[#212E29] bg-[#0F1513] p-3 text-xs sm:grid-cols-2">
+                    <label className="space-y-1">
+                      <span className="block text-[11px] font-semibold text-[#8FA49C]">
+                        {lang === 'es'
+                          ? 'Disponibilidad del cuidador (opcional)'
+                          : 'Caregiver availability (optional)'}
+                      </span>
+                      <input
+                        type="text"
+                        value={call.caregiverNotes}
+                        onChange={(e) =>
+                          onUpdateCall({ caregiverNotes: e.target.value })
+                        }
+                        placeholder={
+                          lang === 'es'
+                            ? 'Ej. Cuidador solo disponible por la tarde'
+                            : 'e.g. Caregiver only available in PM'
+                        }
+                        className="h-9 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="block text-[11px] font-semibold text-[#8FA49C]">
+                        {lang === 'es'
+                          ? 'Estacionamiento / acceso para la enfermera'
+                          : 'Parking / access notes for nurse'}
+                      </span>
+                      <input
+                        type="text"
+                        value={call.parkingAccessNotes}
+                        onChange={(e) =>
+                          onUpdateCall({ parkingAccessNotes: e.target.value })
+                        }
+                        placeholder={
+                          lang === 'es'
+                            ? 'Ej. Estacionamiento en calle o entrada trasera'
+                            : 'e.g. Street parking, use side entrance'
+                        }
+                        className="h-9 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
+                      />
+                    </label>
+                  </div>
+                )}
+
+                {node.id === 'n5-inb-temp-address' && (
+                  <div className="shrink-0 space-y-1.5 rounded-xl border border-[#212E29] bg-[#0F1513] p-3 text-xs">
+                    <label className="block text-[11px] font-semibold text-[#34D399]">
+                      {lang === 'es'
+                        ? 'Dirección temporal (nota solo para esta visita — se guarda en CRM)'
+                        : 'One-time temporary visit address (saved to CRM notes — mailing unchanged)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={call.additionalNotes}
+                      onChange={(e) =>
+                        onUpdateCall({ additionalNotes: e.target.value })
+                      }
+                      placeholder={
+                        lang === 'es'
+                          ? 'Ej. Casa del vecino 124 Oak St (solo esta visita por remodelación; correo sin cambios)'
+                          : 'e.g. Neighbor’s house 124 Oak St (one-time visit only due to remodel; mailing unchanged)'
+                      }
+                      className="h-9 w-full rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none"
+                    />
                   </div>
                 )}
 
@@ -2486,7 +2810,15 @@ export function LiveCallStage({
                                     : 'lg:text-[15px] lg:leading-snug'
                                 }`}
                               >
-                                {lang === 'es' ? choice.labelEs : choice.labelEn}
+                                {(choice.id === 'c-s5-verified' ||
+                                  choice.id === 'c-s5w-yes') &&
+                                activeInboundIntentMeta
+                                  ? lang === 'es'
+                                    ? `Verificó 3 puntos → Ir a ${activeInboundIntentMeta.labelEs}`
+                                    : `Member verifies 3 points → Go to ${activeInboundIntentMeta.labelEn}`
+                                  : lang === 'es'
+                                    ? choice.labelEs
+                                    : choice.labelEn}
                               </p>
                               {(choice.hintEs || choice.hintEn) && (
                                 <p
@@ -2500,13 +2832,19 @@ export function LiveCallStage({
                                       : 'lg:mt-1 lg:block lg:whitespace-normal lg:text-xs'
                                   }`}
                                 >
-                                  {applyCustomPhonesToText(
-                                    (lang === 'es'
-                                      ? choice.hintEs
-                                      : choice.hintEn) ?? '',
-                                    prefs,
-                                    nodePhoneContext
-                                  )}
+                                  {(choice.id === 'c-s5-verified' ||
+                                    choice.id === 'c-s5w-yes') &&
+                                  activeInboundIntentMeta
+                                    ? lang === 'es'
+                                      ? `Entra directo al flujo: ${activeInboundIntentMeta.hintEs}`
+                                      : `Opens directly: ${activeInboundIntentMeta.hintEn}`
+                                    : applyCustomPhonesToText(
+                                        (lang === 'es'
+                                          ? choice.hintEs
+                                          : choice.hintEn) ?? '',
+                                        prefs,
+                                        nodePhoneContext
+                                      )}
                                 </p>
                               )}
                             </div>

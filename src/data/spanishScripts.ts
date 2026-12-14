@@ -253,32 +253,87 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
       text: 'Utilice el Trust Builder solo si está aprobado. No nombre a los médicos del miembro a menos que exista un motivo claro relacionado con la atención para hacerlo.',
     },
   ],
-  'n5-existing-appt': [
-    { kind: 'branch', text: '[Confirmar cita] ' },
+  'n5-inb-cancel': [
     {
       kind: 'spoken',
-      text: 'Veo que su próxima Clover Care Visit está programada para el ',
+      text: 'Muchas gracias por verificar su información. Con mucho gusto puedo ayudarle a cancelar su próxima Clover Care Visit.\n\nNo hay ningún cargo ni penalización por cancelar, y usted sigue siendo elegible para la recompensa de $150 en su tarjeta LiveHealthy siempre que complete una visita elegible durante este año.\n\n¿Le gustaría que la reprogramemos para otro día o para el próximo mes, o prefiere solo cancelarla por ahora?\n',
+    },
+    {
+      kind: 'instruction',
+      text: 'Cancele la cita en CareLink. Si el miembro viaja o está ocupado ahora, ofrezca reagendar para el próximo mes. Recuerde registrar la Cancelación en Reportes (Big Kahuna) si corresponde.',
+    },
+  ],
+  'n5-inb-reschedule': [
+    {
+      kind: 'spoken',
+      text: 'Muchas gracias por verificar su información. Con mucho gusto puedo mover su cita a un horario que le funcione mejor.\n\nNo hay ningún costo adicional por cambiar la fecha o el bloque de horario.\n\nAntes de revisar los nuevos horarios disponibles, ¿hay alguna nota sobre la disponibilidad de su cuidador o instrucciones de estacionamiento que quiera que le dejemos a la enfermera?\n',
+    },
+    {
+      kind: 'instruction',
+      text: 'Anote abajo la disponibilidad del cuidador (ej. solo tardes) y las indicaciones de estacionamiento/acceso antes de elegir el nuevo bloque en el Paso 7.',
+    },
+  ],
+  'n5-inb-confirm': [
+    {
+      kind: 'spoken',
+      text: 'Muchas gracias por verificar su información. Veo que su próxima Clover Care Visit está confirmada para el ',
     },
     { kind: 'variable', text: '<Day of week, Date>', varKey: '<Day of week, Date>' },
     { kind: 'spoken', text: ' en el bloque de ' },
     { kind: 'variable', text: '<Time or Time Window>', varKey: '<Time or Time Window>' },
     {
       kind: 'spoken',
-      text: '. No podemos confirmar por adelantado el nombre de la enfermera ni una hora exacta de llegada porque las rutas se asignan el mismo día, pero la enfermera le llamará antes de llegar y llevará ropa de Clover Health con su identificación oficial de Clover.\n\n',
-    },
-    { kind: 'branch', text: '[Cancelar o reprogramar] ' },
-    {
-      kind: 'spoken',
-      text: 'No hay ningún costo adicional ni penalización por cancelar o cambiar su cita, y usted sigue siendo elegible para la recompensa de $150 en su tarjeta LiveHealthy siempre que complete una visita elegible durante el año. ¿Le gustaría que busquemos otro día o bloque de horario?\n\n',
-    },
-    { kind: 'branch', text: '[Dirección temporal por única vez] ' },
-    {
-      kind: 'spoken',
-      text: 'Podemos anotar una dirección temporal solo para esta visita. Esto no cambiará su dirección postal oficial de Clover Health.\n',
+      text: '.\n\nComo las rutas se asignan el mismo día de la visita, no podemos compartir por adelantado el nombre de la enfermera ni una hora exacta de llegada. Sin embargo, la enfermera le llamará cuando vaya en camino y llegará vestida con ropa de Clover Health y su credencial oficial de identificación de Clover.\n',
     },
     {
       kind: 'instruction',
-      text: 'Si reprograma, registre en el Paso 7 notas de cuidador o estacionamiento. Si reporta cita perdida (no-show) o pide supervisor, registre una Queja (Grievance) en Reportes y nunca prometa la recompensa sin una visita elegible completada.',
+      text: 'Confirme solo el día y bloque horario (nunca prometa una hora exacta). Asegure al miembro sobre la llamada previa en camino, ropa de Clover y credencial oficial.',
+    },
+  ],
+  'n5-inb-temp-address': [
+    {
+      kind: 'spoken',
+      text: 'Muchas gracias por verificar su información. Sí, podemos anotar una dirección temporal únicamente para esta visita —como la casa de un vecino o familiar— siempre que sea un lugar seguro, privado y dentro de nuestra área de cobertura.\n\nEsto es estrictamente una nota para esta única visita y no cambiará su dirección postal oficial con Clover Health. Su correo de Clover seguirá llegando a su domicilio habitual.\n',
+    },
+    {
+      kind: 'instruction',
+      text: 'Registre claramente la dirección temporal en las notas abajo (y confirme mascotas/estacionamiento en ese lugar). Confirme explícitamente que su dirección postal oficial de Clover no cambia.',
+    },
+  ],
+  'n5-inb-missed-visit': [
+    {
+      kind: 'spoken',
+      text: 'Muchas gracias por verificar su información. Lamento sinceramente que nadie haya llegado a su visita programada y entiendo perfectamente lo frustrante que es esperar.\n\nNo puedo otorgar ni prometer la recompensa de $150 sin una visita elegible completada, ya que solo se acredita una vez que se completa la visita. Sin embargo, puedo registrar formalmente su queja ahora mismo para que se investigue, comunicarlo con un supervisor siguiendo nuestro protocolo de escalación y ayudarle a programar una nueva visita cuando usted esté listo.\n',
+    },
+    {
+      kind: 'instruction',
+      text: 'CRÍTICO: Mantenga la calma y empatía. Abra Reportes → Queja (Grievance) para documentar el reclamo de inmediato, siga el protocolo de supervisor y NUNCA prometa la recompensa de $150 por tiempo perdido o cita no completada.',
+    },
+  ],
+  'n5-inb-rewards-benefits': [
+    { kind: 'branch', text: '[PCP / Clover Assistant — Examen físico con su médico] ' },
+    {
+      kind: 'spoken',
+      text: 'No tiene que cambiar de médico; puede seguir viendo a su médico de cabecera. Para que un examen físico con su doctor cuente para el Live Healthy Reward, su doctor debe estar alineado con Clover Assistant, lo cual puedo verificarle ahora. De lo contrario, completar una Clover Care Visit sin costo con nosotros es otra forma elegible de ganar la recompensa de $150 sin reemplazar a su médico.\n\n',
+    },
+    { kind: 'branch', text: '[Recompensa pendiente / Plazo de 90 días] ' },
+    {
+      kind: 'spoken',
+      text: 'Una vez completada su visita, los proveedores tienen hasta 90 días para enviar el reclamo y que Clover verifique y acredite la recompensa de $150 a su tarjeta LiveHealthy. Si ya pasaron más de 90 días, podemos escalarlo, y también puedo transferirlo con Servicios al Miembro / Recompensas para ver otras formas de ganar recompensas.\n\n',
+    },
+    { kind: 'branch', text: '[Dental / Otros beneficios del plan] ' },
+    {
+      kind: 'spoken',
+      text: 'Su Clover Care Visit es opcional y sus beneficios de Clover permanecen activos en cualquier caso. Al terminar con sus preguntas sobre la visita, puedo transferirlo en caliente con Servicios al Miembro para los detalles exactos de dental u otros beneficios.\n\n',
+    },
+    { kind: 'branch', text: '[Enfermería continua / Comidas / Limpieza / Transporte] ' },
+    {
+      kind: 'spoken',
+      text: 'La Clover Care Visit es un chequeo anual de bienestar de unos 30 minutos; no es un servicio continuo de enfermería, asistente del hogar, comidas ni transporte. Puedo comunicarlo con Servicios al Miembro o Gestión de Cuidados (Care Management) para revisar qué programas de apoyo ofrece su plan.\n',
+    },
+    {
+      kind: 'instruction',
+      text: 'Lea únicamente la rama que corresponda. Si el miembro también desea agendar su CCV sin costo, continúe al Paso 5 Verificado antes de transferir a Servicios al Miembro / Care Management.',
     },
   ],
   'n6-select': [

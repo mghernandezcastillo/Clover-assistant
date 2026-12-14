@@ -39,7 +39,11 @@ import {
   ComplianceReportTab,
   getCallComplianceSummary,
 } from './data/complianceReports';
-import { DecisionChoice, getNodeById } from './data/decisionGraph';
+import {
+  DecisionChoice,
+  getInboundIntentTargetNode,
+  getNodeById,
+} from './data/decisionGraph';
 import { auth, signInWithGoogle, signOutUser } from './firebase';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import {
@@ -54,6 +58,7 @@ import {
 import {
   AgentPrefs,
   CallDirection,
+  InboundIntent,
   KahunaScenarioId,
   Lang,
   LiveCallState,
@@ -583,10 +588,12 @@ export default function App() {
       const nextStep2NodeId =
         direction === 'inbound' ? 'n2-pitch-inbound' : 'n2-pitch';
       updateActiveMember((prev) => {
+        const clearedIntent = direction === 'outbound' ? '' : prev.inboundIntent;
         const currentStep = getNodeById(prev.activeNodeId).stepNumber;
         if (currentStep === 2 && (prev.activeNodeId === 'n2-pitch' || prev.activeNodeId === 'n2-pitch-inbound')) {
           return {
             ...prev,
+            inboundIntent: clearedIntent,
             activeNodeId: nextStep2NodeId,
             trail:
               prev.trail.length <= 1
@@ -594,7 +601,11 @@ export default function App() {
                 : [...prev.trail.slice(0, -1), nextStep2NodeId],
           };
         }
-        if (currentStep !== 1) return prev;
+        if (currentStep !== 1) {
+          return clearedIntent !== prev.inboundIntent
+            ? { ...prev, inboundIntent: clearedIntent }
+            : prev;
+        }
         if (
           prev.activeNodeId === 'n1-entry' ||
           prev.activeNodeId === 'n1-inbound' ||
@@ -603,6 +614,7 @@ export default function App() {
         ) {
           return {
             ...prev,
+            inboundIntent: clearedIntent,
             activeNodeId: nextEntryNodeId,
             trail:
               prev.trail.length <= 1
@@ -610,8 +622,37 @@ export default function App() {
                 : [...prev.trail.slice(0, -1), nextEntryNodeId],
           };
         }
-        return prev;
+        return clearedIntent !== prev.inboundIntent
+          ? { ...prev, inboundIntent: clearedIntent }
+          : prev;
       });
+    },
+    [updateActiveMember]
+  );
+
+  const handleSelectInboundIntent = useCallback(
+    (intent: InboundIntent, jumpDirectIfVerified = false) => {
+      const directTarget =
+        jumpDirectIfVerified && intent
+          ? getInboundIntentTargetNode(intent)
+          : undefined;
+      const targetId = directTarget ?? 'n5-verify';
+
+      updateActiveMember((prev) => ({
+        ...prev,
+        inboundIntent: intent,
+        activeNodeId: targetId,
+        trail:
+          prev.trail[prev.trail.length - 1] === targetId
+            ? prev.trail
+            : [...prev.trail, targetId].slice(-16),
+      }));
+
+      setPendingGuardChoice(null);
+      setMobileModule('script');
+      if (!directTarget) {
+        setRightDockTab('verify');
+      }
     },
     [updateActiveMember]
   );
@@ -811,6 +852,23 @@ export default function App() {
         let targetId = choice.targetNodeId!;
         const patch: Partial<LiveCallState> = {};
 
+        // Clear saved Mock Call intent when taking the regular Schedule path from Step 1 Inbound
+        if (choice.id === 'c-inb-verify' || choice.id === 'c-inb-explain') {
+          patch.inboundIntent = '';
+        }
+
+        // Automatic post-HIPAA routing to the Inbound Mock Call flow chosen in Step 1
+        if (
+          (choice.id === 'c-s5-verified' || choice.id === 'c-s5w-yes') &&
+          prefsRef.current.callDirection === 'inbound' &&
+          prev.inboundIntent
+        ) {
+          const intentTarget = getInboundIntentTargetNode(prev.inboundIntent);
+          if (intentTarget) {
+            targetId = intentTarget;
+          }
+        }
+
         // Third-party verbal consent granted
         if (choice.id === 'c-tp-continue') {
           if (!options?.bypassGuard) {
@@ -857,7 +915,27 @@ export default function App() {
           }
         }
 
-        if (choice.id === 'c-voicemail') {
+        if (choice.id === 'c-inb-can-acw') {
+          patch.outcome = 'declined';
+          if (!prev.kahunaScenarios.includes('cancellation')) {
+            patch.kahunaScenarios = [...prev.kahunaScenarios, 'cancellation'];
+          }
+          if (!prev.additionalNotes.trim()) {
+            patch.additionalNotes =
+              'Inbound cancellation completed (no penalty; member remains eligible for $150 reward upon completing an eligible visit this year).';
+          }
+        } else if (choice.id === 'c-inb-miss-acw') {
+          patch.grievanceFlagged = true;
+          if (!prev.additionalNotes.trim()) {
+            patch.additionalNotes =
+              'Missed appointment (no-show) reported. Formal grievance logged; supervisor protocol followed; no reward promised without completed eligible visit.';
+          }
+        } else if (
+          choice.id === 'c-inb-conf-acw' ||
+          choice.id === 'c-inb-tmp-acw'
+        ) {
+          patch.outcome = 'scheduled';
+        } else if (choice.id === 'c-voicemail') {
           patch.outcome = 'voicemail_left';
         } else if (choice.id === 'c-not-available') {
           patch.outcome = 'not_available';
@@ -988,14 +1066,7 @@ export default function App() {
       if (!e.altKey && call.activeNodeId !== 'n9-acw') {
         const digit = Number(e.key);
         if (digit >= 1 && digit <= 4) {
-          const visibleChoices = activeNode.choices.filter(
-            (c) =>
-              !(
-                c.id === 'c-s5-existing-appt' &&
-                prefs.callDirection !== 'inbound'
-              )
-          );
-          const choice = visibleChoices[digit - 1];
+          const choice = activeNode.choices[digit - 1];
           if (choice) {
             e.preventDefault();
             handleChoice(choice);
@@ -1473,6 +1544,7 @@ export default function App() {
             onBypassStepGuard={handleBypassStepGuard}
             onCycleMobileTextScale={handleCycleMobileTextScale}
             onChangeCallDirection={handleChangeCallDirection}
+            onSelectInboundIntent={handleSelectInboundIntent}
             onSaveCustomScript={handleSaveCustomScript}
             onResetCustomScript={handleResetCustomScript}
             onAddHouseholdMember={handleAddHouseholdMember}

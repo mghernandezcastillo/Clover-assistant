@@ -37,6 +37,7 @@ export function createInitialCallState(
     id: generateMemberId(),
     activeNodeId: startNodeId,
     trail: [startNodeId],
+    inboundIntent: '',
     memberName: '',
     memberSinceYear: '',
     hasPriorCcv: false,

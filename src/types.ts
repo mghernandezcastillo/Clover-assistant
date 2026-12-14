@@ -218,6 +218,15 @@ export type CloverPhoneContext =
 
 export type CallDirection = 'outbound' | 'inbound';
 
+export type InboundIntent =
+  | ''
+  | 'cancel'
+  | 'reschedule'
+  | 'confirm'
+  | 'temp_address'
+  | 'missed_visit'
+  | 'rewards_benefits';
+
 export type MemberStateCode = '' | 'NJ' | 'GA' | 'TX' | 'SC' | 'PA' | 'OTHER';
 
 export type PetsStatus = '' | 'none' | 'secured';
@@ -259,6 +268,7 @@ export interface LiveCallState {
   id: string;
   activeNodeId: string;
   trail: string[];
+  inboundIntent: InboundIntent;
   memberName: string;
   memberSinceYear: string;
   hasPriorCcv?: boolean;

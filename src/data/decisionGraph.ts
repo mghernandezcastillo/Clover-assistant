@@ -1,4 +1,98 @@
-import { ScriptSegment } from '../types';
+import { InboundIntent, ScriptSegment } from '../types';
+
+export interface InboundMockIntentMeta {
+  id: Exclude<InboundIntent, ''>;
+  targetNodeId: string;
+  labelEs: string;
+  labelEn: string;
+  shortEs: string;
+  shortEn: string;
+  hintEs: string;
+  hintEn: string;
+  tone?: 'neutral' | 'caution';
+}
+
+export const INBOUND_MOCK_INTENTS: InboundMockIntentMeta[] = [
+  {
+    id: 'cancel',
+    targetNodeId: 'n5-inb-cancel',
+    labelEs: 'Cancelar cita',
+    labelEn: 'Cancel Appt',
+    shortEs: 'Cancelar cita',
+    shortEn: 'Cancel Appt',
+    hintEs: 'Sin costo + ofrecer reagendar',
+    hintEn: 'No fee + offer reschedule',
+    tone: 'neutral',
+  },
+  {
+    id: 'reschedule',
+    targetNodeId: 'n5-inb-reschedule',
+    labelEs: 'Reprogramar horario',
+    labelEn: 'Reschedule',
+    shortEs: 'Reprogramar',
+    shortEn: 'Reschedule',
+    hintEs: 'Cambiar bloque, cuidador y parqueo',
+    hintEn: 'Move block, caregiver & parking',
+    tone: 'neutral',
+  },
+  {
+    id: 'confirm',
+    targetNodeId: 'n5-inb-confirm',
+    labelEs: 'Confirmar cita',
+    labelEn: 'Confirm Appt',
+    shortEs: 'Confirmar cita',
+    shortEn: 'Confirm Appt',
+    hintEs: 'Bloque, llamada previa e ID Clover',
+    hintEn: 'Block, pre-call & Clover ID',
+    tone: 'neutral',
+  },
+  {
+    id: 'temp_address',
+    targetNodeId: 'n5-inb-temp-address',
+    labelEs: 'Dirección temporal',
+    labelEn: 'Temp Address',
+    shortEs: 'Dir. temporal',
+    shortEn: 'Temp Address',
+    hintEs: 'Solo esta visita, no cambia correo',
+    hintEn: 'One-time note, mail unchanged',
+    tone: 'neutral',
+  },
+  {
+    id: 'missed_visit',
+    targetNodeId: 'n5-inb-missed-visit',
+    labelEs: 'Cita perdida / Supervisor',
+    labelEn: 'Missed / Supervisor',
+    shortEs: 'No-Show / Sup.',
+    shortEn: 'No-Show / Sup.',
+    hintEs: 'Queja (Grievance) + protocolo',
+    hintEn: 'Log Grievance + escalation',
+    tone: 'caution',
+  },
+  {
+    id: 'rewards_benefits',
+    targetNodeId: 'n5-inb-rewards-benefits',
+    labelEs: 'PCP / Bono / Beneficios',
+    labelEn: 'PCP / Reward / Benefits',
+    shortEs: 'PCP / Beneficios',
+    shortEn: 'PCP / Benefits',
+    hintEs: 'CA PCP, 90 días, dental o ayuda hogar',
+    hintEn: 'CA PCP, 90d, dental or home aide',
+    tone: 'neutral',
+  },
+];
+
+export function getInboundIntentMeta(
+  intent: InboundIntent | undefined
+): InboundMockIntentMeta | undefined {
+  if (!intent) return undefined;
+  return INBOUND_MOCK_INTENTS.find((item) => item.id === intent);
+}
+
+export function getInboundIntentTargetNode(
+  intent: InboundIntent | undefined
+): string | undefined {
+  return getInboundIntentMeta(intent)?.targetNodeId;
+}
 
 export interface DecisionChoice {
   id: string;
@@ -875,104 +969,419 @@ export const DECISION_NODES: DecisionNode[] = [
         targetNodeId: 'n6-inhome',
         tone: 'neutral',
       },
+    ],
+  },
+  {
+    id: 'n5-inb-cancel',
+    stepNumber: 5,
+    shortLabelEn: 'S5 · Cancel Appt',
+    shortLabelEs: 'P5 · Cancelar cita',
+    titleEn: 'Inbound Flow: Cancel Appointment',
+    titleEs: 'Flujo Inbound: Cancelar Cita',
+    segments: [
       {
-        id: 'c-s5-existing-appt',
-        labelEn: 'Manage existing appointment (Confirm / Reschedule / Cancel)',
-        labelEs: 'Gestionar cita existente (Confirmar / Reprogramar / Cancelar)',
-        hintEn: 'Confirm date/block, reschedule, cancel, or temporary address',
-        hintEs: 'Confirmar bloque/fecha, reprogramar, cancelar o dirección temporal',
-        targetNodeId: 'n5-existing-appt',
+        kind: 'spoken',
+        text: 'Thank you for verifying your information. I can certainly help you cancel your upcoming Clover Care Visit.\n\nThere is no charge or penalty for canceling, and you remain eligible for the $150 LiveHealthy reward as long as you complete an eligible visit during this year.\n\nWould you like me to help you reschedule for another day or next month instead, or just cancel for now?\n',
+      },
+      {
+        kind: 'instruction',
+        text: 'Cancel the appointment in CareLink. If the member is traveling or busy right now, offer to reschedule for next month. Remember to log Cancellation in Big Kahuna Reports if required.',
+      },
+    ],
+    memorizeText:
+      'Thank you for verifying your information. I can certainly help you cancel your upcoming Clover Care Visit. There is no charge or penalty for canceling, and you remain eligible for the $150 LiveHealthy reward as long as you complete an eligible visit during this year. Would you like me to help you reschedule for another day or next month instead, or just cancel for now?',
+    keyTokens: [
+      'no charge or penalty',
+      'remain eligible',
+      '$150 LiveHealthy reward',
+      'eligible visit',
+      'reschedule',
+    ],
+    complianceEs:
+      'Confirma que cancelar no tiene costo ni afecta la elegibilidad del bono de $150 si completa una visita elegible este año. Ofrece reagendar sin presionar.',
+    complianceEn:
+      'Confirm canceling has no fee and never hurts $150 reward eligibility once an eligible visit is completed this year. Offer to reschedule without pressure.',
+    choices: [
+      {
+        id: 'c-inb-can-resched-v',
+        labelEn: 'Wants to reschedule Virtual → Step 7',
+        labelEs: 'Quiere reagendar Virtual → Paso 7',
+        hintEn: 'Pick new date/time block and video link method',
+        hintEs: 'Elegir nueva fecha/bloque y método de enlace',
+        targetNodeId: 'n7-schedule-virtual',
+        tone: 'primary',
+      },
+      {
+        id: 'c-inb-can-resched-ih',
+        labelEn: 'Wants to reschedule In-Home / VoW → Step 7',
+        labelEs: 'Quiere reagendar In-Home / VoW → Paso 7',
+        hintEn: 'Pick new date/time block, pets & parking notes',
+        hintEs: 'Elegir nueva fecha/bloque, mascotas y estacionamiento',
+        targetNodeId: 'n7-schedule-inhome',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-inb-can-acw',
+        labelEn: 'Cancel only for now → Step 9 ACW',
+        labelEs: 'Solo cancelar por ahora → Paso 9 ACW',
+        hintEn: 'Tags Cancellation for Reports/CRM & closes cleanly',
+        hintEs: 'Marca Cancelación para Reportes/CRM y cierra',
+        targetNodeId: 'n9-acw',
+        openRightTab: 'acw',
+        tone: 'caution',
+      },
+      {
+        id: 'c-inb-can-faq',
+        labelEn: 'Member asks about $150 reward / FAQs',
+        labelEs: 'Pregunta sobre recompensa $150 / FAQs',
+        hintEn: 'Opens Objections & FAQs guide',
+        hintEs: 'Abre guía rápida de Objeciones y FAQs',
+        openRightTab: 'objections',
         tone: 'neutral',
       },
     ],
   },
   {
-    id: 'n5-existing-appt',
+    id: 'n5-inb-reschedule',
     stepNumber: 5,
-    shortLabelEn: 'S5 · Manage Appt',
-    shortLabelEs: 'P5 · Cita existente',
-    titleEn: 'Step 5 (Inbound): Confirm, Reschedule, Cancel, or Temp Address',
-    titleEs: 'Paso 5 (Inbound): Confirmar, Reprogramar, Cancelar o Dirección Temporal',
+    shortLabelEn: 'S5 · Reschedule',
+    shortLabelEs: 'P5 · Reprogramar',
+    titleEn: 'Inbound Flow: Reschedule Appointment',
+    titleEs: 'Flujo Inbound: Reprogramar Horario',
     segments: [
-      { kind: 'branch', text: '[Confirming an appointment] ' },
       {
         kind: 'spoken',
-        text: 'I see your upcoming Clover Care Visit is scheduled for ',
+        text: 'Thank you for verifying your information. I would be happy to move your appointment to a time that works better for you.\n\nThere is no extra charge for changing the date or time block.\n\nBefore I look at the new openings, are there any caregiver availability notes or parking instructions you want me to make sure the nurse has?\n',
+      },
+      {
+        kind: 'instruction',
+        text: 'Capture caregiver timing (e.g., PM only) and parking/access notes below before selecting the new slot in Step 7.',
+      },
+    ],
+    memorizeText:
+      'Thank you for verifying your information. I would be happy to move your appointment to a time that works better for you. There is no extra charge for changing the date or time block. Are there any caregiver availability notes or parking instructions you want me to make sure the nurse has?',
+    keyTokens: ['no extra charge', 'date or time block', 'caregiver', 'parking instructions'],
+    complianceEs:
+      'Aclara que cambiar la fecha o pasar de mañana a tarde NO tiene ningún cargo extra. Anota cuidador y estacionamiento para la enfermera.',
+    complianceEn:
+      'Confirm changing the date or moving morning to afternoon has NO extra charge. Log caregiver and parking notes for the nurse.',
+    choices: [
+      {
+        id: 'c-inb-res-inhome',
+        labelEn: 'Pick new In-Home date & block → Step 7',
+        labelEs: 'Elegir nuevo horario In-Home → Paso 7',
+        hintEn: 'Carry caregiver & parking notes into Step 7',
+        hintEs: 'Lleva notas de cuidador y estacionamiento al Paso 7',
+        targetNodeId: 'n7-schedule-inhome',
+        tone: 'primary',
+      },
+      {
+        id: 'c-inb-res-virtual',
+        labelEn: 'Pick new Virtual date & block → Step 7',
+        labelEs: 'Elegir nuevo horario Virtual → Paso 7',
+        hintEn: 'Confirm link method & telehealth consent',
+        hintEs: 'Confirmar enlace y consentimiento virtual',
+        targetNodeId: 'n7-schedule-virtual',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-inb-res-vow',
+        labelEn: 'Pick new Video on Wheels block → Step 7',
+        labelEs: 'Elegir nuevo horario Video on Wheels → Paso 7',
+        targetNodeId: 'n7-schedule-vow',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-inb-res-cb',
+        labelEn: 'Needs to check calendar → Callback / ACW',
+        labelEs: 'Debe revisar su agenda → Callback / ACW',
+        targetNodeId: 'n1-callback',
+        tone: 'caution',
+      },
+    ],
+  },
+  {
+    id: 'n5-inb-confirm',
+    stepNumber: 5,
+    shortLabelEn: 'S5 · Confirm Appt',
+    shortLabelEs: 'P5 · Confirmar cita',
+    titleEn: 'Inbound Flow: Confirm Existing Appointment',
+    titleEs: 'Flujo Inbound: Confirmar Cita Existente',
+    segments: [
+      {
+        kind: 'spoken',
+        text: 'Thank you for verifying your information. I see your upcoming Clover Care Visit is confirmed for ',
       },
       { kind: 'variable', text: '<Day of week, Date>', varKey: '<Day of week, Date>' },
       { kind: 'spoken', text: ' during the ' },
       { kind: 'variable', text: '<Time or Time Window>', varKey: '<Time or Time Window>' },
       {
         kind: 'spoken',
-        text: ' time block. We cannot share the nurse’s name or an exact arrival time in advance, as routes are finalized on the day of the visit, but the nurse will call before arriving and will wear Clover Health clothing with an official Clover ID badge.\n\n',
-      },
-      { kind: 'branch', text: '[Canceling or rescheduling] ' },
-      {
-        kind: 'spoken',
-        text: 'There is no extra charge or penalty to cancel or reschedule your visit, and you remain eligible for the $150 LiveHealthy reward as long as you complete an eligible visit this year. Would you like me to help you move it to another day or time block?\n\n',
-      },
-      { kind: 'branch', text: '[One-time temporary address] ' },
-      {
-        kind: 'spoken',
-        text: 'We can note a temporary address for this one visit only. This will not change your official Clover Health mailing address.\n',
+        text: ' time block.\n\nBecause provider routes are finalized on the day of the visit, we cannot share the nurse’s name or an exact arrival time in advance. However, the nurse will call you when they are on their way, and they will arrive wearing Clover Health clothing with an official Clover ID badge.\n',
       },
       {
         kind: 'instruction',
-        text: 'If rescheduling, capture caregiver availability or parking notes in Step 7. If the member reports a missed visit/no-show or demands a supervisor, log a Grievance in Reports and never promise a reward without a completed eligible visit.',
+        text: 'Confirm day + time block only (never promise an exact hour). Reassure the member about the pre-arrival phone call, Clover clothing, and official Clover ID badge.',
       },
     ],
     memorizeText:
-      'Your visit is scheduled for <Day of week, Date> during the <Time or Time Window> block. The nurse calls before arriving and wears Clover Health clothing with a Clover ID badge. There is no charge to cancel or reschedule, and a one-time visit address does not change your Clover mailing address.',
+      'Your upcoming Clover Care Visit is confirmed for <Day of week, Date> during the <Time or Time Window> time block. We cannot share the nurse\'s name or an exact arrival time in advance, but the nurse will call you when they are on their way and will wear Clover Health clothing with an official Clover ID badge.',
     keyTokens: [
       'time block',
-      'call before arriving',
-      'Clover ID badge',
-      'no extra charge',
-      'eligible visit',
-      'one visit only',
-      'mailing address',
+      'routes are finalized on the day',
+      'call you when they are on their way',
+      'Clover Health clothing',
+      'official Clover ID badge',
     ],
     complianceEs:
-      'Nunca prometas hora exacta de llegada ni nombre de la enfermera por adelantado, ni prometas la recompensa por una cita perdida. Aclara que una dirección temporal no cambia su dirección postal de Clover.',
+      'Nunca prometas hora exacta de llegada ni nombre de la enfermera por adelantado. Confirma el bloque, la llamada previa y la ropa + credencial oficial de Clover.',
     complianceEn:
-      'Never promise an exact arrival time or nurse name in advance, and never promise the reward for a missed visit. Confirm a one-time visit address will not change their Clover mailing address.',
+      'Never promise an exact arrival time or nurse name in advance. Confirm time block, on-the-way call, and Clover clothing + official Clover ID badge.',
     choices: [
       {
-        id: 'c-s5e-resched-virtual',
-        labelEn: 'Reschedule Virtual Visit → Step 7',
-        labelEs: 'Reprogramar visita Virtual → Paso 7',
-        hintEn: 'Pick new date/time block and confirm video link method',
-        hintEs: 'Elegir nueva fecha/bloque y confirmar envío del enlace',
-        targetNodeId: 'n7-schedule-virtual',
+        id: 'c-inb-conf-close',
+        labelEn: 'All confirmed → Step 8 Reminder & Close',
+        labelEs: 'Todo confirmado → Paso 8 Recordatorio y Cierre',
+        hintEn: 'Give medicines reminder & 1-888-778-1478 if anything changes',
+        hintEs: 'Recordar medicamentos y número 1-888-778-1478',
+        targetNodeId: 'n8-close',
         tone: 'primary',
       },
       {
-        id: 'c-s5e-resched-inhome',
-        labelEn: 'Reschedule In-Home / VoW Visit → Step 7',
-        labelEs: 'Reprogramar visita In-Home / VoW → Paso 7',
-        hintEn: 'Pick new date/time block, parking, pets & caregiver notes',
-        hintEs: 'Elegir nueva fecha/bloque, estacionamiento, mascotas y cuidador',
-        targetNodeId: 'n7-schedule-inhome',
-        tone: 'neutral',
-      },
-      {
-        id: 'c-s5e-done-acw',
-        labelEn: 'Confirmation or cancellation complete → Step 9 ACW',
-        labelEs: 'Confirmación o cancelación lista → Paso 9 ACW',
-        hintEn: 'Document outcome and close the call cleanly',
-        hintEs: 'Registrar resultado en CRM / ACW y cerrar llamada',
+        id: 'c-inb-conf-acw',
+        labelEn: 'Done confirming → Step 9 ACW',
+        labelEs: 'Confirmación lista → Paso 9 ACW',
         targetNodeId: 'n9-acw',
         openRightTab: 'acw',
         tone: 'neutral',
       },
       {
-        id: 'c-s5e-faq-grievance',
-        labelEn: 'Open FAQs / Missed Visit & Supervisor Guide',
-        labelEs: 'Abrir FAQs / Queja por cita perdida',
-        hintEn: 'Review no-show, supervisor escalation, or reward rules',
-        hintEs: 'Ver guion para no-show, supervisor o dudas de recompensa',
+        id: 'c-inb-conf-resched',
+        labelEn: 'Wants to move date/time → Reschedule',
+        labelEs: 'Quiere cambiar fecha/hora → Reprogramar',
+        targetNodeId: 'n5-inb-reschedule',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-inb-conf-tempaddr',
+        labelEn: 'Cannot host at home → One-time Temp Address',
+        labelEs: 'No puede recibir en su casa → Dirección temporal',
+        targetNodeId: 'n5-inb-temp-address',
+        tone: 'caution',
+      },
+    ],
+  },
+  {
+    id: 'n5-inb-temp-address',
+    stepNumber: 5,
+    shortLabelEn: 'S5 · Temp Address',
+    shortLabelEs: 'P5 · Dir. temporal',
+    titleEn: 'Inbound Flow: One-Time Temporary Visit Address',
+    titleEs: 'Flujo Inbound: Dirección Temporal (Solo Esta Visita)',
+    segments: [
+      {
+        kind: 'spoken',
+        text: 'Thank you for verifying your information. Yes, we can note a temporary address for this one visit only—such as a neighbor’s or family member’s home—as long as it is a safe, private space within our service area.\n\nThis is strictly a one-time visit note and will not change your official Clover Health mailing address. Your Clover mail will continue going to your regular home address.\n',
+      },
+      {
+        kind: 'instruction',
+        text: 'Capture the temporary address clearly in appointment notes below (and confirm parking/pets at that location). Explicitly confirm their official Clover mailing address stays unchanged.',
+      },
+    ],
+    memorizeText:
+      'Yes, we can note a temporary address for this one visit only as long as it is a safe, private space in our service area. This is strictly a one-time visit note and will not change your official Clover Health mailing address.',
+    keyTokens: [
+      'temporary address',
+      'one visit only',
+      'safe, private space',
+      'will not change your official Clover Health mailing address',
+    ],
+    complianceEs:
+      'Deja clarísimo que es una nota de dirección temporal SOLO para esta visita y que su correo de Clover Health seguirá llegando a su casa habitual.',
+    complianceEn:
+      'Reassure clearly that the temporary address is for this ONE visit only and will NOT change their official Clover Health mailing address.',
+    choices: [
+      {
+        id: 'c-inb-tmp-inhome',
+        labelEn: 'Update visit & parking notes → Step 7 In-Home',
+        labelEs: 'Confirmar visita y notas → Paso 7 In-Home',
+        hintEn: 'Review date/block, pets & parking at the temporary location',
+        hintEs: 'Confirmar horario, mascotas y parqueo en el lugar temporal',
+        targetNodeId: 'n7-schedule-inhome',
+        tone: 'primary',
+      },
+      {
+        id: 'c-inb-tmp-virtual',
+        labelEn: 'Switch to Virtual Visit instead → Step 6 Virtual',
+        labelEs: 'Cambiar mejor a Visita Virtual → Paso 6 Virtual',
+        hintEn: 'Avoid home remodeling altogether via video',
+        hintEs: 'Evitar la remodelación haciendo la visita por video',
+        targetNodeId: 'n6-virtual',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-inb-tmp-acw',
+        labelEn: 'Temp address noted on existing appt → Step 9 ACW',
+        labelEs: 'Dirección temporal anotada → Paso 9 ACW',
+        targetNodeId: 'n9-acw',
+        openRightTab: 'acw',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-inb-tmp-cancel',
+        labelEn: 'Prefers to cancel/move until remodel ends',
+        labelEs: 'Prefiere cancelar o mover tras la remodelación',
+        targetNodeId: 'n5-inb-cancel',
+        tone: 'caution',
+      },
+    ],
+  },
+  {
+    id: 'n5-inb-missed-visit',
+    stepNumber: 5,
+    shortLabelEn: 'S5 · Missed Visit',
+    shortLabelEs: 'P5 · Cita perdida',
+    titleEn: 'Inbound Flow: Missed Appointment (No-Show) & Supervisor',
+    titleEs: 'Flujo Inbound: Cita Perdida (No-Show) y Supervisor',
+    isCritical: true,
+    segments: [
+      {
+        kind: 'spoken',
+        text: 'Thank you for verifying your information. I am truly sorry that no one arrived for your scheduled visit, and I completely understand how frustrating it is to wait.\n\nI cannot issue or promise the $150 reward without a completed eligible visit, because it is only credited after an eligible visit is completed. However, I can file a formal grievance right now so this is investigated, connect you with a supervisor following our escalation protocol, and help you reschedule a new visit whenever you are ready.\n',
+      },
+      {
+        kind: 'instruction',
+        text: 'CRITICAL: Stay calm and empathetic. Open Reports → Grievance to log the formal complaint immediately, follow supervisor escalation protocol, and NEVER promise the $150 reward for lost time or an uncompleted visit.',
+      },
+    ],
+    memorizeText:
+      'I am truly sorry that no one arrived for your scheduled visit, and I understand how frustrating it is to wait. I cannot issue or promise the $150 reward without a completed eligible visit, but I can file a formal grievance right now so this is investigated, connect you with a supervisor following our protocol, and help reschedule a new visit whenever you are ready.',
+    keyTokens: [
+      'truly sorry',
+      'cannot issue or promise the $150 reward',
+      'completed eligible visit',
+      'formal grievance',
+      'supervisor',
+      'reschedule',
+    ],
+    complianceEs:
+      'CRÍTICO: Abre Reportes → Queja (Grievance), sigue el protocolo de supervisor y NUNCA prometas el bono de $150 por una cita no completada.',
+    complianceEn:
+      'CRITICAL: Open Reports → Grievance, follow supervisor escalation protocol, and NEVER promise the $150 reward for a missed/uncompleted visit.',
+    choices: [
+      {
+        id: 'c-inb-miss-resched',
+        labelEn: 'Member agrees to reschedule → Choose Visit Type',
+        labelEs: 'Acepta agendar nueva visita → Elegir tipo de visita',
+        hintEn: 'Go to Step 5 Verified & pick Virtual / VoW / In-Home',
+        hintEs: 'Ir a Paso 5 Verificado para elegir Virtual / VoW / In-Home',
+        targetNodeId: 'n5-verified',
+        tone: 'primary',
+      },
+      {
+        id: 'c-inb-miss-acw',
+        labelEn: 'Grievance logged / Escalated to Supervisor → Step 9 ACW',
+        labelEs: 'Queja registrada / Escalado a Supervisor → Paso 9 ACW',
+        hintEn: 'Auto-flags Grievance in CRM & Reports checklist',
+        hintEs: 'Activa bandera de Queja automáticamente en CRM/Reportes',
+        targetNodeId: 'n9-acw',
+        openRightTab: 'acw',
+        tone: 'danger',
+      },
+      {
+        id: 'c-inb-miss-faq',
+        labelEn: 'Open Missed Visit / Reward FAQs',
+        labelEs: 'Abrir FAQs de Cita Perdida y Recompensa',
         openRightTab: 'objections',
         tone: 'caution',
+      },
+      {
+        id: 'c-inb-miss-cancel',
+        labelEn: 'Wants to cancel any pending visit → Cancel Flow',
+        labelEs: 'Quiere cancelar cita pendiente → Flujo Cancelar',
+        targetNodeId: 'n5-inb-cancel',
+        tone: 'neutral',
+      },
+    ],
+  },
+  {
+    id: 'n5-inb-rewards-benefits',
+    stepNumber: 5,
+    shortLabelEn: 'S5 · PCP / Benefits',
+    shortLabelEs: 'P5 · PCP / Beneficios',
+    titleEn: 'Inbound Flow: PCP Alignment, 90-Day Reward & Plan Benefits',
+    titleEs: 'Flujo Inbound: PCP, Recompensa 90 Días y Beneficios',
+    segments: [
+      { kind: 'branch', text: '[PCP / Clover Assistant — Physical with own doctor] ' },
+      {
+        kind: 'spoken',
+        text: 'You do not have to change doctors—you can keep seeing your primary care doctor. For a physical with your doctor to count for the Live Healthy Reward, your doctor must be aligned with Clover Assistant, which I can check for you. Otherwise, completing a no-charge Clover Care Visit with us is another eligible way to earn the $150 reward without replacing your doctor.\n\n',
+      },
+      { kind: 'branch', text: '[Missing Reward / 90-Day Window] ' },
+      {
+        kind: 'spoken',
+        text: 'Once your visit is completed, providers have up to 90 days to submit the claim so Clover can verify it and credit the $150 reward to your LiveHealthy card. If more than 90 days have passed, we can escalate it, and I can transfer you to Member Services / Rewards for other ways to earn rewards.\n\n',
+      },
+      { kind: 'branch', text: '[Dental / Other Plan Benefits] ' },
+      {
+        kind: 'spoken',
+        text: 'Your Clover Care Visit is optional and your Clover benefits stay active either way. Once we answer your CCV questions, I can warm-transfer you to Member Services for exact dental or plan benefit details.\n\n',
+      },
+      { kind: 'branch', text: '[Ongoing Nurse / Meals / Housekeeping / Rides] ' },
+      {
+        kind: 'spoken',
+        text: 'The Clover Care Visit is an annual ~30-minute wellness check-in—not ongoing home health aide, housekeeping, meal, or ride services. I can connect you with Member Services or Care Management to check what support programs your plan offers.\n',
+      },
+      {
+        kind: 'instruction',
+        text: 'Read only the matching branch above. If the member also wants to book their no-charge CCV, continue to Step 5 Verified before transferring to Member Services / Care Management.',
+      },
+    ],
+    memorizeText:
+      'You never have to change doctors; PCP physicals count only if Clover Assistant aligned. Providers have up to 90 days to submit claims for the $150 LiveHealthy reward. CCV is voluntary and is an annual ~30-minute wellness check-in, not ongoing home aide/meals/rides. Warm-transfer to Member Services or Care Management for dental, extra benefits, or other reward activities.',
+    keyTokens: [
+      'do not have to change doctors',
+      'Clover Assistant',
+      'up to 90 days',
+      'warm-transfer',
+      'Member Services',
+      'Care Management',
+    ],
+    complianceEs:
+      'Lee solo la rama que corresponda. Nunca digas "cash", aclara que no debe cambiar de doctor ni necesita la CCV para mantener beneficios, y transfiere a Member Services / Care Management para beneficios externos.',
+    complianceEn:
+      'Read only the matching branch. Never say "cash", confirm they keep their PCP and benefits regardless, and warm-transfer to Member Services / Care Management for non-CCV benefits.',
+    choices: [
+      {
+        id: 'c-inb-rb-schedule',
+        labelEn: 'Also wants to book CCV → Explain & Choose Visit Type',
+        labelEs: 'También quiere agendar CCV → Explicar y elegir tipo',
+        hintEn: 'Go to Step 5 Verified (yellow CCV explanation) & Step 6',
+        hintEs: 'Ir a Paso 5 Verificado (explicación amarilla CCV) y Paso 6',
+        targetNodeId: 'n5-verified',
+        tone: 'primary',
+      },
+      {
+        id: 'c-inb-rb-acw',
+        labelEn: 'Transferred to Member Services / Care Mgmt → Step 9 ACW',
+        labelEs: 'Transferido a Member Services / Care Mgmt → Paso 9 ACW',
+        targetNodeId: 'n9-acw',
+        openRightTab: 'acw',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-inb-rb-faq',
+        labelEn: 'Open Full FAQs (Dental, 90 days, CA PCP, Home Aide)',
+        labelEs: 'Abrir FAQs completas (Dental, 90 días, CA PCP, Hogar)',
+        openRightTab: 'objections',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-inb-rb-confirm',
+        labelEn: 'Has an existing appointment → Confirm / Reschedule',
+        labelEs: 'Tiene cita existente → Confirmar / Reprogramar',
+        targetNodeId: 'n5-inb-confirm',
+        tone: 'neutral',
       },
     ],
   },
