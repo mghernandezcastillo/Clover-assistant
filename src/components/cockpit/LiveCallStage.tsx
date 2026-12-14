@@ -334,6 +334,32 @@ export function LiveCallStage({
 
     const segments: ScriptSegment[] = [];
     if (scriptLang === 'es') {
+      if (!isOutboundCall) {
+        segments.push({
+          kind: 'spoken',
+          text: 'Muchas gracias por verificar su información.\n\n',
+        });
+
+        if (hasPriorCcvActive) {
+          segments.push(
+            { kind: 'spoken', text: 'Veo que tuvo una Clover Care Visit en ' },
+            { kind: 'variable', text: '<Month/Year>', varKey: '<Month/Year>' },
+            { kind: 'spoken', text: '. Esta visita será similar.\n\n' }
+          );
+        }
+
+        segments.push({
+          kind: 'spoken',
+          text: 'Para explicarle brevemente, esta es una visita de bienestar sin costo de unos 30 minutos incluida en sus beneficios de Clover. Un proveedor de atención de Clover revisará sus medicamentos, responderá sus preguntas y revisará su salud general, sin necesidad de viajar. Además, los miembros que completen una visita elegible pueden obtener una recompensa de $150.\n\nVeamos ahora cuál es la mejor opción de visita para usted.',
+        });
+
+        segments.push({
+          kind: 'instruction',
+          text: 'No nombre a los médicos del miembro a menos que exista un motivo claro relacionado con la atención para hacerlo.',
+        });
+        return segments;
+      }
+
       if (showMemberSinceLine) {
         segments.push(
           { kind: 'spoken', text: 'Gracias. Y gracias por ser miembro de Clover desde ' },
@@ -358,6 +384,32 @@ export function LiveCallStage({
       segments.push({
         kind: 'instruction',
         text: 'No nombre a los médicos del miembro a menos que exista un motivo claro relacionado con la atención para hacerlo.',
+      });
+      return segments;
+    }
+
+    if (!isOutboundCall) {
+      segments.push({
+        kind: 'spoken',
+        text: 'Thank you so much for verifying your information.\n\n',
+      });
+
+      if (hasPriorCcvActive) {
+        segments.push(
+          { kind: 'spoken', text: 'I see that you had a Clover Care Visit in ' },
+          { kind: 'variable', text: '<Month/Year>', varKey: '<Month/Year>' },
+          { kind: 'spoken', text: '. This visit will be similar.\n\n' }
+        );
+      }
+
+      segments.push({
+        kind: 'spoken',
+        text: 'Just to share a quick overview, this is a no-charge, 30-minute wellness visit included with your Clover benefits. A Clover care provider will review your medicines, answer your questions, and check in on your overall health—with no need to travel. Plus, members who complete an eligible visit can earn a $150 reward.\n\nLet’s go ahead and look at the best visit option for you.',
+      });
+
+      segments.push({
+        kind: 'instruction',
+        text: 'Do not name the member’s doctors unless there is a clear care-related reason to do so.',
       });
       return segments;
     }
@@ -396,6 +448,7 @@ export function LiveCallStage({
     isScriptCustomized,
     resolvedSegments,
     scriptLang,
+    isOutboundCall,
     showMemberSinceLine,
     hasPriorCcvActive,
   ]);
@@ -406,13 +459,20 @@ export function LiveCallStage({
     if (customScriptRaw) {
       return customScriptRaw;
     }
-    const baseSegments = getDefaultSegmentsForLang(
-      node.id,
-      node.segments,
-      scriptLang
-    );
+    const baseSegments =
+      node.id === 'n5-verified'
+        ? displayedSegments
+        : getDefaultSegmentsForLang(node.id, node.segments, scriptLang);
     return serializeSegmentsToEditableText(baseSegments, prefs, nodePhoneContext);
-  }, [customScriptRaw, node.id, node.segments, scriptLang, prefs, nodePhoneContext]);
+  }, [
+    customScriptRaw,
+    node.id,
+    node.segments,
+    scriptLang,
+    prefs,
+    nodePhoneContext,
+    displayedSegments,
+  ]);
 
   const complianceText = useMemo(
     () =>
