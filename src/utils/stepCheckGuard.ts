@@ -1,4 +1,4 @@
-import { LiveCallState } from '../types';
+import { CallDirection, LiveCallState } from '../types';
 
 export type StepCheckId =
   | 'lvh-start'
@@ -19,12 +19,15 @@ export interface MissingStepCheckItem {
   labelEn: string;
 }
 
-const STEP1_LVH_GUARDED_CHOICES = new Set([
+const STEP1_OUTBOUND_LVH_CHOICES = new Set([
   'c-member-answers',
   'c-other-answers',
-  'c-inb-verify',
-  'c-inb-explain',
-  'c-inb-third-party',
+]);
+
+const STEP5_INBOUND_SCHEDULE_LVH_CHOICES = new Set([
+  'c-s6-pick-virtual',
+  'c-s6-pick-vow',
+  'c-s6-pick-inhome',
 ]);
 
 const STEP7_GUARDED_CHOICES = new Set([
@@ -38,14 +41,31 @@ const STEP7_GUARDED_CHOICES = new Set([
 export function getMissingStepChecks(
   nodeId: string,
   choiceId: string,
-  call: LiveCallState
+  call: LiveCallState,
+  callDirection: CallDirection = 'outbound'
 ): MissingStepCheckItem[] {
   const missing: MissingStepCheckItem[] = [];
 
-  // Step 1: Pre-call LVH App $150 check (only on forward flow choices; never blocks Voicemail or FAQ)
+  // Step 1 Outbound: Pre-call LVH App $150 check (never blocks Voicemail, FAQ, or Inbound Step 1)
   if (
-    (nodeId === 'n1-entry' || nodeId === 'n1-inbound') &&
-    STEP1_LVH_GUARDED_CHOICES.has(choiceId)
+    nodeId === 'n1-entry' &&
+    STEP1_OUTBOUND_LVH_CHOICES.has(choiceId)
+  ) {
+    if (!call.lvhRewardCheckedStart) {
+      missing.push({
+        id: 'lvh-start',
+        labelEs: 'Revisar LVH App: ¿ya recibió los $150 antes?',
+        labelEn: 'Check LVH App: already received $150 reward before?',
+      });
+    }
+    return missing;
+  }
+
+  // Step 5 Verified Inbound: LVH App $150 check before scheduling a new visit
+  if (
+    nodeId === 'n5-verified' &&
+    callDirection === 'inbound' &&
+    STEP5_INBOUND_SCHEDULE_LVH_CHOICES.has(choiceId)
   ) {
     if (!call.lvhRewardCheckedStart) {
       missing.push({

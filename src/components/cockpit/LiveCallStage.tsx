@@ -34,7 +34,6 @@ import {
 import {
   DecisionChoice,
   DecisionNode,
-  getInboundIntentMeta,
   INBOUND_MOCK_INTENTS,
 } from '../../data/decisionGraph';
 import {
@@ -201,7 +200,6 @@ export function LiveCallStage({
   const [ruleExpandedMobile, setRuleExpandedMobile] = useState(false);
   const [priorCcvPickerOpen, setPriorCcvPickerOpen] = useState(false);
   const [scriptEditorOpen, setScriptEditorOpen] = useState(false);
-  const [intentChangerOpen, setIntentChangerOpen] = useState(false);
   const [mobileStep9Tab, setMobileStep9Tab] = useState<'summary' | 'npNotes' | 'edit'>('summary');
   const [desktopStep9DocTab, setDesktopStep9DocTab] = useState<'summary' | 'npNotes'>('summary');
 
@@ -222,7 +220,6 @@ export function LiveCallStage({
     setRuleExpandedMobile(false);
     setPriorCcvPickerOpen(false);
     setScriptEditorOpen(false);
-    setIntentChangerOpen(false);
     if (node.id === 'n9-acw') {
       setMobileStep9Tab('summary');
     }
@@ -366,9 +363,6 @@ export function LiveCallStage({
   const isVerbatimDisplay = Boolean(
     node.isVerbatim || (node.id === 'n5-verified' && !isOutboundCall)
   );
-  const activeInboundIntentMeta = !isOutboundCall
-    ? getInboundIntentMeta(call.inboundIntent)
-    : undefined;
   const visibleChoices = node.choices;
 
   const renderInboundIntentIcon = (id: Exclude<InboundIntent, ''>) => {
@@ -1533,91 +1527,6 @@ export function LiveCallStage({
                       : 'lg:space-y-5'
                   }`}
                 >
-                {/* STEP 5 ACTIVE INBOUND MOCK CALL ROUTE BANNER */}
-                {(node.id === 'n5-verify' || node.id === 'n5-worried') &&
-                  !isOutboundCall &&
-                  activeInboundIntentMeta && (
-                    <div className="shrink-0 space-y-2 rounded-xl border border-[#10B981]/50 bg-[#10221C] px-3 py-2 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <span className="text-[#34D399]">
-                            {renderInboundIntentIcon(activeInboundIntentMeta.id)}
-                          </span>
-                          <p className="min-w-0 truncate text-[11.5px] text-[#ECFDF5] lg:text-xs">
-                            <span className="font-bold text-[#34D399]">
-                              {lang === 'es' ? 'Ruta elegida: ' : 'Selected flow: '}
-                            </span>
-                            <span className="font-semibold">
-                              {lang === 'es'
-                                ? activeInboundIntentMeta.labelEs
-                                : activeInboundIntentMeta.labelEn}
-                            </span>
-                            <span className="hidden text-[#9FC7B7] sm:inline">
-                              {lang === 'es'
-                                ? ' · Al verificar 3/3 HIPAA entrarás directo'
-                                : ' · Auto-opens after 3/3 HIPAA verification'}
-                            </span>
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setIntentChangerOpen((prev) => !prev)}
-                          className="shrink-0 rounded-md border border-[#10B981]/45 bg-[#0B1713] px-2 py-1 text-[11px] font-semibold text-[#34D399] transition-colors hover:bg-[#142B23]"
-                        >
-                          {intentChangerOpen
-                            ? lang === 'es'
-                              ? 'Listo'
-                              : 'Done'
-                            : lang === 'es'
-                              ? 'Cambiar'
-                              : 'Change'}
-                        </button>
-                      </div>
-
-                      {intentChangerOpen && (
-                        <div className="flex flex-wrap gap-1.5 border-t border-[#10B981]/25 pt-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onUpdateCall({ inboundIntent: '' });
-                              setIntentChangerOpen(false);
-                            }}
-                            className="rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 py-1 text-[11px] font-semibold text-[#D1DDD8] hover:border-[#10B981]"
-                          >
-                            {lang === 'es'
-                              ? 'Agendar nueva CCV'
-                              : 'Schedule new CCV'}
-                          </button>
-                          {INBOUND_MOCK_INTENTS.map((item) => {
-                            const active = call.inboundIntent === item.id;
-                            return (
-                              <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => {
-                                  onUpdateCall({ inboundIntent: item.id });
-                                  setIntentChangerOpen(false);
-                                }}
-                                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                                  active
-                                    ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
-                                    : item.tone === 'caution'
-                                      ? 'border-amber-500/40 bg-[#1B150A] text-[#FEF3C7] hover:border-amber-400'
-                                      : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/60'
-                                }`}
-                              >
-                                {renderInboundIntentIcon(item.id)}
-                                <span>
-                                  {lang === 'es' ? item.shortEs : item.shortEn}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
                 {/* PRIMARY LIVE TELEPROMPTER SURFACE (Hidden in standard Step 7 because Guided 4-Micro-Steps renders each line cleanly in context; preserved if user manually customized Step 7 script) */}
                 {(!isSchedulingStep || isScriptCustomized) && (
                   <div
@@ -1791,65 +1700,8 @@ export function LiveCallStage({
                   </div>
                 )}
 
-                {/* STEP 1 INBOUND: 6 DEDICATED MOCK CALL MOTIVE FLOWS (→ STEP 5 HIPAA → DEDICATED FLOW) */}
-                {node.id === 'n1-inbound' && (
-                  <div className="w-full min-w-0 shrink-0 space-y-1.5 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2 lg:px-3.5 lg:py-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[#34D399]">
-                        {lang === 'es'
-                          ? 'Motivo de la llamada (Mock Calls → Paso 5 HIPAA)'
-                          : 'Inbound Call Reason (Mock Calls → Step 5 HIPAA)'}
-                      </span>
-                      <span className="hidden text-[10.5px] text-[#7F978E] sm:inline">
-                        {lang === 'es'
-                          ? '1 toque · verifica 3 pts y entra directo'
-                          : '1 tap · verify 3 pts then auto-open'}
-                      </span>
-                    </div>
-
-                    <div className="grid w-full min-w-0 grid-cols-2 gap-1.5 lg:grid-cols-3">
-                      {INBOUND_MOCK_INTENTS.map((item) => {
-                        const isCaution = item.tone === 'caution';
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => onSelectInboundIntent(item.id, false)}
-                            className={`group flex min-h-[40px] w-full min-w-0 items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
-                              isCaution
-                                ? 'border-amber-500/45 bg-[#1F1A10] text-[#FEF3C7] hover:border-amber-400 hover:bg-[#2A2213]'
-                                : 'border-[#24332D] bg-[#131C19] text-[#E2ECE7] hover:border-[#10B981]/60 hover:bg-[#172721]'
-                            }`}
-                          >
-                            <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                              <span
-                                className={
-                                  isCaution ? 'text-[#FBBF24]' : 'text-[#34D399]'
-                                }
-                              >
-                                {renderInboundIntentIcon(item.id)}
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate text-[11.5px] font-semibold leading-tight lg:text-xs">
-                                  {lang === 'es' ? item.labelEs : item.labelEn}
-                                </p>
-                                {!laptopMode && (
-                                  <p className="hidden truncate text-[10px] opacity-70 lg:block">
-                                    {lang === 'es' ? item.hintEs : item.hintEn}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                            <ArrowRight className="h-3 w-3 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP 1 PRE-CALL CHECK: LVH APP ($150 REWARD CHECK) */}
-                {(node.id === 'n1-entry' || node.id === 'n1-inbound') && (
+                {/* STEP 1 OUTBOUND PRE-CALL CHECK: LVH APP ($150 REWARD CHECK) */}
+                {node.id === 'n1-entry' && (
                   <button
                     type="button"
                     data-step-check-missing={
@@ -2344,34 +2196,113 @@ export function LiveCallStage({
                       </div>
                     </div>
 
-                    {/* Row 3 (Inbound only): Quick Jump to any of the 6 Mock Call Flows if member pivots post-verification */}
+                    {/* Row 3 (Inbound only): LVH App $150 Check + Prominent 6-Flow Mock Calls Hub (Post-HIPAA 3/3) */}
                     {!isOutboundCall && (
-                      <div className="space-y-1.5 border-t border-[#1F2D27] pt-2.5">
-                        <span className="block text-[11px] font-semibold text-[#8FA49C]">
-                          {lang === 'es'
-                            ? '¿Llamó por otra gestión? (Ya verificado 3/3)'
-                            : 'Calling for another reason? (Already verified 3/3)'}
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {INBOUND_MOCK_INTENTS.map((item) => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => onSelectInboundIntent(item.id, true)}
-                              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                                item.tone === 'caution'
-                                  ? 'border-amber-500/45 bg-[#1F1A10] text-[#FEF3C7] hover:border-amber-400'
-                                  : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/60 hover:text-[#34D399]'
+                      <>
+                        <div className="border-t border-[#1F2D27] pt-2.5">
+                          <button
+                            type="button"
+                            data-step-check-missing={
+                              missingCheckIds.has('lvh-start') ? 'true' : undefined
+                            }
+                            onClick={() =>
+                              onUpdateCall({
+                                lvhRewardCheckedStart: !call.lvhRewardCheckedStart,
+                              })
+                            }
+                            className={`flex min-h-[40px] w-full shrink-0 items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left text-[11px] font-semibold transition-colors lg:px-3.5 lg:py-2 lg:text-xs ${
+                              call.lvhRewardCheckedStart
+                                ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+                                : missingCheckIds.has('lvh-start')
+                                  ? 'border-amber-400 bg-[#2A1F0B] text-[#FEF3C7] ring-2 ring-amber-400/80'
+                                  : 'border-amber-500/45 bg-[#1B160B] text-[#FEF3C7] hover:border-amber-400'
+                            }`}
+                          >
+                            <span className="inline-flex min-w-0 flex-1 items-center gap-2">
+                              <span
+                                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                                  call.lvhRewardCheckedStart
+                                    ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                                    : 'border-amber-500/60 bg-[#111816] text-transparent'
+                                }`}
+                              >
+                                <Check className="h-3 w-3" />
+                              </span>
+                              <span className="min-w-0 leading-snug">
+                                {lang === 'es'
+                                  ? 'Revisar LVH App: ¿ya recibió los $150 antes? (para agendar nueva CCV)'
+                                  : 'Check LVH App: already received $150 reward before? (for new CCV)'}
+                              </span>
+                            </span>
+                            <span
+                              className={`shrink-0 font-mono text-[10px] ${
+                                call.lvhRewardCheckedStart
+                                  ? 'text-[#34D399]'
+                                  : 'text-[#FBBF24]'
                               }`}
                             >
-                              {renderInboundIntentIcon(item.id)}
-                              <span>
-                                {lang === 'es' ? item.shortEs : item.shortEn}
-                              </span>
-                            </button>
-                          ))}
+                              {call.lvhRewardCheckedStart
+                                ? lang === 'es'
+                                  ? 'REVISADO'
+                                  : 'CHECKED'
+                                : 'LVH'}
+                            </span>
+                          </button>
                         </div>
-                      </div>
+
+                        <div className="space-y-1.5 border-t border-[#1F2D27] pt-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold text-[#34D399]">
+                              {lang === 'es'
+                                ? '¿Qué solicitó el miembro? — Flujos Inbound (Verificado 3/3)'
+                                : 'What did the member request? — Inbound Flows (Verified 3/3)'}
+                            </span>
+                            <span className="hidden text-[10.5px] text-[#7F978E] sm:inline">
+                              {lang === 'es'
+                                ? '1 toque · o elige 1–3 abajo para agendar nueva CCV'
+                                : '1 tap · or pick 1–3 below to book a new CCV'}
+                            </span>
+                          </div>
+                          <div className="grid w-full min-w-0 grid-cols-2 gap-1.5 lg:grid-cols-3">
+                            {INBOUND_MOCK_INTENTS.map((item) => {
+                              const isCaution = item.tone === 'caution';
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => onSelectInboundIntent(item.id, true)}
+                                  className={`group flex min-h-[40px] w-full min-w-0 items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                                    isCaution
+                                      ? 'border-amber-500/45 bg-[#1F1A10] text-[#FEF3C7] hover:border-amber-400 hover:bg-[#2A2213]'
+                                      : 'border-[#24332D] bg-[#131C19] text-[#E2ECE7] hover:border-[#10B981]/60 hover:bg-[#172721]'
+                                  }`}
+                                >
+                                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                                    <span
+                                      className={
+                                        isCaution ? 'text-[#FBBF24]' : 'text-[#34D399]'
+                                      }
+                                    >
+                                      {renderInboundIntentIcon(item.id)}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="truncate text-[11.5px] font-semibold leading-tight lg:text-xs">
+                                        {lang === 'es' ? item.labelEs : item.labelEn}
+                                      </p>
+                                      {!laptopMode && (
+                                        <p className="hidden truncate text-[10px] opacity-70 lg:block">
+                                          {lang === 'es' ? item.hintEs : item.hintEn}
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <ArrowRight className="h-3 w-3 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </>
                     )}
                   </div>
                 )}
@@ -2740,9 +2671,13 @@ export function LiveCallStage({
                         laptopMode ? 'text-[11px]' : 'text-xs'
                       }`}
                     >
-                      {lang === 'es'
-                        ? '¿Qué ocurre ahora en la llamada? Elige o presiona 1–4'
-                        : 'What happened on the call? Click or press 1–4'}
+                      {node.id === 'n5-verified' && !isOutboundCall
+                        ? lang === 'es'
+                          ? 'O agendar nueva Clover Care Visit — Elige o presiona 1–3'
+                          : 'Or schedule a new Clover Care Visit — Click or press 1–3'
+                        : lang === 'es'
+                          ? '¿Qué ocurre ahora en la llamada? Elige o presiona 1–4'
+                          : 'What happened on the call? Click or press 1–4'}
                     </h2>
                   </div>
 
@@ -2773,6 +2708,9 @@ export function LiveCallStage({
                       const showMobileHint =
                         visibleChoices.length <= 2 &&
                         Boolean(choice.hintEs || choice.hintEn);
+
+                      const isInboundThirdPartyContinue =
+                        choice.id === 'c-tp-continue' && !isOutboundCall;
 
                       return (
                         <button
@@ -2810,12 +2748,10 @@ export function LiveCallStage({
                                     : 'lg:text-[15px] lg:leading-snug'
                                 }`}
                               >
-                                {(choice.id === 'c-s5-verified' ||
-                                  choice.id === 'c-s5w-yes') &&
-                                activeInboundIntentMeta
+                                {isInboundThirdPartyContinue
                                   ? lang === 'es'
-                                    ? `Verificó 3 puntos → Ir a ${activeInboundIntentMeta.labelEs}`
-                                    : `Member verifies 3 points → Go to ${activeInboundIntentMeta.labelEn}`
+                                    ? 'Permiso verbal dado → Paso 5 Verificar HIPAA'
+                                    : 'Verbal consent granted → Step 5 Verify HIPAA'
                                   : lang === 'es'
                                     ? choice.labelEs
                                     : choice.labelEn}
@@ -2832,12 +2768,10 @@ export function LiveCallStage({
                                       : 'lg:mt-1 lg:block lg:whitespace-normal lg:text-xs'
                                   }`}
                                 >
-                                  {(choice.id === 'c-s5-verified' ||
-                                    choice.id === 'c-s5w-yes') &&
-                                  activeInboundIntentMeta
+                                  {isInboundThirdPartyContinue
                                     ? lang === 'es'
-                                      ? `Entra directo al flujo: ${activeInboundIntentMeta.hintEs}`
-                                      : `Opens directly: ${activeInboundIntentMeta.hintEn}`
+                                      ? 'Verificar 3 puntos HIPAA antes de abrir su expediente'
+                                      : 'Verify 3 HIPAA points before accessing account details'
                                     : applyCustomPhonesToText(
                                         (lang === 'es'
                                           ? choice.hintEs

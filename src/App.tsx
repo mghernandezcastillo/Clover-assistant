@@ -424,9 +424,14 @@ export default function App() {
   const missingStepChecks = useMemo(
     () =>
       pendingGuardChoice
-        ? getMissingStepChecks(call.activeNodeId, pendingGuardChoice.id, call)
+        ? getMissingStepChecks(
+            call.activeNodeId,
+            pendingGuardChoice.id,
+            call,
+            prefs.callDirection
+          )
         : [],
-    [call, pendingGuardChoice]
+    [call, pendingGuardChoice, prefs.callDirection]
   );
 
   useEffect(() => {
@@ -812,7 +817,12 @@ export default function App() {
       }
 
       if (!options?.bypassGuard) {
-        const missing = getMissingStepChecks(call.activeNodeId, choice.id, call);
+        const missing = getMissingStepChecks(
+          call.activeNodeId,
+          choice.id,
+          call,
+          prefsRef.current.callDirection
+        );
         if (missing.length > 0) {
           setPendingGuardChoice(choice);
           setGuardPromptTick((prev) => prev + 1);
@@ -869,13 +879,13 @@ export default function App() {
           }
         }
 
-        // Third-party verbal consent granted
+        // Third-party verbal consent granted (Inbound goes strictly to HIPAA Step 5 first!)
         if (choice.id === 'c-tp-continue') {
           if (!options?.bypassGuard) {
             patch.thirdPartyVerbalConsent = true;
           }
           if (prefsRef.current.callDirection === 'inbound') {
-            targetId = 'n2-pitch-inbound';
+            targetId = 'n5-verify';
           }
         }
 
@@ -983,8 +993,15 @@ export default function App() {
 
       setMobileModule('script');
 
-      if (choice.targetNodeId === 'n9-acw') {
+      if (
+        choice.targetNodeId === 'n9-acw'
+      ) {
         setRightDockTab('crm');
+      } else if (
+        choice.id === 'c-tp-continue' &&
+        prefsRef.current.callDirection === 'inbound'
+      ) {
+        setRightDockTab('verify');
       }
     },
     [call, handleNewCall, updateActiveMember]
