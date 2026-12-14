@@ -46,6 +46,10 @@ import {
 } from '../../utils/crmSummary';
 import { buildSlotScriptString } from '../../utils/dateBlocks';
 import {
+  MissingStepCheckItem,
+  StepCheckId,
+} from '../../utils/stepCheckGuard';
+import {
   applyCustomPhonesToText,
   getCustomScriptForLang,
   getDefaultSegmentsForLang,
@@ -97,6 +101,9 @@ interface LiveCallStageProps {
   laptopMode?: boolean;
   laptopTextScale?: MobileTextScale;
   onCycleLaptopTextScale?: () => void;
+  missingStepChecks?: MissingStepCheckItem[];
+  guardPromptTick?: number;
+  onBypassStepGuard?: () => void;
 }
 
 const OUTCOME_OPTIONS: CallOutcome[] = [
@@ -156,7 +163,26 @@ export function LiveCallStage({
   laptopMode = false,
   laptopTextScale = 'normal',
   onCycleLaptopTextScale,
+  missingStepChecks = [],
+  guardPromptTick = 0,
+  onBypassStepGuard,
 }: LiveCallStageProps) {
+  const stageRootRef = useRef<HTMLDivElement | null>(null);
+  const missingCheckIds = useMemo<Set<StepCheckId>>(
+    () => new Set(missingStepChecks.map((item) => item.id)),
+    [missingStepChecks]
+  );
+
+  useEffect(() => {
+    if (!guardPromptTick || missingStepChecks.length === 0) return;
+    const timer = window.setTimeout(() => {
+      const target = stageRootRef.current?.querySelector<HTMLElement>(
+        '[data-step-check-missing="true"]'
+      );
+      target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 40);
+    return () => window.clearTimeout(timer);
+  }, [guardPromptTick, missingStepChecks.length]);
   const [copiedSingle, setCopiedSingle] = useState(false);
   const [copiedAll, setCopiedAll] = useState(false);
   const [ruleExpandedMobile, setRuleExpandedMobile] = useState(false);
@@ -724,6 +750,7 @@ export function LiveCallStage({
 
   return (
     <div
+      ref={stageRootRef}
       className={`relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-3 py-2 ${
         laptopMode
           ? 'lg:px-4 lg:py-2.5'
@@ -1601,6 +1628,11 @@ export function LiveCallStage({
 
                     <button
                       type="button"
+                      data-step-check-missing={
+                        missingCheckIds.has('third-party-consent')
+                          ? 'true'
+                          : undefined
+                      }
                       onClick={() =>
                         onUpdateCall({
                           thirdPartyVerbalConsent: !call.thirdPartyVerbalConsent,
@@ -1609,7 +1641,9 @@ export function LiveCallStage({
                       className={`flex min-h-[38px] w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left text-xs font-semibold transition-colors ${
                         call.thirdPartyVerbalConsent
                           ? 'border-[#10B981]/60 bg-[#12261F] text-[#ECFDF5]'
-                          : 'border-amber-500/45 bg-[#21190B] text-[#FEF3C7]'
+                          : missingCheckIds.has('third-party-consent')
+                            ? 'border-amber-400 bg-[#2A1F0B] text-[#FEF3C7] ring-2 ring-amber-400/80'
+                            : 'border-amber-500/45 bg-[#21190B] text-[#FEF3C7]'
                       }`}
                     >
                       <span className="inline-flex min-w-0 flex-1 items-center gap-2">
@@ -1637,6 +1671,9 @@ export function LiveCallStage({
                 {(node.id === 'n1-entry' || node.id === 'n1-inbound') && (
                   <button
                     type="button"
+                    data-step-check-missing={
+                      missingCheckIds.has('lvh-start') ? 'true' : undefined
+                    }
                     onClick={() =>
                       onUpdateCall({
                         lvhRewardCheckedStart: !call.lvhRewardCheckedStart,
@@ -1645,7 +1682,9 @@ export function LiveCallStage({
                     className={`flex min-h-[40px] w-full shrink-0 items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left text-[11px] font-semibold transition-colors lg:px-4 lg:py-2 lg:text-xs ${
                       call.lvhRewardCheckedStart
                         ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
-                        : 'border-amber-500/45 bg-[#1B160B] text-[#FEF3C7] hover:border-amber-400'
+                        : missingCheckIds.has('lvh-start')
+                          ? 'border-amber-400 bg-[#2A1F0B] text-[#FEF3C7] ring-2 ring-amber-400/80'
+                          : 'border-amber-500/45 bg-[#1B160B] text-[#FEF3C7] hover:border-amber-400'
                     }`}
                   >
                     <span className="inline-flex min-w-0 flex-1 items-center gap-2">
@@ -1832,6 +1871,16 @@ export function LiveCallStage({
                       </p>
                     )}
 
+                    <div
+                      data-step-check-missing={
+                        missingCheckIds.has('hipaa-3pts') ? 'true' : undefined
+                      }
+                      className={
+                        missingCheckIds.has('hipaa-3pts')
+                          ? 'space-y-2 rounded-lg border border-amber-400 bg-[#241A09] p-2 ring-2 ring-amber-400/75'
+                          : 'space-y-2'
+                      }
+                    >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold lg:text-xs">
                         {isPhiUnlocked ? (
@@ -1886,6 +1935,7 @@ export function LiveCallStage({
                         );
                       })}
                     </div>
+                    </div>
 
                     <p className="text-[10.5px] leading-snug text-[#8FA49C]">
                       {lang === 'es'
@@ -1897,6 +1947,11 @@ export function LiveCallStage({
                     <div className="border-t border-[#1F2D27] pt-2">
                       <button
                         type="button"
+                        data-step-check-missing={
+                          missingCheckIds.has('address-confirmed')
+                            ? 'true'
+                            : undefined
+                        }
                         onClick={() =>
                           onUpdateCall({
                             contactAddressConfirmed:
@@ -1906,7 +1961,9 @@ export function LiveCallStage({
                         className={`flex min-h-[42px] w-full items-center gap-2.5 rounded-lg border px-3 py-1.5 text-left text-xs transition-colors ${
                           call.contactAddressConfirmed
                             ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
-                            : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+                            : missingCheckIds.has('address-confirmed')
+                              ? 'border-amber-400 bg-[#2A1F0B] text-[#FEF3C7] ring-2 ring-amber-400/80'
+                              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
                         }`}
                       >
                         <span
@@ -2129,12 +2186,25 @@ export function LiveCallStage({
                     onJumpNode={onJumpNode}
                     onAddHouseholdMember={onAddHouseholdMember}
                     onOpenCareLinkGuide={onOpenCareLinkGuide}
+                    missingCheckIds={missingCheckIds}
+                    guardPromptTick={guardPromptTick}
                   />
                 )}
 
                 {/* STEP 8 RECAP QUICK PREP CHECK & MODE SWITCHER */}
                 {isRecapStep && (
-                  <div className="flex shrink-0 items-center justify-between gap-2 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-1.5 text-[11px] lg:flex-wrap lg:gap-3 lg:px-4 lg:py-3 lg:text-xs">
+                  <div
+                    data-step-check-missing={
+                      missingCheckIds.has('medicines-ready')
+                        ? 'true'
+                        : undefined
+                    }
+                    className={`flex shrink-0 items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-[11px] lg:flex-wrap lg:gap-3 lg:px-4 lg:py-3 lg:text-xs ${
+                      missingCheckIds.has('medicines-ready')
+                        ? 'border-amber-400 bg-[#2A1F0B] ring-2 ring-amber-400/80'
+                        : 'border-[#212E29] bg-[#0F1513]'
+                    }`}
+                  >
                     <label className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 text-[#D1DDD8]">
                       <input
                         type="checkbox"
@@ -2180,7 +2250,18 @@ export function LiveCallStage({
                 {node.id === 'n8-close' && (
                   <div className="shrink-0 space-y-2 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2 text-[11px] lg:px-4 lg:py-3 lg:text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-start lg:gap-5">
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-[#D1DDD8]">
+                      <label
+                        data-step-check-missing={
+                          missingCheckIds.has('reminder-explained')
+                            ? 'true'
+                            : undefined
+                        }
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[#D1DDD8] ${
+                          missingCheckIds.has('reminder-explained')
+                            ? 'border border-amber-400 bg-[#2A1F0B] text-[#FEF3C7] ring-2 ring-amber-400/80'
+                            : ''
+                        }`}
+                      >
                         <input
                           type="checkbox"
                           checked={call.reminderExplained}
@@ -2200,7 +2281,16 @@ export function LiveCallStage({
                         </span>
                       </label>
 
-                      <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-[#D1DDD8]">
+                      <label
+                        data-step-check-missing={
+                          missingCheckIds.has('teach-back') ? 'true' : undefined
+                        }
+                        className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[#D1DDD8] ${
+                          missingCheckIds.has('teach-back')
+                            ? 'border border-amber-400 bg-[#2A1F0B] text-[#FEF3C7] ring-2 ring-amber-400/80'
+                            : ''
+                        }`}
+                      >
                         <input
                           type="checkbox"
                           checked={call.teachBackConfirmed}
@@ -2266,6 +2356,41 @@ export function LiveCallStage({
                     )}
                   </span>
                 </button>
+
+                {/* MISSING CHECKLIST REMINDER BAR (prevents forgetting required checks before advancing) */}
+                {missingStepChecks.length > 0 && (
+                  <div
+                    role="alert"
+                    className="flex w-full min-w-0 shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/75 bg-[#251B0A] px-3 py-2 text-[11px] text-[#FEF3C7] lg:px-4 lg:text-xs"
+                  >
+                    <div className="flex min-w-0 flex-1 items-start gap-2">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FBBF24] lg:h-4 lg:w-4" />
+                      <div className="min-w-0 flex-1 leading-snug">
+                        <span className="font-bold text-[#FBBF24]">
+                          {lang === 'es'
+                            ? 'Marca primero antes de seguir: '
+                            : 'Check first before continuing: '}
+                        </span>
+                        <span>
+                          {missingStepChecks
+                            .map((item) =>
+                              lang === 'es' ? item.labelEs : item.labelEn
+                            )
+                            .join(' · ')}
+                        </span>
+                      </div>
+                    </div>
+                    {onBypassStepGuard && (
+                      <button
+                        type="button"
+                        onClick={onBypassStepGuard}
+                        className="shrink-0 rounded-lg border border-amber-500/50 bg-[#171207] px-2.5 py-1 text-[11px] font-semibold text-[#FDE68A] whitespace-nowrap transition-colors hover:bg-[#2F230D]"
+                      >
+                        {lang === 'es' ? 'Continuar igual' : 'Continue anyway'}
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {/* PINNED THUMB-ZONE DECISION BRANCHING BUTTONS */}
                 <div

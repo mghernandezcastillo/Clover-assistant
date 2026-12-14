@@ -68,6 +68,7 @@ import {
   loadAgentPrefs,
   saveAgentPrefs,
 } from './utils/storage';
+import { getMissingStepChecks } from './utils/stepCheckGuard';
 
 function inferVisitTypeFromNode(nodeId: string): VisitTypeOption | null {
   switch (nodeId) {
@@ -109,6 +110,9 @@ export default function App() {
   const [visitInfoOpen, setVisitInfoOpen] = useState(false);
   const [visitInfoTab, setVisitInfoTab] = useState<VisitInfoTab>('explain');
   const [faqQuery, setFaqQuery] = useState('');
+  const [pendingGuardChoice, setPendingGuardChoice] =
+    useState<DecisionChoice | null>(null);
+  const [guardPromptTick, setGuardPromptTick] = useState(0);
 
   // Opt-in Small-Laptop Sidekick Mode (stored strictly per-device, never affects mobile or cloud prefs)
   const [laptopMode, setLaptopMode] = useState<boolean>(() => {
@@ -411,6 +415,24 @@ export default function App() {
     () => getCallComplianceSummary(members),
     [members]
   );
+
+  const missingStepChecks = useMemo(
+    () =>
+      pendingGuardChoice
+        ? getMissingStepChecks(call.activeNodeId, pendingGuardChoice.id, call)
+        : [],
+    [call, pendingGuardChoice]
+  );
+
+  useEffect(() => {
+    setPendingGuardChoice(null);
+  }, [call.activeNodeId, call.id]);
+
+  useEffect(() => {
+    if (pendingGuardChoice && missingStepChecks.length === 0) {
+      setPendingGuardChoice(null);
+    }
+  }, [pendingGuardChoice, missingStepChecks.length]);
 
   const updateActiveMember = useCallback(
     (updater: (prev: LiveCallState) => LiveCallState) => {
@@ -742,11 +764,21 @@ export default function App() {
   );
 
   const handleChoice = useCallback(
-    (choice: DecisionChoice) => {
+    (choice: DecisionChoice, options?: { bypassGuard?: boolean }) => {
       if (choice.id === 'c-s9-restart') {
         handleNewCall();
         return;
       }
+
+      if (!options?.bypassGuard) {
+        const missing = getMissingStepChecks(call.activeNodeId, choice.id, call);
+        if (missing.length > 0) {
+          setPendingGuardChoice(choice);
+          setGuardPromptTick((prev) => prev + 1);
+          return;
+        }
+      }
+      setPendingGuardChoice(null);
 
       if (choice.openRightTab) {
         const mappedTab: RightDockTab =
@@ -781,7 +813,9 @@ export default function App() {
 
         // Third-party verbal consent granted
         if (choice.id === 'c-tp-continue') {
-          patch.thirdPartyVerbalConsent = true;
+          if (!options?.bypassGuard) {
+            patch.thirdPartyVerbalConsent = true;
+          }
           if (prefsRef.current.callDirection === 'inbound') {
             targetId = 'n2-pitch-inbound';
           }
@@ -839,11 +873,15 @@ export default function App() {
           patch.outcome = 'ended_unverified';
         } else if (choice.id === 'c-s8v-close' || choice.id === 'c-s8ih-close') {
           patch.outcome = 'scheduled';
-          patch.medicinesReadyProvided = true;
+          if (!options?.bypassGuard) {
+            patch.medicinesReadyProvided = true;
+          }
         } else if (choice.id === 'c-s8-acw') {
           patch.outcome = 'scheduled';
-          patch.reminderExplained = true;
-          patch.teachBackConfirmed = true;
+          if (!options?.bypassGuard) {
+            patch.reminderExplained = true;
+            patch.teachBackConfirmed = true;
+          }
         }
 
         const inferredVisit = inferVisitTypeFromNode(targetId);
@@ -871,8 +909,14 @@ export default function App() {
         setRightDockTab('crm');
       }
     },
-    [handleNewCall, updateActiveMember]
+    [call, handleNewCall, updateActiveMember]
   );
+
+  const handleBypassStepGuard = useCallback(() => {
+    if (pendingGuardChoice) {
+      handleChoice(pendingGuardChoice, { bypassGuard: true });
+    }
+  }, [handleChoice, pendingGuardChoice]);
 
   const handleGoBack = useCallback(() => {
     updateActiveMember((prev) => {
@@ -1416,6 +1460,9 @@ export default function App() {
             laptopMode={laptopMode}
             laptopTextScale={laptopTextScale}
             onCycleLaptopTextScale={handleCycleLaptopTextScale}
+            missingStepChecks={missingStepChecks}
+            guardPromptTick={guardPromptTick}
+            onBypassStepGuard={handleBypassStepGuard}
             onCycleMobileTextScale={handleCycleMobileTextScale}
             onChangeCallDirection={handleChangeCallDirection}
             onSaveCustomScript={handleSaveCustomScript}

@@ -37,6 +37,7 @@ import {
 import { resolveModalityFromContext } from '../../data/carelinkParams';
 import { CareLinkStep7Card } from './CareLinkGuideComponents';
 import { QaProbingBar } from './QaProbingBar';
+import { StepCheckId } from '../../utils/stepCheckGuard';
 
 export interface HoldTimerState {
   active: boolean;
@@ -65,6 +66,8 @@ interface FastSchedulePickerProps {
   onJumpNode: (nodeId: string) => void;
   onAddHouseholdMember: () => void;
   onOpenCareLinkGuide: () => void;
+  missingCheckIds?: Set<StepCheckId>;
+  guardPromptTick?: number;
 }
 
 export function formatHoldDuration(totalSeconds: number): string {
@@ -125,6 +128,8 @@ export function FastSchedulePicker({
   onJumpNode,
   onAddHouseholdMember,
   onOpenCareLinkGuide,
+  missingCheckIds,
+  guardPromptTick = 0,
 }: FastSchedulePickerProps) {
   const [microStep, setMicroStep] = useState<MicroStepId>(() =>
     getInitialMicroStep(nodeId, call)
@@ -163,6 +168,19 @@ export function FastSchedulePicker({
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [call.id, nodeId]);
+
+  // If the agent tries to leave Step 7 while Micro-Step 4 checks are still unmarked, reveal Micro-Step 4 immediately
+  useEffect(() => {
+    if (!guardPromptTick || !missingCheckIds) return;
+    if (
+      missingCheckIds.has('contact-email') ||
+      missingCheckIds.has('contact-phone') ||
+      missingCheckIds.has('pets') ||
+      missingCheckIds.has('parking')
+    ) {
+      setMicroStep(4);
+    }
+  }, [guardPromptTick, missingCheckIds]);
 
   const primaryMethod: 'Text' | 'Email' =
     call.linkMethod === 'Email' ? 'Email' : 'Text';
@@ -1269,6 +1287,11 @@ export function FastSchedulePicker({
                     <>
                       <button
                         type="button"
+                        data-step-check-missing={
+                          missingCheckIds?.has('contact-email')
+                            ? 'true'
+                            : undefined
+                        }
                         onClick={() =>
                           onUpdateCall({
                             linkMethod: 'Email',
@@ -1278,7 +1301,9 @@ export function FastSchedulePicker({
                         className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                           call.contactEmailConfirmed
                             ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
-                            : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+                            : missingCheckIds?.has('contact-email')
+                              ? 'border-amber-400 bg-[#2A1F0B] text-[#FEF3C7] ring-2 ring-amber-400/80'
+                              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
                         }`}
                       >
                         <span
@@ -1300,6 +1325,11 @@ export function FastSchedulePicker({
 
                       <button
                         type="button"
+                        data-step-check-missing={
+                          missingCheckIds?.has('contact-phone')
+                            ? 'true'
+                            : undefined
+                        }
                         onClick={() =>
                           onUpdateCall({
                             contactPhoneConfirmed: !call.contactPhoneConfirmed,
@@ -1308,7 +1338,9 @@ export function FastSchedulePicker({
                         className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                           call.contactPhoneConfirmed
                             ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
-                            : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+                            : missingCheckIds?.has('contact-phone')
+                              ? 'border-amber-400 bg-[#2A1F0B] text-[#FEF3C7] ring-2 ring-amber-400/80'
+                              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
                         }`}
                       >
                         <span
@@ -1331,6 +1363,11 @@ export function FastSchedulePicker({
                   ) : (
                     <button
                       type="button"
+                      data-step-check-missing={
+                        missingCheckIds?.has('contact-phone')
+                          ? 'true'
+                          : undefined
+                      }
                       onClick={() =>
                         onUpdateCall({
                           linkMethod: call.linkMethod || 'Text',
@@ -1340,7 +1377,9 @@ export function FastSchedulePicker({
                       className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                         call.contactPhoneConfirmed
                           ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
-                          : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+                          : missingCheckIds?.has('contact-phone')
+                            ? 'border-amber-400 bg-[#2A1F0B] text-[#FEF3C7] ring-2 ring-amber-400/80'
+                            : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
                       }`}
                     >
                       <span
@@ -1394,6 +1433,9 @@ export function FastSchedulePicker({
               ) : (
                 <button
                   type="button"
+                  data-step-check-missing={
+                    missingCheckIds?.has('contact-phone') ? 'true' : undefined
+                  }
                   onClick={() =>
                     onUpdateCall({
                       contactPhoneConfirmed: !call.contactPhoneConfirmed,
@@ -1402,7 +1444,9 @@ export function FastSchedulePicker({
                   className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                     call.contactPhoneConfirmed
                       ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
-                      : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
+                      : missingCheckIds?.has('contact-phone')
+                        ? 'border-amber-400 bg-[#2A1F0B] text-[#FEF3C7] ring-2 ring-amber-400/80'
+                        : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/40'
                   }`}
                 >
                   <span
@@ -1428,6 +1472,7 @@ export function FastSchedulePicker({
               lang={lang}
               scriptLang={scriptLang}
               nodeId={nodeId}
+              missingCheckIds={missingCheckIds}
               call={call}
               members={members}
               mode="full"

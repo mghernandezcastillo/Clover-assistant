@@ -18,6 +18,7 @@ import {
   PetsStatus,
   VirtualTechCheckStatus,
 } from '../../types';
+import { StepCheckId } from '../../utils/stepCheckGuard';
 
 const EASY_PARKING_NOTE = 'Easy parking / no special access instructions';
 
@@ -28,6 +29,7 @@ interface QaProbingBarProps {
   call: LiveCallState;
   members: LiveCallState[];
   mode?: 'blocks-only' | 'full';
+  missingCheckIds?: Set<StepCheckId>;
   onUpdateCall: (patch: Partial<LiveCallState>) => void;
   onJumpNode: (nodeId: string) => void;
   onAddHouseholdMember: () => void;
@@ -40,6 +42,7 @@ export function QaProbingBar({
   call,
   members,
   mode = 'full',
+  missingCheckIds,
   onUpdateCall,
   onJumpNode,
   onAddHouseholdMember,
@@ -206,7 +209,16 @@ export function QaProbingBar({
       <div className="divide-y divide-[#1D2823]">
         {/* 1. PETS (NURSE SAFETY) — Home-Arrival Visits */}
         {isHomeArrival && (
-          <div className="space-y-2 py-3">
+          <div
+            data-step-check-missing={
+              missingCheckIds?.has('pets') ? 'true' : undefined
+            }
+            className={`space-y-2 py-3 ${
+              missingCheckIds?.has('pets')
+                ? 'my-1 rounded-lg border border-amber-400 bg-[#241A09] px-2.5 ring-2 ring-amber-400/75'
+                : ''
+            }`}
+          >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#34D399]">
                 <PawPrint className="h-3.5 w-3.5 shrink-0" />
@@ -286,7 +298,16 @@ export function QaProbingBar({
 
         {/* 2. PARKING & HOUSE ACCESS — Home-Arrival Visits */}
         {isHomeArrival && (
-          <div className="space-y-2 py-3">
+          <div
+            data-step-check-missing={
+              missingCheckIds?.has('parking') ? 'true' : undefined
+            }
+            className={`space-y-2 py-3 ${
+              missingCheckIds?.has('parking')
+                ? 'my-1 rounded-lg border border-amber-400 bg-[#241A09] px-2.5 ring-2 ring-amber-400/75'
+                : ''
+            }`}
+          >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#34D399]">
                 <Car className="h-3.5 w-3.5 shrink-0" />
