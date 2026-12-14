@@ -218,8 +218,15 @@ export function VisitInfoModal({
                 </div>
               </div>
 
-              {/* Official Spoken Script Teleprompter Card */}
-              <div className="space-y-3 rounded-2xl border border-[#24332D] bg-[#111816] p-4 text-[15px] leading-[1.6] text-[#F3F7F5]">
+              {/* Official Spoken Script Teleprompter Card (Mandatory Verbatim Yellow) */}
+              <div className="space-y-3 rounded-2xl border border-[#D97706]/70 bg-[#21190B] p-4 text-[15px] leading-[1.6] text-[#FEF3C7]">
+                <div className="flex items-center justify-between gap-2 border-b border-[#D97706]/35 pb-2">
+                  <span className="font-mono text-[11px] font-semibold tracking-wide text-[#FBBF24]">
+                    {lang === 'es'
+                      ? 'LECTURA LITERAL (VERBATIM)'
+                      : 'READ VERBATIM — WORD FOR WORD'}
+                  </span>
+                </div>
                 {paragraphs.map((p, idx) => (
                   <p key={idx}>{p}</p>
                 ))}

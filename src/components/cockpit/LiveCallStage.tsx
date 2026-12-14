@@ -348,6 +348,16 @@ export function LiveCallStage({
 
   const isOutboundCall = prefs.callDirection !== 'inbound';
   const showMemberSinceLine = isOutboundCall && hasMemberSince;
+  const isVerbatimDisplay = Boolean(
+    node.isVerbatim || (node.id === 'n5-verified' && !isOutboundCall)
+  );
+  const visibleChoices = useMemo(
+    () =>
+      node.choices.filter(
+        (c) => !(c.id === 'c-s5-existing-appt' && isOutboundCall)
+      ),
+    [node.choices, isOutboundCall]
+  );
 
   const displayedSegments = useMemo<ScriptSegment[]>(() => {
     if (node.id !== 'n5-verified' || isScriptCustomized) {
@@ -1039,7 +1049,7 @@ export function LiveCallStage({
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
-                {node.isVerbatim && (
+                {isVerbatimDisplay && (
                   <span className="shrink-0 font-mono text-[10px] font-semibold text-[#FBBF24] whitespace-nowrap lg:text-xs">
                     <span className="lg:hidden">VERBATIM</span>
                     <span className="hidden lg:inline">
@@ -1502,7 +1512,7 @@ export function LiveCallStage({
                         ? `lg:px-5 lg:py-3.5 ${laptopTeleprompterClass}`
                         : 'lg:px-7 lg:py-7 lg:text-[21px] lg:leading-[1.72]'
                     } ${
-                      node.isVerbatim
+                      isVerbatimDisplay
                         ? 'border-[#D97706]/70 bg-[#21190B] text-[#FEF3C7]'
                         : 'border-[#212E29] bg-[#111816] text-[#F3F7F5]'
                     }`}
@@ -2417,7 +2427,7 @@ export function LiveCallStage({
                       laptopMode ? 'lg:mt-1.5 lg:gap-2' : 'lg:mt-3 lg:gap-3'
                     }`}
                   >
-                    {node.choices.map((choice, idx) => {
+                    {visibleChoices.map((choice, idx) => {
                       const toneStyles =
                         choice.tone === 'primary'
                           ? 'border-[#10B981]/50 bg-[#12261F] hover:bg-[#173329] active:bg-[#1A3B2F] text-[#ECFDF5]'
@@ -2437,7 +2447,7 @@ export function LiveCallStage({
                               : 'border-[#2D3E37] bg-[#0B0F0E] text-[#9CAFA7]';
 
                       const showMobileHint =
-                        node.choices.length <= 2 &&
+                        visibleChoices.length <= 2 &&
                         Boolean(choice.hintEs || choice.hintEn);
 
                       return (

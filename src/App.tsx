@@ -988,7 +988,14 @@ export default function App() {
       if (!e.altKey && call.activeNodeId !== 'n9-acw') {
         const digit = Number(e.key);
         if (digit >= 1 && digit <= 4) {
-          const choice = activeNode.choices[digit - 1];
+          const visibleChoices = activeNode.choices.filter(
+            (c) =>
+              !(
+                c.id === 'c-s5-existing-appt' &&
+                prefs.callDirection !== 'inbound'
+              )
+          );
+          const choice = visibleChoices[digit - 1];
           if (choice) {
             e.preventDefault();
             handleChoice(choice);
@@ -1006,6 +1013,7 @@ export default function App() {
     handleChoice,
     handleGoBack,
     newCallGuardOpen,
+    prefs.callDirection,
     reportsModalOpen,
     settingsOpen,
     visitInfoOpen,

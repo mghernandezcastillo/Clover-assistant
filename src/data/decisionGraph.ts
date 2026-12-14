@@ -104,10 +104,11 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 1: Inbound Call Greeting',
     titleEs: 'Paso 1: Saludo de llamada Inbound',
     isCritical: true,
+    isVerbatim: true,
     segments: [
       {
         kind: 'spoken',
-        text: 'Thank you for calling Clover Health, my name is ',
+        text: 'Thank you for calling Dr. Mark Spektor’s office, the medical director of Clover Health, your Medicare Advantage health plan. My name is ',
       },
       { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
       {
@@ -120,12 +121,19 @@ export const DECISION_NODES: DecisionNode[] = [
       },
     ],
     memorizeText:
-      'Thank you for calling Clover Health, my name is <Agent Name>. How can I help you today?',
-    keyTokens: ['Clover Health', '<Agent Name>', 'How can I help you today'],
+      'Thank you for calling Dr. Mark Spektor\'s office, the medical director of Clover Health, your Medicare Advantage health plan. My name is <Agent Name>. How can I help you today?',
+    keyTokens: [
+      'Dr. Mark Spektor\'s',
+      'medical director',
+      'Clover Health',
+      'Medicare Advantage',
+      '<Agent Name>',
+      'How can I help you today',
+    ],
     complianceEs:
-      'Inbound: Saluda con tu nombre y pregunta cómo puedes ayudar. No menciones datos médicos ni citas previas antes de verificar 3 puntos en el Paso 5.',
+      'Inbound (Lectura literal): Saluda nombrando el consultorio del Dr. Mark Spektor, director médico de Clover Health (su plan Medicare Advantage), tu nombre y cómo puedes ayudar. No menciones datos médicos ni citas previas antes de verificar 3 puntos en el Paso 5.',
     complianceEn:
-      'Inbound: Greet with your name and ask how you can help. Do not share health info or prior visits before completing 3-point verification in Step 5.',
+      'Inbound (Read verbatim): Greet with Dr. Mark Spektor’s office, medical director of Clover Health (your Medicare Advantage health plan), your name, and ask how you can help. Do not share health info or prior visits before completing 3-point verification in Step 5.',
     choices: [
       {
         id: 'c-inb-verify',
@@ -219,6 +227,7 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'Step 1: Third-Party Verbal Consent (Member Nearby)',
     titleEs: 'Paso 1: Permiso verbal de tercero (Miembro al lado)',
     isCritical: true,
+    isVerbatim: true,
     segments: [
       {
         kind: 'instruction',
@@ -295,6 +304,7 @@ export const DECISION_NODES: DecisionNode[] = [
     titleEn: 'When the Member Is on the Phone',
     titleEs: 'Presentación y aviso de grabación',
     isCritical: true,
+    isVerbatim: true,
     segments: [
       { kind: 'spoken', text: 'Hello, ' },
       { kind: 'variable', text: '<Preferred Name>', varKey: '<Preferred Name>' },
@@ -388,6 +398,7 @@ export const DECISION_NODES: DecisionNode[] = [
     shortLabelEs: 'P2 · Explicar CCV',
     titleEn: 'Step 2: Explain the Clover Care Visit',
     titleEs: 'Paso 2: Explicar la Clover Care Visit',
+    isVerbatim: true,
     segments: [
       {
         kind: 'spoken',
@@ -432,7 +443,7 @@ export const DECISION_NODES: DecisionNode[] = [
         id: 'c-s2-faq',
         labelEn: 'Member asks a specific question / $150 FAQ',
         labelEs: 'Hace pregunta puntual / Bono $150',
-        hintEn: 'Opens 24 Objections & FAQs on right dock',
+        hintEn: 'Opens Objections & FAQs on right dock',
         hintEs: 'Abre Objeciones y FAQs en el panel derecho',
         openRightTab: 'objections',
         tone: 'neutral',
@@ -446,6 +457,7 @@ export const DECISION_NODES: DecisionNode[] = [
     shortLabelEs: 'P2 · Explicar CCV (Inbound)',
     titleEn: 'Step 2 (Inbound): Explain the Clover Care Visit',
     titleEs: 'Paso 2 (Inbound): Explicar la Clover Care Visit',
+    isVerbatim: true,
     segments: [
       {
         kind: 'spoken',
@@ -492,7 +504,7 @@ export const DECISION_NODES: DecisionNode[] = [
         id: 'c-s2-faq',
         labelEn: 'Member asks a specific question / $150 FAQ',
         labelEs: 'Hace pregunta puntual / Bono $150',
-        hintEn: 'Opens 24 Objections & FAQs on right dock',
+        hintEn: 'Opens Objections & FAQs on right dock',
         hintEs: 'Abre Objeciones y FAQs en el panel derecho',
         openRightTab: 'objections',
         tone: 'neutral',
@@ -862,6 +874,105 @@ export const DECISION_NODES: DecisionNode[] = [
         labelEs: 'Clover recomienda: Visita In-Home',
         targetNodeId: 'n6-inhome',
         tone: 'neutral',
+      },
+      {
+        id: 'c-s5-existing-appt',
+        labelEn: 'Manage existing appointment (Confirm / Reschedule / Cancel)',
+        labelEs: 'Gestionar cita existente (Confirmar / Reprogramar / Cancelar)',
+        hintEn: 'Confirm date/block, reschedule, cancel, or temporary address',
+        hintEs: 'Confirmar bloque/fecha, reprogramar, cancelar o dirección temporal',
+        targetNodeId: 'n5-existing-appt',
+        tone: 'neutral',
+      },
+    ],
+  },
+  {
+    id: 'n5-existing-appt',
+    stepNumber: 5,
+    shortLabelEn: 'S5 · Manage Appt',
+    shortLabelEs: 'P5 · Cita existente',
+    titleEn: 'Step 5 (Inbound): Confirm, Reschedule, Cancel, or Temp Address',
+    titleEs: 'Paso 5 (Inbound): Confirmar, Reprogramar, Cancelar o Dirección Temporal',
+    segments: [
+      { kind: 'branch', text: '[Confirming an appointment] ' },
+      {
+        kind: 'spoken',
+        text: 'I see your upcoming Clover Care Visit is scheduled for ',
+      },
+      { kind: 'variable', text: '<Day of week, Date>', varKey: '<Day of week, Date>' },
+      { kind: 'spoken', text: ' during the ' },
+      { kind: 'variable', text: '<Time or Time Window>', varKey: '<Time or Time Window>' },
+      {
+        kind: 'spoken',
+        text: ' time block. We cannot share the nurse’s name or an exact arrival time in advance, as routes are finalized on the day of the visit, but the nurse will call before arriving and will wear Clover Health clothing with an official Clover ID badge.\n\n',
+      },
+      { kind: 'branch', text: '[Canceling or rescheduling] ' },
+      {
+        kind: 'spoken',
+        text: 'There is no extra charge or penalty to cancel or reschedule your visit, and you remain eligible for the $150 LiveHealthy reward as long as you complete an eligible visit this year. Would you like me to help you move it to another day or time block?\n\n',
+      },
+      { kind: 'branch', text: '[One-time temporary address] ' },
+      {
+        kind: 'spoken',
+        text: 'We can note a temporary address for this one visit only. This will not change your official Clover Health mailing address.\n',
+      },
+      {
+        kind: 'instruction',
+        text: 'If rescheduling, capture caregiver availability or parking notes in Step 7. If the member reports a missed visit/no-show or demands a supervisor, log a Grievance in Reports and never promise a reward without a completed eligible visit.',
+      },
+    ],
+    memorizeText:
+      'Your visit is scheduled for <Day of week, Date> during the <Time or Time Window> block. The nurse calls before arriving and wears Clover Health clothing with a Clover ID badge. There is no charge to cancel or reschedule, and a one-time visit address does not change your Clover mailing address.',
+    keyTokens: [
+      'time block',
+      'call before arriving',
+      'Clover ID badge',
+      'no extra charge',
+      'eligible visit',
+      'one visit only',
+      'mailing address',
+    ],
+    complianceEs:
+      'Nunca prometas hora exacta de llegada ni nombre de la enfermera por adelantado, ni prometas la recompensa por una cita perdida. Aclara que una dirección temporal no cambia su dirección postal de Clover.',
+    complianceEn:
+      'Never promise an exact arrival time or nurse name in advance, and never promise the reward for a missed visit. Confirm a one-time visit address will not change their Clover mailing address.',
+    choices: [
+      {
+        id: 'c-s5e-resched-virtual',
+        labelEn: 'Reschedule Virtual Visit → Step 7',
+        labelEs: 'Reprogramar visita Virtual → Paso 7',
+        hintEn: 'Pick new date/time block and confirm video link method',
+        hintEs: 'Elegir nueva fecha/bloque y confirmar envío del enlace',
+        targetNodeId: 'n7-schedule-virtual',
+        tone: 'primary',
+      },
+      {
+        id: 'c-s5e-resched-inhome',
+        labelEn: 'Reschedule In-Home / VoW Visit → Step 7',
+        labelEs: 'Reprogramar visita In-Home / VoW → Paso 7',
+        hintEn: 'Pick new date/time block, parking, pets & caregiver notes',
+        hintEs: 'Elegir nueva fecha/bloque, estacionamiento, mascotas y cuidador',
+        targetNodeId: 'n7-schedule-inhome',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-s5e-done-acw',
+        labelEn: 'Confirmation or cancellation complete → Step 9 ACW',
+        labelEs: 'Confirmación o cancelación lista → Paso 9 ACW',
+        hintEn: 'Document outcome and close the call cleanly',
+        hintEs: 'Registrar resultado en CRM / ACW y cerrar llamada',
+        targetNodeId: 'n9-acw',
+        openRightTab: 'acw',
+        tone: 'neutral',
+      },
+      {
+        id: 'c-s5e-faq-grievance',
+        labelEn: 'Open FAQs / Missed Visit & Supervisor Guide',
+        labelEs: 'Abrir FAQs / Queja por cita perdida',
+        hintEn: 'Review no-show, supervisor escalation, or reward rules',
+        hintEs: 'Ver guion para no-show, supervisor o dudas de recompensa',
+        openRightTab: 'objections',
+        tone: 'caution',
       },
     ],
   },

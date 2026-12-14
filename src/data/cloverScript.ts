@@ -1131,6 +1131,148 @@ export const FAQ_ITEMS: FaqItem[] = [
     coachingTipEs: 'Deja claro que es 100% voluntario ("The choice is yours").',
     coachingTipEn: 'Confirm it is 100% optional ("The choice is yours").',
   },
+  {
+    id: 'faq-cancel-reschedule-reward',
+    category: 'scheduling',
+    question: 'Is there an extra charge to cancel or reschedule, and will it affect my $150 reward?',
+    answer:
+      'There is no extra charge or penalty to cancel or reschedule your visit. You remain eligible for the $150 LiveHealthy reward as long as you complete an eligible Clover Care Visit during the current year. I can help you find another day or time block that works better for you.',
+    instruction:
+      'Capture any new caregiver availability or parking notes in Step 7 if rescheduling.',
+    keyTokens: ['no extra charge', 'remain eligible', '$150 LiveHealthy reward', 'eligible Clover Care Visit'],
+    coachingTipEs: 'Escenario Mock 1.0 #2 y #3: cancelar o cambiar de hora nunca cuesta dinero ni quita elegibilidad mientras complete una visita elegible este año.',
+    coachingTipEn: 'Mock 1.0 #2 & #3: canceling or rescheduling has no fee and never hurts reward eligibility once an eligible visit is completed this year.',
+  },
+  {
+    id: 'faq-benefits-inperson',
+    category: 'visit-types',
+    question: 'What are the benefits of having a nurse visit me in person (e.g., diabetes)?',
+    answer:
+      'During an in-home visit, a Clover care provider comes right to your home so you do not have to travel. In addition to reviewing your health history and medications, they can check vital signs like blood pressure and pulse, perform a physical exam, and when appropriate complete in-home checks such as lab work or a diabetic foot check.',
+    instruction:
+      'Only describe tests included in the scheduled visit type and clarify it does not replace their primary doctor.',
+    keyTokens: ['right to your home', 'vital signs', 'physical exam', 'diabetic foot check'],
+    coachingTipEs: 'Escenario Mock 1.0 #4 (miembro diabético): resalta vitales, revisión física, laboratorios en casa y revisión de pie diabético.',
+    coachingTipEn: 'Mock 1.0 #4 (diabetic member): highlight vitals, physical exam, in-home labs, and diabetic foot check when applicable.',
+  },
+  {
+    id: 'faq-keep-benefits-active',
+    category: 'general',
+    question: 'Do I need to schedule a visit to keep my Clover benefits active?',
+    answer:
+      'No. The Clover Care Visit is completely voluntary, and your Clover Health benefits remain active whether or not you schedule a visit. Our goal is simply to explain this no-charge benefit and help you book it if you would like to use it.',
+    keyTokens: ['No', 'completely voluntary', 'benefits remain active'],
+    coachingTipEs: 'Escenario Mock 1.0 #4 y 2.0 #4: nunca presiones; confirma que sus beneficios de Clover siguen igual de activos sin la visita.',
+    coachingTipEn: 'Mock 1.0 #4 & 2.0 #4: confirm Clover benefits stay active regardless — the visit is strictly optional.',
+  },
+  {
+    id: 'faq-spouse-both-reward',
+    category: 'rewards',
+    question: 'Can my spouse and I book back-to-back visits together, and do we both get $150?',
+    answer:
+      'Yes, we can schedule back-to-back appointments on the same day, based on availability, so each of you has your own individual visit. Each eligible Clover member who completes their own Clover Care Visit can earn a $150 reward once per year on their LiveHealthy card.',
+    instruction:
+      'Verify each member separately (3 HIPAA points each) and confirm the spouse is on the line or AOR/verbal permission is documented.',
+    keyTokens: ['back-to-back', 'individual visit', 'Each eligible Clover member', '$150 reward once per year'],
+    coachingTipEs: 'Escenario Mock 1.0 #5A (B2B cónyuges): usa "+ Familiar" para agendar ambos y verifica 3 puntos HIPAA de cada uno por separado.',
+    coachingTipEn: 'Mock 1.0 #5A (spouse B2B): use "+ Household" to track both members and verify 3 HIPAA points for each person separately.',
+  },
+  {
+    id: 'faq-aor-not-on-account',
+    category: 'general',
+    question: 'I am calling for my spouse (not listed as AOR) — why do you need us both on the line, and how do I get added?',
+    answer:
+      'Because of HIPAA privacy rules, we cannot access a member’s account or schedule a visit on their behalf without their direct permission. That is why we need both of you on the line so your spouse can give verbal permission for this call. If you want to be permanently added as an Authorized Representative (AOR), I can connect you with Member Services or you can request an AOR form by calling the number on the back of the Clover ID card.',
+    instruction:
+      'Never access PHI or book a visit without direct verbal permission from the member or a confirmed AOR on file.',
+    keyTokens: ['HIPAA privacy rules', 'verbal permission', 'Authorized Representative (AOR)', 'Member Services'],
+    coachingTipEs: 'Escenario Mock 1.0 #5B (sin AOR): explica HIPAA con calidez, pide permiso verbal del miembro en la línea o dirige a Member Services para formulario AOR.',
+    coachingTipEn: 'Mock 1.0 #5B (no AOR on file): explain HIPAA warmly, require direct verbal consent on the line, or refer to Member Services for an AOR form.',
+  },
+  {
+    id: 'faq-missed-no-show-supervisor',
+    category: 'scheduling',
+    question: 'No one showed up to my appointment / I want a supervisor / Give me the reward for my lost time.',
+    answer:
+      'I am truly sorry that no one arrived for your appointment, and I understand how frustrating it is to wait. I cannot issue or promise the reward without a completed eligible visit, but I can file a formal grievance right now so this is investigated, connect you with a supervisor following our protocol, and help reschedule a new visit whenever you are ready.',
+    instruction:
+      'Stay calm and empathetic. Log a Grievance in the Reports tool, follow supervisor escalation protocol, and NEVER promise the $150 reward for an uncompleted visit.',
+    keyTokens: ['truly sorry', 'cannot issue or promise the reward', 'formal grievance', 'supervisor', 'reschedule'],
+    coachingTipEs: 'Escenario Mock 1.0 HX #4: empatiza, abre Reportes → Queja (Grievance), escala a supervisor según protocolo y NUNCA prometas el bono de $150 sin visita completada.',
+    coachingTipEn: 'Mock 1.0 HX #4: empathize, open Reports → Grievance, follow supervisor escalation, and NEVER promise the $150 reward without a completed eligible visit.',
+  },
+  {
+    id: 'faq-pcp-livehealthy-reward',
+    category: 'rewards',
+    question: 'I had a physical with my own doctor for the Live Healthy Reward — does it count, or do I have to change doctors?',
+    answer:
+      'You do not have to change doctors—you can keep seeing the primary care doctor you trust. For an annual physical with your doctor to count toward the Live Healthy Reward, your doctor must be aligned with Clover Assistant, and I can check that for you. Otherwise, completing a no-charge Clover Care Visit with us is another eligible way to earn the $150 reward without replacing your doctor.',
+    instruction:
+      'Check if the member’s PCP is Clover Assistant aligned (CA PCP) in the system and reassure them CCV never requires changing doctors.',
+    keyTokens: ['do not have to change doctors', 'Clover Assistant', 'no-charge Clover Care Visit', '$150 reward'],
+    coachingTipEs: 'Escenario Mock 2.0 #1 (CA PCP): revisa si su PCP usa Clover Assistant y asegúrale que jamás tiene que cambiar de médico.',
+    coachingTipEn: 'Mock 2.0 #1 (CA PCP): check whether their PCP is Clover Assistant aligned and reassure them they never have to change doctors.',
+  },
+  {
+    id: 'faq-one-time-address',
+    category: 'scheduling',
+    question: 'I am remodeling my home — can you visit me at a neighbor’s house without changing my Clover mailing address?',
+    answer:
+      'Yes, we can note a temporary address for this one visit only, as long as it is a safe, private location in our service area. This is strictly a one-time visit note and will not change your official Clover Health mailing address, so your mail will continue going to your regular home address.',
+    instruction:
+      'Document the temporary location in appointment notes and explicitly confirm their official Clover mailing address stays unchanged.',
+    keyTokens: ['temporary address', 'one visit only', 'will not change your official Clover Health mailing address'],
+    coachingTipEs: 'Escenario Mock 2.0 #2 (dirección temporal): deja clarísimo que es nota de una sola vez y su correo de Clover NO irá donde el vecino.',
+    coachingTipEn: 'Mock 2.0 #2 (temp address): reassure them it is a one-time visit note only and Clover mail will NOT go to their neighbor’s address.',
+  },
+  {
+    id: 'faq-nurse-name-exact-time',
+    category: 'scheduling',
+    question: 'Confirming my appointment: what is the nurse’s name, exact arrival time, and how do I know they are from Clover?',
+    answer:
+      'I can confirm your appointment date and time block (morning, afternoon, or evening). Because provider routes are finalized on the day of the visit, we cannot share the nurse’s name or an exact arrival time in advance, but the nurse will call you when they are on their way. They will also arrive wearing Clover Health clothing and an official Clover ID badge.',
+    instruction:
+      'Never promise an exact arrival time; note any preferred time hint if helpful and confirm the pre-arrival call.',
+    keyTokens: ['time block', 'call you when they are on their way', 'Clover Health clothing', 'official Clover ID badge'],
+    coachingTipEs: 'Escenario Mock 2.0 #3 (confirmar cita): confirma fecha + bloque, explica que la enfermera llama en camino y lleva ropa e ID oficial de Clover.',
+    coachingTipEn: 'Mock 2.0 #3 (confirm appt): confirm date + time block, explain the nurse calls on the way and wears Clover clothing + official Clover ID badge.',
+  },
+  {
+    id: 'faq-dental-other-benefits',
+    category: 'general',
+    question: 'I have questions about my dental coverage, vision, or other plan benefits.',
+    answer:
+      'I can help explain or schedule your no-charge Clover Care Visit and answer questions about that visit. For specific details about your dental coverage or other plan benefits, I would be happy to warm-transfer you to our Member Services team once we finish so they can give you exact coverage details.',
+    instruction:
+      'Answer any CCV / $150 reward questions first if they also want to schedule, then warm-transfer to Member Services.',
+    keyTokens: ['no-charge Clover Care Visit', 'dental coverage', 'warm-transfer', 'Member Services'],
+    coachingTipEs: 'Escenario Mock 2.0 #4 (dental/beneficios): resuelve primero dudas o cita de CCV y luego haz transferencia en caliente a Member Services.',
+    coachingTipEn: 'Mock 2.0 #4 (dental/other benefits): handle any CCV questions or booking first, then warm-transfer to Member Services for benefit details.',
+  },
+  {
+    id: 'faq-not-home-health-aide',
+    category: 'general',
+    question: 'I need a nurse every other day, meal help, housekeeping, or rides — isn’t Clover in-home care for that?',
+    answer:
+      'I understand how important having that day-to-day support is. The Clover Care Visit is an annual ~30-minute wellness check-in to review your health and medications—it is not ongoing home health aide care, housekeeping, meal delivery, or transportation. I would be happy to connect you with Member Services or Care Management so they can check what plan benefits or support programs may be available for you.',
+    instruction:
+      'Warmly distinguish the annual wellness CCV from recurring home health/personal care and offer transfer to Member Services / Care Management.',
+    keyTokens: ['annual ~30-minute wellness check-in', 'not ongoing home health aide', 'Member Services', 'Care Management'],
+    coachingTipEs: 'Escenario Mock 2.0 #5A (servicios adicionales): diferencia con empatía la visita anual de bienestar de enfermería continua/comidas/transporte y ofrece transferir a Member Services / Care Management.',
+    coachingTipEn: 'Mock 2.0 #5A (additional services): empathetically clarify CCV is an annual wellness check-in, not ongoing home aide/meals/rides, and offer Member Services / Care Management.',
+  },
+  {
+    id: 'faq-reward-after-90-days',
+    category: 'rewards',
+    question: 'I had my Live Healthy Visit yesterday and don’t see my reward — why up to 90 days, what happens after 90 days, and what else earns rewards?',
+    answer:
+      'Once your visit is completed, Clover must receive and verify the visit claim from the provider, and providers have up to 90 days after the visit to submit it. Once verified, the $150 reward is credited automatically to your LiveHealthy card. If more than 90 days have passed without receiving it, we can escalate it for review, and I can also transfer you to Member Services / Rewards to go over other ways to earn LiveHealthy rewards.',
+    instruction:
+      'Only escalate if more than 90 days have elapsed since the completed visit; transfer to Member Services / Rewards for other LiveHealthy reward activities.',
+    keyTokens: ['receive and verify', 'up to 90 days', 'LiveHealthy card', 'more than 90 days', 'Member Services'],
+    coachingTipEs: 'Escenario Mock 2.0 #5B (recompensa pendiente): explica el plazo de hasta 90 días para que el proveedor envíe el reclamo, cuándo escalar (>90 días) y transfiere para otras actividades de recompensas.',
+    coachingTipEn: 'Mock 2.0 #5B (missing reward): explain the up-to-90-day provider claim window, escalation after 90 days, and transfer for other LiveHealthy reward opportunities.',
+  },
 ];
 
 export const SIMULATION_SCENARIOS: SimulationScenario[] = [
