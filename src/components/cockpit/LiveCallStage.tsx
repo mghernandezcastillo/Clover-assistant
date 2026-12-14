@@ -1,7 +1,6 @@
 import { RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Activity,
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
@@ -28,7 +27,6 @@ import {
   ComplianceReportTab,
 } from '../../data/complianceReports';
 import { DecisionChoice, DecisionNode } from '../../data/decisionGraph';
-import { VisitInfoTab } from './VisitInfoModal';
 import {
   AgentPrefs,
   CallDirection,
@@ -95,7 +93,6 @@ interface LiveCallStageProps {
   onJumpNode: (nodeId: string) => void;
   onOpenSettings: () => void;
   onOpenCareLinkGuide: () => void;
-  onOpenVisitInfo: (tab?: VisitInfoTab) => void;
   onNewCall: () => void;
   laptopMode?: boolean;
   laptopTextScale?: MobileTextScale;
@@ -155,7 +152,6 @@ export function LiveCallStage({
   onJumpNode,
   onOpenSettings,
   onOpenCareLinkGuide,
-  onOpenVisitInfo,
   onNewCall,
   laptopMode = false,
   laptopTextScale = 'normal',
@@ -710,28 +706,6 @@ export function LiveCallStage({
     (isSchedulingStep && node.id !== 'n7-slot-taken') ||
     node.id === 'n7-consent-verbatim' ||
     isRecapStep;
-
-  const showVisitInfoTrigger =
-    node.id === 'n1-inbound' ||
-    node.id === 'n2-pitch' ||
-    node.id === 'n2-pitch-inbound' ||
-    node.id === 'n4-concern' ||
-    node.id === 'n5-verify' ||
-    node.id === 'n5-verified' ||
-    node.id === 'n6-select' ||
-    node.id === 'n6-virtual' ||
-    node.id === 'n6-virtual-objection' ||
-    node.id === 'n6-vow' ||
-    node.id === 'n6-vow-objection' ||
-    node.id === 'n6-inhome' ||
-    node.id === 'n6-inhome-objection';
-
-  const defaultVisitInfoTab: VisitInfoTab =
-    node.id === 'n2-pitch' ||
-    node.id === 'n2-pitch-inbound' ||
-    node.stepNumber === 6
-      ? 'clinical'
-      : 'explain';
 
   const isPhiUnlocked = call.verifiedPoints.length >= 3;
 
@@ -1768,34 +1742,6 @@ export function LiveCallStage({
                       }
                       className="min-w-0 flex-1 rounded-md border border-[#24332D] bg-[#0B0F0E] px-2.5 py-1 text-xs text-[#F3F7F5] placeholder:text-[#5B7068] focus:border-[#10B981] focus:outline-none lg:py-1.5 lg:px-3"
                     />
-                  </div>
-                )}
-
-                {/* VISIT EXPLANATION + VITAL SIGNS / PHYSICAL EXAM / IN-HOME TESTING MODAL TRIGGER */}
-                {showVisitInfoTrigger && (
-                  <div className="w-full min-w-0 shrink-0 overflow-hidden rounded-xl border border-[#212E29] bg-[#0F1513]">
-                    <button
-                      type="button"
-                      onClick={() => onOpenVisitInfo(defaultVisitInfoTab)}
-                      className="flex min-h-[40px] w-full min-w-0 items-center justify-between gap-2 px-3 py-1.5 text-left text-[11px] transition-colors hover:bg-[#141F1B] lg:px-4 lg:py-2.5 lg:text-xs"
-                    >
-                      <span className="inline-flex min-w-0 flex-1 items-center gap-2 font-semibold text-[#D1DDD8]">
-                        <Activity className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
-                        <span className="min-w-0 truncate sm:hidden">
-                          {lang === 'es'
-                            ? '¿Qué es la visita? · Vitales y pruebas'
-                            : 'Explain Visit · Vitals & In-Home Tests'}
-                        </span>
-                        <span className="hidden min-w-0 truncate sm:inline">
-                          {lang === 'es'
-                            ? '¿Qué es la visita (CCV)? · Signos vitales · Examen físico · In-Home testing'
-                            : 'Explain Visit (CCV) · Vital Signs · Physical Exam · In-Home Testing'}
-                        </span>
-                      </span>
-                      <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#34D399] whitespace-nowrap">
-                        <span>{lang === 'es' ? 'Abrir' : 'Open'}</span>
-                      </span>
-                    </button>
                   </div>
                 )}
 

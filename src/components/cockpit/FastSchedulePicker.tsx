@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Calendar,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Mail,
   Pause,
@@ -23,10 +25,14 @@ import {
 } from '../../types';
 import {
   buildSlotScriptString,
+  ENGLISH_MONTHS,
   formatIsoToScriptDate,
   generateUpcomingDays,
   getBlockWindowText,
   OFFICIAL_TIME_BLOCKS,
+  parseLocalIsoDate,
+  SPANISH_MONTHS,
+  toLocalIsoDate,
 } from '../../utils/dateBlocks';
 import { resolveModalityFromContext } from '../../data/carelinkParams';
 import { CareLinkStep7Card } from './CareLinkGuideComponents';
@@ -128,9 +134,15 @@ export function FastSchedulePicker({
   );
   const [neitherWorksOpen, setNeitherWorksOpen] = useState(false);
   const [slotModalOpen, setSlotModalOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState<{
+    year: number;
+    month: number;
+  }>(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
   const [autoAdvanceMsg, setAutoAdvanceMsg] = useState(false);
-
-  const dateInputRef = useRef<HTMLInputElement | null>(null);
 
   const isVirtual =
     nodeId === 'n7-schedule-virtual' ||
@@ -144,6 +156,7 @@ export function FastSchedulePicker({
     setMicroStep(getInitialMicroStep(nodeId, call));
     setNeitherWorksOpen(false);
     setSlotModalOpen(false);
+    setCalendarOpen(false);
     setAutoAdvanceMsg(false);
     setActiveSlot(
       call.slotOption1.trim() && !call.slotOption2.trim() ? 'slot2' : 'slot1'
@@ -177,8 +190,84 @@ export function FastSchedulePicker({
 
   const activeMeta: SlotSelectionMeta =
     activeSlot === 'slot1' ? call.slot1Meta : call.slot2Meta;
+  const otherSlotDateIso =
+    activeSlot === 'slot1' ? call.slot2Meta.dateIso : call.slot1Meta.dateIso;
   const activeSlotText =
     activeSlot === 'slot1' ? call.slotOption1 : call.slotOption2;
+
+  const todayIso = toLocalIsoDate(new Date());
+
+  const calendarCells = useMemo(() => {
+    const firstWeekday = new Date(
+      calendarMonth.year,
+      calendarMonth.month,
+      1
+    ).getDay();
+    const daysInMonth = new Date(
+      calendarMonth.year,
+      calendarMonth.month + 1,
+      0
+    ).getDate();
+
+    const cells: Array<
+      | null
+      | {
+          day: number;
+          iso: string;
+          isPast: boolean;
+          isToday: boolean;
+          isWeekend: boolean;
+        }
+    > = [];
+
+    for (let i = 0; i < firstWeekday; i += 1) {
+      cells.push(null);
+    }
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const dt = new Date(calendarMonth.year, calendarMonth.month, day);
+      const iso = toLocalIsoDate(dt);
+      const dow = dt.getDay();
+      cells.push({
+        day,
+        iso,
+        isPast: iso < todayIso,
+        isToday: iso === todayIso,
+        isWeekend: dow === 0 || dow === 6,
+      });
+    }
+    return cells;
+  }, [calendarMonth.year, calendarMonth.month, todayIso]);
+
+  const calendarMonthLabel =
+    lang === 'es'
+      ? `${SPANISH_MONTHS[calendarMonth.month].full} ${calendarMonth.year}`
+      : `${ENGLISH_MONTHS[calendarMonth.month].full} ${calendarMonth.year}`;
+
+  const handleToggleCalendar = () => {
+    setCalendarOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        const parsed = activeMeta.dateIso
+          ? parseLocalIsoDate(activeMeta.dateIso)
+          : null;
+        const base = parsed ?? new Date();
+        setCalendarMonth({ year: base.getFullYear(), month: base.getMonth() });
+      }
+      return next;
+    });
+  };
+
+  const handleShiftCalendarMonth = (delta: number) => {
+    setCalendarMonth((prev) => {
+      const shifted = new Date(prev.year, prev.month + delta, 1);
+      return { year: shifted.getFullYear(), month: shifted.getMonth() };
+    });
+  };
+
+  const handleJumpCalendarToday = () => {
+    const now = new Date();
+    setCalendarMonth({ year: now.getFullYear(), month: now.getMonth() });
+  };
 
   const preferredLabel = getPreferredTimeLabel(call.preferredTimeOfDay, lang);
 
@@ -1415,7 +1504,10 @@ export function FastSchedulePicker({
 
               <button
                 type="button"
-                onClick={() => setSlotModalOpen(false)}
+                onClick={() => {
+                  setSlotModalOpen(false);
+                  setCalendarOpen(false);
+                }}
                 aria-label={lang === 'es' ? 'Cerrar' : 'Close'}
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]"
               >
@@ -1473,26 +1565,24 @@ export function FastSchedulePicker({
                     <span>{call.includeWeekends ? 'ON' : 'OFF'}</span>
                   </button>
 
-                  <label className="relative inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg border border-[#24332D] bg-[#0B0F0E] px-2.5 text-[11px] font-medium text-[#D1DDD8] whitespace-nowrap hover:border-[#10B981]/50">
+                  <button
+                    type="button"
+                    onClick={handleToggleCalendar}
+                    aria-expanded={calendarOpen}
+                    aria-label={
+                      lang === 'es'
+                        ? 'Abrir calendario mensual'
+                        : 'Open monthly calendar'
+                    }
+                    className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                      calendarOpen
+                        ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
+                        : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
+                    }`}
+                  >
                     <Calendar className="h-3.5 w-3.5 text-[#34D399]" />
                     <span>{lang === 'es' ? 'Calendario' : 'Calendar'}</span>
-                    <input
-                      ref={dateInputRef}
-                      type="date"
-                      value={activeMeta.dateIso}
-                      onChange={(e) => {
-                        if (e.target.value) {
-                          handleSelectDateIso(e.target.value);
-                        }
-                      }}
-                      aria-label={
-                        lang === 'es'
-                          ? 'Elegir fecha en calendario'
-                          : 'Pick date from calendar'
-                      }
-                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                    />
-                  </label>
+                  </button>
 
                   {activeSlotText.trim() && (
                     <button
@@ -1522,45 +1612,144 @@ export function FastSchedulePicker({
                   </p>
                 )}
 
-              {/* 14-Day Horizontal Carousel */}
-              <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-1.5 overflow-x-auto pb-1">
-                {upcomingDays.map((d) => {
-                  const isSelected = activeMeta.dateIso === d.iso;
-                  return (
+              {/* Integrated Monthly Visual Calendar OR 14-Day Horizontal Carousel */}
+              {calendarOpen ? (
+                <div className="rounded-xl border border-[#24332D] bg-[#0B0F0E] p-2.5">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleShiftCalendarMonth(-1)}
+                        aria-label={
+                          lang === 'es' ? 'Mes anterior' : 'Previous month'
+                        }
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#24332D] bg-[#111816] text-[#D1DDD8] transition-colors hover:border-[#10B981]/50 hover:text-[#34D399]"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleShiftCalendarMonth(1)}
+                        aria-label={
+                          lang === 'es' ? 'Mes siguiente' : 'Next month'
+                        }
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#24332D] bg-[#111816] text-[#D1DDD8] transition-colors hover:border-[#10B981]/50 hover:text-[#34D399]"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <span className="text-xs font-bold capitalize tracking-tight text-[#F3F7F5]">
+                      {calendarMonthLabel}
+                    </span>
+
                     <button
-                      key={d.iso}
                       type="button"
-                      onClick={() => handleSelectDateIso(d.iso)}
-                      className={`flex min-h-[54px] min-w-[62px] shrink-0 flex-col items-center justify-center rounded-xl border px-2 py-1.5 transition-colors ${
-                        isSelected
-                          ? 'border-[#10B981] bg-[#132921] text-[#ECFDF5]'
-                          : d.isWeekend
-                            ? 'border-amber-500/30 bg-[#19150D] text-[#E5C98E] hover:border-amber-500/60'
-                            : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
-                      }`}
+                      onClick={handleJumpCalendarToday}
+                      className="rounded-md border border-[#24332D] bg-[#111816] px-2 py-1 text-[11px] font-semibold text-[#34D399] transition-colors hover:border-[#10B981]/50 hover:bg-[#132921]"
                     >
-                      <span
-                        className={`text-[10px] font-semibold leading-none ${
+                      {lang === 'es' ? 'Hoy' : 'Today'}
+                    </button>
+                  </div>
+
+                  <div className="mb-1 grid grid-cols-7 gap-1 text-center font-mono text-[10px] font-semibold text-[#6E857C]">
+                    {(lang === 'es'
+                      ? ['D', 'L', 'M', 'M', 'J', 'V', 'S']
+                      : ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+                    ).map((wd, idx) => (
+                      <div key={idx} className="py-0.5">
+                        {wd}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1">
+                    {calendarCells.map((cell, idx) => {
+                      if (!cell) {
+                        return <div key={`empty-${idx}`} className="h-8" />;
+                      }
+
+                      const isSelected = activeMeta.dateIso === cell.iso;
+                      const isOtherSlot =
+                        !isSelected && otherSlotDateIso === cell.iso;
+
+                      return (
+                        <button
+                          key={cell.iso}
+                          type="button"
+                          disabled={cell.isPast}
+                          onClick={() => {
+                            handleSelectDateIso(cell.iso);
+                            setCalendarOpen(false);
+                          }}
+                          className={`relative flex h-8 w-full items-center justify-center rounded-lg border font-mono text-xs tabular-nums transition-colors ${
+                            cell.isPast
+                              ? 'cursor-not-allowed border-transparent bg-transparent text-[#3D4E47] opacity-45'
+                              : isSelected
+                                ? 'border-[#10B981] bg-[#10B981] font-bold text-[#051B14]'
+                                : isOtherSlot
+                                  ? 'border-[#10B981]/50 bg-[#12261F] font-semibold text-[#34D399] hover:bg-[#173329]'
+                                  : cell.isToday
+                                    ? 'border-[#10B981]/50 bg-[#111816] font-semibold text-[#34D399] hover:border-[#10B981] hover:bg-[#132921]'
+                                    : cell.isWeekend
+                                      ? call.includeWeekends
+                                        ? 'border-amber-500/30 bg-[#19150D] text-[#E5C98E] hover:border-amber-500/60'
+                                        : 'border-transparent bg-[#0E1412] text-[#6E857C] hover:border-[#24332D] hover:text-[#D1DDD8]'
+                                      : 'border-transparent bg-[#111816] text-[#E2ECE7] hover:border-[#10B981]/50 hover:bg-[#162822]'
+                          }`}
+                        >
+                          <span>{cell.day}</span>
+                          {isOtherSlot && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute bottom-0.5 h-1 w-1 rounded-full bg-[#34D399]"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="no-scrollbar flex w-full max-w-full min-w-0 gap-1.5 overflow-x-auto pb-1">
+                  {upcomingDays.map((d) => {
+                    const isSelected = activeMeta.dateIso === d.iso;
+                    return (
+                      <button
+                        key={d.iso}
+                        type="button"
+                        onClick={() => handleSelectDateIso(d.iso)}
+                        className={`flex min-h-[54px] min-w-[62px] shrink-0 flex-col items-center justify-center rounded-xl border px-2 py-1.5 transition-colors ${
                           isSelected
-                            ? 'text-[#34D399]'
+                            ? 'border-[#10B981] bg-[#132921] text-[#ECFDF5]'
                             : d.isWeekend
-                              ? 'text-[#FBBF24]'
-                              : 'text-[#8FA49C]'
+                              ? 'border-amber-500/30 bg-[#19150D] text-[#E5C98E] hover:border-amber-500/60'
+                              : 'border-[#24332D] bg-[#0B0F0E] text-[#D1DDD8] hover:border-[#10B981]/50'
                         }`}
                       >
-                        {d.isToday
-                          ? lang === 'es'
-                            ? 'Hoy'
-                            : 'Today'
-                          : d.weekdayShort}
-                      </span>
-                      <span className="mt-1 font-mono text-xs font-semibold leading-none tabular-nums whitespace-nowrap">
-                        {d.monthDayShort}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                        <span
+                          className={`text-[10px] font-semibold leading-none ${
+                            isSelected
+                              ? 'text-[#34D399]'
+                              : d.isWeekend
+                                ? 'text-[#FBBF24]'
+                                : 'text-[#8FA49C]'
+                          }`}
+                        >
+                          {d.isToday
+                            ? lang === 'es'
+                              ? 'Hoy'
+                              : 'Today'
+                            : d.weekdayShort}
+                        </span>
+                        <span className="mt-1 font-mono text-xs font-semibold leading-none tabular-nums whitespace-nowrap">
+                          {d.monthDayShort}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* Time Blocks + Custom Time */}
               <div className="grid grid-cols-4 gap-1.5">

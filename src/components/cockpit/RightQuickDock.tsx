@@ -1,6 +1,5 @@
 import { RefObject, useMemo, useState } from 'react';
 import {
-  Activity,
   BookOpen,
   Check,
   ChevronDown,
@@ -33,7 +32,6 @@ import {
   getPhoneForContext,
 } from '../../utils/scriptCustomization';
 import { NpNotesPanel, QaSystemsChecklist } from './QaClosePanels';
-import { VisitInfoTab } from './VisitInfoModal';
 
 export type RightDockTab = 'verify' | 'objections' | 'crm';
 
@@ -59,7 +57,6 @@ interface RightQuickDockProps {
   onOpenReports: (tab?: ComplianceReportTab) => void;
   onOpenSettings: () => void;
   onOpenCareLinkGuide: () => void;
-  onOpenVisitInfo: (tab?: VisitInfoTab) => void;
   onNewCall: () => void;
 }
 
@@ -85,7 +82,6 @@ export function RightQuickDock({
   onOpenReports,
   onOpenSettings,
   onOpenCareLinkGuide,
-  onOpenVisitInfo,
   onNewCall,
 }: RightQuickDockProps) {
   const [faqCategory, setFaqCategory] = useState<'all' | FaqCategory>('all');
@@ -322,27 +318,6 @@ export function RightQuickDock({
                     : 'Do not mention prior visits, doctors, or health conditions, and never prompt answers.'}
               </p>
             </div>
-          </div>
-
-          {/* Quick Modal Trigger: Explain Visit, Vital Signs, Physical Exam & In-Home Testing */}
-          <div className="rounded-xl border border-[#212E29] bg-[#0E1412]">
-            <button
-              type="button"
-              onClick={() => onOpenVisitInfo('explain')}
-              className="flex min-h-[42px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-[#E2ECE7] transition-colors hover:bg-[#141F1B]"
-            >
-              <span className="inline-flex min-w-0 items-center gap-1.5">
-                <Activity className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
-                <span className="truncate">
-                  {lang === 'es'
-                    ? '¿Qué es la visita? · Vitales y pruebas'
-                    : 'Explain Visit · Vitals & In-Home Tests'}
-                </span>
-              </span>
-              <span className="shrink-0 text-[11px] font-semibold text-[#34D399] whitespace-nowrap">
-                {lang === 'es' ? 'Abrir' : 'Open'}
-              </span>
-            </button>
           </div>
 
           {/* Pinned Exact Numbers & Golden Rules (Editable via Settings) */}

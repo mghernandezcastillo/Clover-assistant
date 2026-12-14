@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
+  Activity,
   ClipboardList,
   FileText,
   Flag,
@@ -989,6 +990,13 @@ export default function App() {
       onClick: () => handleJumpNode('n5-verify'),
     },
     {
+      id: 'visit-info',
+      labelEs: 'Visita CCV',
+      labelEn: 'Visit Info',
+      active: visitInfoOpen,
+      onClick: () => handleOpenVisitInfo('explain'),
+    },
+    {
       id: 'objections',
       labelEs: 'Objeciones',
       labelEn: 'Objections',
@@ -1242,6 +1250,28 @@ export default function App() {
 
           <button
             type="button"
+            onClick={() => handleOpenVisitInfo('explain')}
+            aria-label={
+              lang === 'es'
+                ? '¿De qué trata la Clover Care Visit? Vitales y pruebas'
+                : 'What is the Clover Care Visit? Vitals & in-home tests'
+            }
+            title={
+              lang === 'es'
+                ? '¿De qué trata la visita? · Vitales y pruebas'
+                : 'Explain Visit · Vitals & In-Home Tests'
+            }
+            className={`inline-flex h-8 items-center justify-center rounded-lg border px-2 text-xs font-semibold whitespace-nowrap transition-colors lg:hidden ${
+              visitInfoOpen
+                ? 'border-[#10B981]/60 bg-[#132921] text-[#34D399]'
+                : 'border-[#24332D] bg-[#111816] text-[#34D399] hover:bg-[#1C2925]'
+            }`}
+          >
+            <Activity className="h-3.5 w-3.5 shrink-0" />
+          </button>
+
+          <button
+            type="button"
             onClick={() => handleOpenReports()}
             aria-label={
               lang === 'es'
@@ -1405,7 +1435,6 @@ export default function App() {
             onJumpNode={handleJumpNode}
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenCareLinkGuide={() => setCareLinkGuideOpen(true)}
-            onOpenVisitInfo={handleOpenVisitInfo}
             onNewCall={handleNewCall}
           />
         </main>
@@ -1448,7 +1477,6 @@ export default function App() {
             onOpenReports={handleOpenReports}
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenCareLinkGuide={() => setCareLinkGuideOpen(true)}
-            onOpenVisitInfo={handleOpenVisitInfo}
             onNewCall={handleNewCall}
           />
         </div>
