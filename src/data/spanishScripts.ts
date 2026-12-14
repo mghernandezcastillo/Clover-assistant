@@ -74,11 +74,22 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     {
       kind: 'spoken',
       text: 'Gracias por llamar al consultorio del Dr. Mark Spektor, el director médico de Clover Health, su plan de salud de Medicare Advantage. Mi nombre es ',
+      highlight: true,
     },
-    { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
+    {
+      kind: 'variable',
+      text: '<Agent Name>',
+      varKey: '<Agent Name>',
+      highlight: true,
+    },
     {
       kind: 'spoken',
-      text: '. ¿En qué le puedo ayudar hoy?\n',
+      text: '.',
+      highlight: true,
+    },
+    {
+      kind: 'spoken',
+      text: ' ¿En qué le puedo ayudar hoy?\n',
     },
     {
       kind: 'instruction',
@@ -113,11 +124,22 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'branch', text: '[Al miembro] ' },
     { kind: 'spoken', text: 'Hola, ' },
     { kind: 'variable', text: '<Preferred Name>', varKey: '<Preferred Name>' },
-    { kind: 'spoken', text: '. Mi nombre es ' },
-    { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
+    { kind: 'spoken', text: '. ' },
+    { kind: 'spoken', text: 'Mi nombre es ', highlight: true },
+    {
+      kind: 'variable',
+      text: '<Agent Name>',
+      varKey: '<Agent Name>',
+      highlight: true,
+    },
     {
       kind: 'spoken',
-      text: ' y llamo del consultorio del Dr. Mark Spektor, el director médico de Clover Health, su plan de salud de Medicare Advantage. Esta llamada puede ser grabada con fines de calidad y capacitación.\n\n¿Cuento con su permiso verbal para hablar con ',
+      text: ' y llamo del consultorio del Dr. Mark Spektor, el director médico de Clover Health, su plan de salud de Medicare Advantage.',
+      highlight: true,
+    },
+    {
+      kind: 'spoken',
+      text: ' Esta llamada puede ser grabada con fines de calidad y capacitación.\n\n¿Cuento con su permiso verbal para hablar con ',
     },
     { kind: 'variable', text: '<Authorized Rep>', varKey: '<Authorized Rep>' },
     {
@@ -128,12 +150,20 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n1-member': [
     { kind: 'spoken', text: 'Hola, ' },
     { kind: 'variable', text: '<Preferred Name>', varKey: '<Preferred Name>' },
-    { kind: 'spoken', text: '. Mi nombre es ' },
-    { kind: 'variable', text: '<Agent Name>', varKey: '<Agent Name>' },
+    { kind: 'spoken', text: '. ' },
+    { kind: 'spoken', text: 'Mi nombre es ', highlight: true },
+    {
+      kind: 'variable',
+      text: '<Agent Name>',
+      varKey: '<Agent Name>',
+      highlight: true,
+    },
     {
       kind: 'spoken',
-      text: ' y llamo del consultorio del Dr. Mark Spektor, el director médico de Clover Health, su plan de salud de Medicare Advantage.\n',
+      text: ' y llamo del consultorio del Dr. Mark Spektor, el director médico de Clover Health, su plan de salud de Medicare Advantage.',
+      highlight: true,
     },
+    { kind: 'spoken', text: '\n' },
     { kind: 'branch', text: '[Si sabemos cuándo se inscribió en Clover] ' },
     { kind: 'spoken', text: 'Gracias por ser miembro de Clover desde ' },
     { kind: 'variable', text: '<Year>', varKey: '<Year>' },
@@ -149,13 +179,43 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n2-pitch': [
     {
       kind: 'spoken',
-      text: 'Me estoy comunicando para ver si desea programar su visita de bienestar sin cargo que forma parte de sus beneficios de Clover.\n\nUn proveedor de atención de Clover pasará unos 30 minutos con usted en la comodidad de su propio hogar, para que no tenga que viajar. Puede revisar sus medicamentos, responder sus preguntas y ayudarlo con cualquier atención o apoyo que usted pueda necesitar.\n\nLa visita es una gran oportunidad para controlar su salud general y permitir que nuestros proveedores lo ayuden con cualquier necesidad que pueda tener.\n\nNo tiene costo para usted y los miembros que realicen una visita elegible pueden obtener una recompensa de $150. ¿Le gustaría que lo ayudara a buscar un horario que le convenga?',
+      text: 'Me estoy comunicando para ver si desea programar su visita de bienestar sin cargo que forma parte de sus beneficios de Clover.\n\n',
+    },
+    {
+      kind: 'spoken',
+      text: 'Un proveedor de atención de Clover pasará unos 30 minutos con usted en la comodidad de su propio hogar, para que no tenga que viajar. Puede revisar sus medicamentos, responder sus preguntas y ayudarlo con cualquier atención o apoyo que usted pueda necesitar.',
+      highlight: true,
+    },
+    { kind: 'spoken', text: '\n\n' },
+    {
+      kind: 'spoken',
+      text: 'La visita es una gran oportunidad para controlar su salud general y permitir que nuestros proveedores lo ayuden con cualquier necesidad que pueda tener.',
+      highlight: true,
+    },
+    {
+      kind: 'spoken',
+      text: '\n\nNo tiene costo para usted y los miembros que realicen una visita elegible pueden obtener una recompensa de $150. ¿Le gustaría que lo ayudara a buscar un horario que le convenga?',
     },
   ],
   'n2-pitch-inbound': [
     {
       kind: 'spoken',
-      text: 'Con mucho gusto le explico su visita de bienestar sin cargo que forma parte de sus beneficios de Clover.\n\nUn proveedor de atención de Clover pasará unos 30 minutos con usted en la comodidad de su propio hogar, para que no tenga que viajar. Puede revisar sus medicamentos, responder sus preguntas y ayudarlo con cualquier atención o apoyo que usted pueda necesitar.\n\nLa visita es una gran oportunidad para controlar su salud general y permitir que nuestros proveedores lo ayuden con cualquier necesidad que pueda tener.\n\nNo tiene costo para usted y los miembros que realicen una visita elegible pueden obtener una recompensa de $150. ¿Le gustaría que lo ayudara a buscar un horario que le convenga?',
+      text: 'Con mucho gusto le explico su visita de bienestar sin cargo que forma parte de sus beneficios de Clover.\n\n',
+    },
+    {
+      kind: 'spoken',
+      text: 'Un proveedor de atención de Clover pasará unos 30 minutos con usted en la comodidad de su propio hogar, para que no tenga que viajar. Puede revisar sus medicamentos, responder sus preguntas y ayudarlo con cualquier atención o apoyo que usted pueda necesitar.',
+      highlight: true,
+    },
+    { kind: 'spoken', text: '\n\n' },
+    {
+      kind: 'spoken',
+      text: 'La visita es una gran oportunidad para controlar su salud general y permitir que nuestros proveedores lo ayuden con cualquier necesidad que pueda tener.',
+      highlight: true,
+    },
+    {
+      kind: 'spoken',
+      text: '\n\nNo tiene costo para usted y los miembros que realicen una visita elegible pueden obtener una recompensa de $150. ¿Le gustaría que lo ayudara a buscar un horario que le convenga?',
     },
   ],
   'n3-fork': [
@@ -218,11 +278,11 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
   'n5-verify': [
     {
       kind: 'spoken',
-      text: 'Para programar su visita y proteger su privacidad, ¿podría confirmarme tres datos rápidos para verificar su identidad?\n\n',
+      text: 'Para programar su visita y proteger su privacidad, ¿puede verificar su domicilio y fecha de nacimiento, O los últimos 4 dígitos de su número de identificación de miembro de Clover Health, que figura en su tarjeta de identificación de Clover?\n\n',
     },
     {
       kind: 'instruction',
-      text: 'Elija 3 puntos para preguntar: nombre completo, domicilio, fecha de nacimiento, número de teléfono o identificación del plan de Clover (CPID). No mencione las visitas previas, los médicos, las afecciones de salud u otra información personal hasta que se complete la verificación. No informe al miembro las respuestas y pídale que esté de acuerdo.',
+      text: 'Requiere 3 puntos de identificación: CPID, Domicilio, Nombre completo, Fecha de nacimiento o Teléfono. No mencione visitas previas, médicos, afecciones de salud u otra información personal hasta completar la verificación. Nunca dicte las respuestas al miembro.',
     },
   ],
   'n5-worried': [
@@ -241,16 +301,13 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'instruction', text: 'Finalice la llamada.' },
   ],
   'n5-verified': [
-    { kind: 'spoken', text: 'Gracias. Y gracias por ser miembro de Clover desde ' },
-    { kind: 'variable', text: '<Year>', varKey: '<Year>' },
-    { kind: 'spoken', text: '.\n' },
-    { kind: 'branch', text: '[CCV anterior] ' },
-    { kind: 'spoken', text: 'Veo que tuvo una Clover Care Visit en ' },
-    { kind: 'variable', text: '<Month/Year>', varKey: '<Month/Year>' },
-    { kind: 'spoken', text: '. Esta visita será similar.\n' },
+    {
+      kind: 'spoken',
+      text: 'Muchas gracias por verificar su información. ¿En qué le puedo ayudar con su visita hoy?\n',
+    },
     {
       kind: 'instruction',
-      text: 'Utilice el Trust Builder solo si está aprobado. No nombre a los médicos del miembro a menos que exista un motivo claro relacionado con la atención para hacerlo.',
+      text: 'PHI desbloqueado (3/3). Elija abajo el motivo de la llamada o continúe al Paso 6 para agendar una nueva visita.',
     },
   ],
   'n5-inb-cancel': [
@@ -333,7 +390,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     },
     {
       kind: 'instruction',
-      text: 'Lea únicamente la rama que corresponda. Si el miembro también desea agendar su CCV sin costo, continúe al Paso 5 Verificado antes de transferir a Servicios al Miembro / Care Management.',
+      text: 'Lea únicamente la rama que corresponda. Si el miembro también desea agendar su CCV sin costo, explique la visita en Paso 2 o pase directo al Paso 6 antes de transferir a Servicios al Miembro / Care Management.',
     },
   ],
   'n6-select': [
@@ -366,7 +423,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     },
     {
       kind: 'instruction',
-      text: 'Si el miembro no puede realizar una visita virtual, incluso con la entrega a domicilio del dispositivo, pase al servicio de Video on Wheels.',
+      text: 'Si el miembro no puede realizar una visita virtual, incluso con la entrega a domicilio del dispositivo, verifique disponibilidad de visita domiciliaria (In-Home).',
     },
   ],
   'n6-vow': [
@@ -484,13 +541,14 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'spoken', text: 'Ningún problema. ¿Qué día de la semana suele funcionar mejor?\n\n' },
     {
       kind: 'instruction',
-      text: 'Declaración de consentimiento: solo para visitas virtuales y con Video on Wheels — pase directo al Paso 8 para visitas domiciliarias.',
+      text: 'Declaración de consentimiento: solo para visitas virtuales — pase directo al Paso 8 para visitas domiciliarias.',
     },
   ],
   'n7-consent-verbatim': [
     {
       kind: 'spoken',
       text: 'SE DEBE LEER TEXTUALMENTE: Todos los miembros de Clover Health tienen acceso a nuestro Programa Clover Care Visit. Durante la Clover Care Visit, un enfermero profesional revisará y analizará sus antecedentes médicos en función de la información disponible.\n\nLa Clover Care Visit se realizará mediante telesalud o telemedicina, lo que significa que se utilizarán llamadas telefónicas o por video para apoyar la atención clínica. Si bien hay muchos beneficios con la telesalud, incluida la facilidad de acceso a la atención médica, existen algunos riesgos potenciales.\n\nPara ayudar a prevenir una violación de la privacidad de la información médica personal, trate de elegir un lugar privado. Esto reducirá el riesgo de inquietudes sobre la privacidad si no hay personas cercanas que puedan oírlo.\n\n¿Autoriza a Clover Health a compartir su información médica con sus médicos, según corresponda, para coordinar su atención?',
+      highlight: true,
     },
   ],
   'n7-consent-retry': [
@@ -534,7 +592,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'spoken', text: '\n• Tipo de visita: ' },
     {
       kind: 'variable',
-      text: '<Video / In-home / Video on Wheels / Virtual>',
+      text: '<Video / In-home / Virtual>',
       varKey: '<Video / In-home / Video on Wheels / Virtual>',
     },
     { kind: 'spoken', text: '\n• Ubicación o método de contacto: ' },
@@ -564,7 +622,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
     { kind: 'spoken', text: '\n• Tipo de visita: ' },
     {
       kind: 'variable',
-      text: '<Video / In-home / Video on Wheels / Virtual>',
+      text: '<Video / In-home / Virtual>',
       varKey: '<Video / In-home / Video on Wheels / Virtual>',
     },
     { kind: 'spoken', text: '\n• Ubicación o método de contacto: ' },
@@ -577,7 +635,7 @@ export const SPANISH_NODE_SEGMENTS: Record<string, ScriptSegment[]> = {
       kind: 'spoken',
       text: '\n\nLa visita durará unos 30 minutos. Tenga a mano los frascos de medicamentos o una lista actualizada de medicamentos. También anote cualquier pregunta que desee hacer.\n\n',
     },
-    { kind: 'note', text: 'Para una visita domiciliaria o con Video on Wheels\n' },
+    { kind: 'note', text: 'Para una visita domiciliaria\n' },
     {
       kind: 'spoken',
       text: 'Un profesional médico de nuestro equipo de atención le llamará antes de llegar.',
@@ -666,7 +724,7 @@ export const SPANISH_FAQ_TRANSLATIONS: Record<string, SpanishFaqTranslation> = {
   'faq-who-meet': {
     questionEs: '¿Con quién me reuniré?',
     answerEs:
-      'La respuesta depende del tipo de visita programada. Virtual: se reunirá con un enfermero profesional de nuestro equipo de atención. Video on Wheels: un asistente médico de nuestro equipo de atención irá a su hogar y también lo ayudará a ponerse en contacto con un enfermero profesional. Domiciliaria: un enfermero profesional y un asistente médico de nuestro equipo de atención irá a su hogar.',
+      'La respuesta depende del tipo de visita programada. Virtual: se reunirá con un enfermero profesional de nuestro equipo de atención. Domiciliaria (In-Home): un enfermero profesional y un asistente médico de nuestro equipo de atención irán a su hogar.',
     instructionEs: 'Utilice para la visita solo la descripción aprobada por el personal.',
   },
   'faq-why-recommend-type': {
@@ -682,19 +740,12 @@ export const SPANISH_FAQ_TRANSLATIONS: Record<string, SpanishFaqTranslation> = {
   'faq-not-know-video': {
     questionEs: '¿Qué sucede si no sé cómo unirme por video?',
     answerEs:
-      'Está bien. Podemos explicarle qué hacer. También podemos enviar a alguien con una tableta para que lo ayude a conectarse.',
+      'Está bien. Podemos explicarle qué hacer. También podemos enviar a alguien con una tableta para que lo ayude a conectarse, o un amigo o familiar puede ayudarle con la tecnología.',
   },
   'faq-no-device': {
     questionEs: '¿Qué sucede si no tengo un teléfono inteligente, una tableta o una computadora?',
     answerEs:
-      'Es posible que podamos ofrecer el servicio de Video on Wheels o entregar una tableta para la visita. Permítame verificar lo que está disponible para usted.',
-  },
-  'faq-what-is-vow': {
-    questionEs: '¿Qué es Video on Wheels?',
-    answerEs:
-      'Un asistente médico va a su casa con una tableta y lo ayuda a conectarse con el proveedor de atención por video. No necesita su propio dispositivo y no necesita viajar.',
-    instructionEs:
-      'Tachado en el guion oficial (8 de sept. de 2026) — verifique disponibilidad en su campaña antes de ofrecerlo.',
+      'Es posible que podamos entregarle una tableta para la visita o revisar si hay una visita domiciliaria disponible. Permítame verificar lo que está disponible para usted.',
   },
   'faq-why-not-in-person': {
     questionEs: '¿Por qué el proveedor no puede venir en persona?',
@@ -745,7 +796,7 @@ export const SPANISH_FAQ_TRANSLATIONS: Record<string, SpanishFaqTranslation> = {
   'faq-share-doctor': {
     questionEs: '¿Se compartirá información con mi médico?',
     answerEs:
-      'Se puede compartir información útil con su médico cuando corresponda para apoyar su atención. Para algunos tipos de visitas, es posible que Clover deba solicitar primero su permiso.',
+      'Se puede compartir información útil con su médico cuando corresponda para apoyar su atención. Para algunos tipos de visitas, es posible que Clover deba solicitar primero su permiso. Compartimos un resumen posterior a la visita (after visit summary) con su médico de cabecera (PCP).',
   },
   'faq-reward-receive': {
     questionEs: '¿Recibo una recompensa?',

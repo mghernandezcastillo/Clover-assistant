@@ -15,6 +15,7 @@ export interface ScriptSegment {
   text: string;
   targetSectionId?: string;
   varKey?: string;
+  highlight?: boolean;
 }
 
 export interface ScriptBlock {

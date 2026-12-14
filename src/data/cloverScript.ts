@@ -132,17 +132,32 @@ export const SCRIPT_SECTIONS: ScriptSection[] = [
         segments: [
           {
             kind: 'spoken',
-            text: 'I’m reaching out to see if you would like to schedule your no-charge wellness visit that is part of your Clover benefits.\n\nA Clover care provider will spend about 30 minutes with you to review your medicines, answer your questions, and help with any care or support you may need. We bring the care to you, so there’s no need to travel.\n\nThe visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need.\n\nThere is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
+            text: 'I’m reaching out to see if you would like to schedule your no-charge wellness visit that is part of your Clover benefits.\n\n',
+          },
+          {
+            kind: 'spoken',
+            text: 'A Clover care provider will spend about 30 minutes with you in the comfort of your own home, so you do not need to travel. They can review your medicines, answer your questions, and help with any care or support you may need.',
+            highlight: true,
+          },
+          { kind: 'spoken', text: '\n\n' },
+          {
+            kind: 'spoken',
+            text: 'The visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need.',
+            highlight: true,
+          },
+          {
+            kind: 'spoken',
+            text: '\n\nThere is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
           },
         ],
         memorizeText:
-          'I\'m reaching out to see if you would like to schedule your no-charge wellness visit that is part of your Clover benefits. A Clover care provider will spend about 30 minutes with you to review your medicines, answer your questions, and help with any care or support you may need. We bring the care to you, so there\'s no need to travel. The visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need. There is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
+          'I\'m reaching out to see if you would like to schedule your no-charge wellness visit that is part of your Clover benefits. A Clover care provider will spend about 30 minutes with you in the comfort of your own home, so you do not need to travel. They can review your medicines, answer your questions, and help with any care or support you may need. The visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need. There is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
         keyTokens: [
           'no-charge wellness visit',
           '30 minutes',
+          'comfort of your own home',
+          'not need to travel',
           'review your medicines',
-          'bring the care to you',
-          'no need to travel',
           'overall health',
           'no cost',
           '$150 reward',
@@ -881,17 +896,16 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'visit-types',
     question: 'Who will I meet with?',
     answer:
-      'The answer depends on the scheduled visit type. Virtual: You will be meeting with a nurse practitioner on our care team. Video on Wheels: A medical assistant from our care team will come to you, and will help connect you with a nurse practitioner as well. In-home: A nurse practitioner and medical assistant from our care team come to you.',
+      'The answer depends on the scheduled visit type. Virtual: You will be meeting with a nurse practitioner on our care team. In-home: A nurse practitioner and medical assistant from our care team come to you.',
     instruction: 'Use only the approved staffing description for the visit.',
     keyTokens: [
       'nurse practitioner',
       'medical assistant',
       'Virtual',
-      'Video on Wheels',
       'In-home',
     ],
-    coachingTipEs: 'Memoriza el equipo exacto por modalidad: Virtual = NP | VoW = MA viene + NP en video | In-Home = NP + MA vienen.',
-    coachingTipEn: 'Exact staffing: Virtual = NP | VoW = MA comes to you + NP on video | In-Home = NP + MA come to you.',
+    coachingTipEs: 'Memoriza el equipo exacto por modalidad: Virtual = NP | In-Home = NP + MA vienen.',
+    coachingTipEn: 'Exact staffing: Virtual = NP | In-Home = NP + MA come to you.',
   },
   {
     id: 'faq-why-recommend-type',
@@ -931,16 +945,6 @@ export const FAQ_ITEMS: FaqItem[] = [
     keyTokens: ['deliver a tablet', 'check what is available'],
     coachingTipEs: 'Di "may be able" y "Let me check" (recuerda que iPad delivery aplica en NJ y GA).',
     coachingTipEn: 'Say "may be able" and check availability first (NJ & GA iPad delivery rule).',
-  },
-  {
-    id: 'faq-what-is-vow',
-    category: 'visit-types',
-    question: 'What is Video on Wheels?',
-    answer:
-      'A medical assistant comes to your home with a tablet and helps connect you with the care provider by video. You do not need your own device, and you do not need to travel.',
-    keyTokens: ['medical assistant', 'with a tablet', 'connect you with the care provider', 'not need your own device'],
-    coachingTipEs: 'En el PDF del 8 sept 2026 aparece tachada en azul (en revisión): confirma disponibilidad antes de ofrecer Video on Wheels.',
-    coachingTipEn: 'Struck through in cyan (under review) in the Sep 8, 2026 PDF: confirm availability before offering Video on Wheels.',
   },
   {
     id: 'faq-why-not-in-person',

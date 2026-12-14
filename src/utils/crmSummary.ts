@@ -262,7 +262,7 @@ export function buildNpNotesTemplate(
     if (call.virtualTechCheck === 'passed') {
       parts.push('Tech check passed');
     } else if (call.virtualTechCheck === 'failed_reschedule') {
-      parts.push('Tech check failed - rescheduled IP/VoW');
+      parts.push('Tech check failed - rescheduled In-Home');
     } else if (call.virtualTechCheck === 'callback') {
       parts.push('Tech check callback scheduled');
     }

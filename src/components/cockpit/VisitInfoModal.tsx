@@ -21,7 +21,7 @@ const EXPLAIN_SCRIPTS: Record<
   inbound: {
     en: [
       'I’d be happy to explain your no-charge wellness visit that is part of your Clover benefits.',
-      'A Clover care provider will spend about 30 minutes with you to review your medicines, answer your questions, and help with any care or support you may need. We bring the care to you, so there’s no need to travel.',
+      'A Clover care provider will spend about 30 minutes with you in the comfort of your own home, so you do not need to travel. They can review your medicines, answer your questions, and help with any care or support you may need.',
       'The visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need.',
       'There is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
     ],
@@ -35,7 +35,7 @@ const EXPLAIN_SCRIPTS: Record<
   outbound: {
     en: [
       'I’m reaching out to see if you would like to schedule your no-charge wellness visit that is part of your Clover benefits.',
-      'A Clover care provider will spend about 30 minutes with you to review your medicines, answer your questions, and help with any care or support you may need. We bring the care to you, so there’s no need to travel.',
+      'A Clover care provider will spend about 30 minutes with you in the comfort of your own home, so you do not need to travel. They can review your medicines, answer your questions, and help with any care or support you may need.',
       'The visit is a great opportunity to check in on your overall health and allow our providers to help you in any way you may need.',
       'There is no cost to you, and members who complete an eligible visit can earn a $150 reward. Would you like me to help you find a time that works?',
     ],
@@ -218,18 +218,29 @@ export function VisitInfoModal({
                 </div>
               </div>
 
-              {/* Official Spoken Script Teleprompter Card (Mandatory Verbatim Yellow) */}
-              <div className="space-y-3 rounded-2xl border border-[#D97706]/70 bg-[#21190B] p-4 text-[15px] leading-[1.6] text-[#FEF3C7]">
-                <div className="flex items-center justify-between gap-2 border-b border-[#D97706]/35 pb-2">
-                  <span className="font-mono text-[11px] font-semibold tracking-wide text-[#FBBF24]">
+              {/* Official Spoken Script Teleprompter Card (Inline Yellow ONLY on Mandatory Sentences) */}
+              <div className="space-y-3 rounded-2xl border border-[#212E29] bg-[#111816] p-4 text-[15px] leading-[1.65] text-[#F3F7F5]">
+                <div className="flex items-center justify-between gap-2 border-b border-[#212E29] pb-2">
+                  <span className="font-mono text-[11px] font-semibold tracking-wide text-[#FDE047]">
                     {lang === 'es'
-                      ? 'LECTURA LITERAL (VERBATIM)'
-                      : 'READ VERBATIM — WORD FOR WORD'}
+                      ? 'AMARILLO = LECTURA OBLIGATORIA'
+                      : 'YELLOW = MANDATORY VERBATIM'}
                   </span>
                 </div>
-                {paragraphs.map((p, idx) => (
-                  <p key={idx}>{p}</p>
-                ))}
+                {paragraphs.map((p, idx) => {
+                  const isMandatory = idx === 1 || idx === 2;
+                  return (
+                    <p key={idx}>
+                      {isMandatory ? (
+                        <span className="rounded-[4px] bg-[#FACC15]/22 px-1 py-0.5 text-[#FEF08A] ring-1 ring-inset ring-[#FACC15]/35 [box-decoration-break:clone]">
+                          {p}
+                        </span>
+                      ) : (
+                        p
+                      )}
+                    </p>
+                  );
+                })}
               </div>
 
               {/* Key Talking Points Summary */}

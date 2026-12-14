@@ -463,7 +463,7 @@ export function RightQuickDock({
                   Staffing & Never Say
                 </dt>
                 <dd className="leading-snug text-[#D1DDD8] lg:leading-relaxed">
-                  Virtual: NP · VoW: MA + NP video · In-Home: NP + MA. Never say you are a nurse unless authorized.
+                  Virtual: NP · In-Home: NP + MA. Never say you are a nurse unless authorized.
                 </dd>
               </div>
             </dl>

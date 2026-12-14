@@ -24,10 +24,9 @@ const STEP1_OUTBOUND_LVH_CHOICES = new Set([
   'c-other-answers',
 ]);
 
-const STEP5_INBOUND_SCHEDULE_LVH_CHOICES = new Set([
-  'c-s6-pick-virtual',
-  'c-s6-pick-vow',
-  'c-s6-pick-inhome',
+const STEP6_INBOUND_LVH_CHOICES = new Set([
+  'c-6s-virtual',
+  'c-6s-inhome',
 ]);
 
 const STEP7_GUARDED_CHOICES = new Set([
@@ -61,11 +60,11 @@ export function getMissingStepChecks(
     return missing;
   }
 
-  // Step 5 Verified Inbound: LVH App $150 check before scheduling a new visit
+  // Step 6 Inbound: LVH App $150 check right before scheduling a new visit (Path A & Path B)
   if (
-    nodeId === 'n5-verified' &&
+    nodeId === 'n6-select' &&
     callDirection === 'inbound' &&
-    STEP5_INBOUND_SCHEDULE_LVH_CHOICES.has(choiceId)
+    STEP6_INBOUND_LVH_CHOICES.has(choiceId)
   ) {
     if (!call.lvhRewardCheckedStart) {
       missing.push({

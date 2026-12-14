@@ -1225,8 +1225,8 @@ export function FastSchedulePicker({
                 ) : (
                   <p className="italic text-[#7CC7A8]">
                     {scriptLang === 'es'
-                      ? 'Declaración de consentimiento: solo para visitas virtuales y con Video on Wheels — confirma la dirección, realiza las preguntas QA abajo y pasa directo al Paso 8.'
-                      : 'Telehealth Consent applies to Virtual and Video on Wheels ONLY — confirm the address, complete the guided QA questions below, and proceed to Step 8.'}
+                      ? 'Declaración de consentimiento: solo para visitas virtuales — confirma la dirección, realiza las preguntas QA abajo y pasa directo al Paso 8.'
+                      : 'Telehealth Consent applies to Virtual visits ONLY — confirm the address, complete the guided QA questions below, and proceed to Step 8.'}
                   </p>
                 )}
               </div>

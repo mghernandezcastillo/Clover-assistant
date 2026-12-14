@@ -642,7 +642,7 @@ export function QaProbingBar({
                     : 'border-[#24332D] bg-[#0B0F0E] text-[#9CAFA7] hover:text-[#F3F7F5]'
                 }`}
               >
-                {lang === 'es' ? 'Falló → IP/VoW' : 'Failed → IP/VoW'}
+                {lang === 'es' ? 'Falló → In-Home' : 'Failed → In-Home'}
               </button>
               <button
                 type="button"
@@ -668,13 +668,6 @@ export function QaProbingBar({
                   className="min-h-[34px] rounded-md border border-[#10B981]/50 bg-[#132921] px-2.5 font-semibold text-[#34D399] hover:bg-[#19352B]"
                 >
                   In-Home
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onJumpNode('n6-vow')}
-                  className="min-h-[34px] rounded-md border border-[#10B981]/50 bg-[#132921] px-2.5 font-semibold text-[#34D399] hover:bg-[#19352B]"
-                >
-                  Video on Wheels
                 </button>
                 <button
                   type="button"

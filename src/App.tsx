@@ -867,15 +867,23 @@ export default function App() {
           patch.inboundIntent = '';
         }
 
-        // Automatic post-HIPAA routing to the Inbound Mock Call flow chosen in Step 1
-        if (
-          (choice.id === 'c-s5-verified' || choice.id === 'c-s5w-yes') &&
-          prefsRef.current.callDirection === 'inbound' &&
-          prev.inboundIntent
-        ) {
-          const intentTarget = getInboundIntentTargetNode(prev.inboundIntent);
-          if (intentTarget) {
-            targetId = intentTarget;
+        // Clean post-HIPAA routing:
+        // - Outbound goes straight to Step 6 (Visit Type)
+        // - Inbound with a saved Mock Call intent goes straight to that flow
+        // - Inbound coming from Step 2 (Explain CCV) goes straight to Step 6 (Visit Type)
+        // - Inbound coming directly from Step 1 goes to the clean Post-HIPAA Inbound Menu (n5-verified)
+        if (choice.id === 'c-s5-verified' || choice.id === 'c-s5w-yes') {
+          if (prefsRef.current.callDirection === 'outbound') {
+            targetId = 'n6-select';
+          } else if (prev.inboundIntent) {
+            const intentTarget = getInboundIntentTargetNode(prev.inboundIntent);
+            if (intentTarget) {
+              targetId = intentTarget;
+            }
+          } else if (prev.trail.includes('n2-pitch-inbound')) {
+            targetId = 'n6-select';
+          } else {
+            targetId = 'n5-verified';
           }
         }
 

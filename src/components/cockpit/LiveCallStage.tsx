@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  Calendar,
   CalendarCheck,
   CalendarClock,
   Check,
@@ -347,22 +346,8 @@ export function LiveCallStage({
     [node.id, node.segments, prefs]
   );
 
-  const recentMemberYears = useMemo(() => {
-    const yr = new Date().getFullYear();
-    return [yr, yr - 1, yr - 2, yr - 3, yr - 4, yr - 5].map(String);
-  }, []);
-
-  const trimmedMemberSince = call.memberSinceYear.trim();
-  const hasMemberSince = trimmedMemberSince.length > 0;
-  const isCustomMemberYear =
-    hasMemberSince && !recentMemberYears.includes(trimmedMemberSince);
-  const hasPriorCcvActive = Boolean(call.hasPriorCcv || call.priorCcvDate.trim());
-
   const isOutboundCall = prefs.callDirection !== 'inbound';
-  const showMemberSinceLine = isOutboundCall && hasMemberSince;
-  const isVerbatimDisplay = Boolean(
-    node.isVerbatim || (node.id === 'n5-verified' && !isOutboundCall)
-  );
+  const isFullVerbatimCard = Boolean(node.isVerbatim);
   const visibleChoices = node.choices;
 
   const renderInboundIntentIcon = (id: Exclude<InboundIntent, ''>) => {
@@ -382,131 +367,12 @@ export function LiveCallStage({
     }
   };
 
-  const displayedSegments = useMemo<ScriptSegment[]>(() => {
-    if (node.id !== 'n5-verified' || isScriptCustomized) {
-      return resolvedSegments;
-    }
+  const displayedSegments = resolvedSegments;
 
-    const segments: ScriptSegment[] = [];
-    if (scriptLang === 'es') {
-      if (!isOutboundCall) {
-        segments.push({
-          kind: 'spoken',
-          text: 'Muchas gracias por verificar su información.\n\n',
-        });
-
-        if (hasPriorCcvActive) {
-          segments.push(
-            { kind: 'spoken', text: 'Veo que tuvo una Clover Care Visit en ' },
-            { kind: 'variable', text: '<Month/Year>', varKey: '<Month/Year>' },
-            { kind: 'spoken', text: '. Esta visita será similar.\n\n' }
-          );
-        }
-
-        segments.push({
-          kind: 'spoken',
-          text: 'Para explicarle brevemente, esta es una visita de bienestar sin costo de unos 30 minutos incluida en sus beneficios de Clover. Un proveedor de atención de Clover revisará sus medicamentos, responderá sus preguntas y revisará su salud general, sin necesidad de viajar. Además, los miembros que completen una visita elegible pueden obtener una recompensa de $150.\n\nVeamos ahora cuál es la mejor opción de visita para usted.',
-        });
-
-        segments.push({
-          kind: 'instruction',
-          text: 'No nombre a los médicos del miembro a menos que exista un motivo claro relacionado con la atención para hacerlo.',
-        });
-        return segments;
-      }
-
-      if (showMemberSinceLine) {
-        segments.push(
-          { kind: 'spoken', text: 'Gracias. Y gracias por ser miembro de Clover desde ' },
-          { kind: 'variable', text: '<Year>', varKey: '<Year>' },
-          { kind: 'spoken', text: hasPriorCcvActive ? '.\n' : '.' }
-        );
-      } else {
-        segments.push({
-          kind: 'spoken',
-          text: hasPriorCcvActive ? 'Gracias.\n' : 'Gracias.',
-        });
-      }
-
-      if (hasPriorCcvActive) {
-        segments.push(
-          { kind: 'spoken', text: 'Veo que tuvo una Clover Care Visit en ' },
-          { kind: 'variable', text: '<Month/Year>', varKey: '<Month/Year>' },
-          { kind: 'spoken', text: '. Esta visita será similar.' }
-        );
-      }
-
-      segments.push({
-        kind: 'instruction',
-        text: 'No nombre a los médicos del miembro a menos que exista un motivo claro relacionado con la atención para hacerlo.',
-      });
-      return segments;
-    }
-
-    if (!isOutboundCall) {
-      segments.push({
-        kind: 'spoken',
-        text: 'Thank you so much for verifying your information.\n\n',
-      });
-
-      if (hasPriorCcvActive) {
-        segments.push(
-          { kind: 'spoken', text: 'I see that you had a Clover Care Visit in ' },
-          { kind: 'variable', text: '<Month/Year>', varKey: '<Month/Year>' },
-          { kind: 'spoken', text: '. This visit will be similar.\n\n' }
-        );
-      }
-
-      segments.push({
-        kind: 'spoken',
-        text: 'Just to share a quick overview, this is a no-charge, 30-minute wellness visit included with your Clover benefits. A Clover care provider will review your medicines, answer your questions, and check in on your overall health—with no need to travel. Plus, members who complete an eligible visit can earn a $150 reward.\n\nLet’s go ahead and look at the best visit option for you.',
-      });
-
-      segments.push({
-        kind: 'instruction',
-        text: 'Do not name the member’s doctors unless there is a clear care-related reason to do so.',
-      });
-      return segments;
-    }
-
-    if (showMemberSinceLine) {
-      segments.push(
-        {
-          kind: 'spoken',
-          text: 'Thank you. And thank you for being a Clover member since ',
-        },
-        { kind: 'variable', text: '<Year>', varKey: '<Year>' },
-        { kind: 'spoken', text: hasPriorCcvActive ? '.\n' : '.' }
-      );
-    } else {
-      segments.push({
-        kind: 'spoken',
-        text: hasPriorCcvActive ? 'Thank you.\n' : 'Thank you.',
-      });
-    }
-
-    if (hasPriorCcvActive) {
-      segments.push(
-        { kind: 'spoken', text: 'I see that you had a Clover Care Visit in ' },
-        { kind: 'variable', text: '<Month/Year>', varKey: '<Month/Year>' },
-        { kind: 'spoken', text: '. This visit will be similar.' }
-      );
-    }
-
-    segments.push({
-      kind: 'instruction',
-      text: 'Do not name the member’s doctors unless there is a clear care-related reason to do so.',
-    });
-    return segments;
-  }, [
-    node.id,
-    isScriptCustomized,
-    resolvedSegments,
-    scriptLang,
-    isOutboundCall,
-    showMemberSinceLine,
-    hasPriorCcvActive,
-  ]);
+  const hasHighlightedSegments = useMemo(
+    () => displayedSegments.some((seg) => Boolean(seg.highlight)),
+    [displayedSegments]
+  );
 
   const nodePhoneContext = getNodePhoneContext(node.id);
 
@@ -514,10 +380,11 @@ export function LiveCallStage({
     if (customScriptRaw) {
       return customScriptRaw;
     }
-    const baseSegments =
-      node.id === 'n5-verified'
-        ? displayedSegments
-        : getDefaultSegmentsForLang(node.id, node.segments, scriptLang);
+    const baseSegments = getDefaultSegmentsForLang(
+      node.id,
+      node.segments,
+      scriptLang
+    );
     return serializeSegmentsToEditableText(baseSegments, prefs, nodePhoneContext);
   }, [
     customScriptRaw,
@@ -526,7 +393,6 @@ export function LiveCallStage({
     scriptLang,
     prefs,
     nodePhoneContext,
-    displayedSegments,
   ]);
 
   const complianceText = useMemo(
@@ -1072,7 +938,7 @@ export function LiveCallStage({
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
-                {isVerbatimDisplay && (
+                {isFullVerbatimCard ? (
                   <span className="shrink-0 font-mono text-[10px] font-semibold text-[#FBBF24] whitespace-nowrap lg:text-xs">
                     <span className="lg:hidden">VERBATIM</span>
                     <span className="hidden lg:inline">
@@ -1081,7 +947,18 @@ export function LiveCallStage({
                         : 'READ VERBATIM — WORD FOR WORD'}
                     </span>
                   </span>
-                )}
+                ) : hasHighlightedSegments ? (
+                  <span className="shrink-0 font-mono text-[10px] font-semibold text-[#FDE047] whitespace-nowrap lg:text-xs">
+                    <span className="lg:hidden">
+                      {lang === 'es' ? 'AMARILLO = OBLIG.' : 'YELLOW = MUST READ'}
+                    </span>
+                    <span className="hidden lg:inline">
+                      {lang === 'es'
+                        ? 'AMARILLO = LECTURA OBLIGATORIA'
+                        : 'YELLOW = MANDATORY VERBATIM'}
+                    </span>
+                  </span>
+                ) : null}
 
                 {showSlotTakenTrigger && (
                   <button
@@ -1535,17 +1412,31 @@ export function LiveCallStage({
                         ? `lg:px-5 lg:py-3.5 ${laptopTeleprompterClass}`
                         : 'lg:px-7 lg:py-7 lg:text-[21px] lg:leading-[1.72]'
                     } ${
-                      isVerbatimDisplay
+                      isFullVerbatimCard
                         ? 'border-[#D97706]/70 bg-[#21190B] text-[#FEF3C7]'
                         : 'border-[#212E29] bg-[#111816] text-[#F3F7F5]'
                     }`}
                   >
                     {displayedSegments.map((seg, idx) => {
                       if (seg.kind === 'spoken') {
+                        if (seg.highlight && !isFullVerbatimCard) {
+                          return (
+                            <span
+                              key={idx}
+                              className="rounded-[4px] bg-[#FACC15]/22 px-1 py-0.5 text-[#FEF08A] ring-1 ring-inset ring-[#FACC15]/35 [box-decoration-break:clone]"
+                            >
+                              {seg.text}
+                            </span>
+                          );
+                        }
                         return <span key={idx}>{seg.text}</span>;
                       }
                       if (seg.kind === 'variable') {
                         const resolved = resolveVariable(seg);
+                        const highlightBackdrop =
+                          seg.highlight && !isFullVerbatimCard
+                            ? ' rounded-[4px] bg-[#FACC15]/22 px-1 py-0.5 ring-1 ring-inset ring-[#FACC15]/35'
+                            : '';
                         if (seg.varKey === '<Month/Year>') {
                           return (
                             <button
@@ -1555,8 +1446,8 @@ export function LiveCallStage({
                               onClick={() => setPriorCcvPickerOpen(true)}
                               className={
                                 resolved.isFilled
-                                  ? 'inline cursor-pointer break-words font-semibold text-[#34D399] underline decoration-[#10B981]/50 underline-offset-4 hover:text-[#6EE7B7]'
-                                  : 'inline cursor-pointer break-words font-semibold text-[#E879F9] underline decoration-[#E879F9]/50 underline-offset-4 hover:text-[#F0ABFC]'
+                                  ? `inline cursor-pointer break-words font-semibold text-[#34D399] underline decoration-[#10B981]/50 underline-offset-4 hover:text-[#6EE7B7]${highlightBackdrop}`
+                                  : `inline cursor-pointer break-words font-semibold text-[#E879F9] underline decoration-[#E879F9]/50 underline-offset-4 hover:text-[#F0ABFC]${highlightBackdrop}`
                               }
                             >
                               {resolved.text}
@@ -1569,8 +1460,8 @@ export function LiveCallStage({
                             title={seg.varKey}
                             className={
                               resolved.isFilled
-                                ? 'break-words font-semibold text-[#34D399] underline decoration-[#10B981]/50 underline-offset-4'
-                                : 'break-words font-semibold text-[#E879F9]'
+                                ? `break-words font-semibold text-[#34D399] underline decoration-[#10B981]/50 underline-offset-4${highlightBackdrop}`
+                                : `break-words font-semibold text-[#E879F9]${highlightBackdrop}`
                             }
                           >
                             {resolved.text}
@@ -2031,279 +1922,157 @@ export function LiveCallStage({
                   />
                 )}
 
-                {/* STEP 5 VERIFIED: 1-Tap Member Since Year (Outbound only) & Prior CCV Controls */}
-                {node.id === 'n5-verified' && (
-                  <div className="shrink-0 space-y-2.5 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2.5 text-xs lg:space-y-3 lg:p-4">
-                    {/* Row 1: Clover Member Since (<Year>) — Outbound calls ONLY */}
-                    {isOutboundCall && (
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <label
-                            htmlFor="step5-join-year"
-                            className="text-[11px] font-semibold text-[#8FA49C]"
-                          >
-                            {lang === 'es'
-                              ? 'Miembro desde (opcional)'
-                              : 'Clover member since (optional)'}
-                          </label>
-                          <span className="text-[11px] text-[#6B8078] tabular-nums">
-                            {hasMemberSince
-                              ? lang === 'es'
-                                ? `Desde ${trimmedMemberSince}`
-                                : `Since ${trimmedMemberSince}`
-                              : lang === 'es'
-                                ? 'Omitido'
-                                : 'Skipped'}
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-4 gap-1.5 lg:flex lg:flex-wrap lg:items-center">
-                          <button
-                            type="button"
-                            onClick={() => onUpdateCall({ memberSinceYear: '' })}
-                            className={`min-h-[40px] whitespace-nowrap rounded-lg border px-2 text-xs font-semibold transition-colors lg:min-h-[36px] lg:px-3 ${
-                              !hasMemberSince
-                                ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
-                                : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
-                            }`}
-                          >
-                            {lang === 'es' ? 'No aplica' : 'Skip'}
-                          </button>
-
-                          {recentMemberYears.map((yr) => {
-                            const active = trimmedMemberSince === yr;
-                            return (
-                              <button
-                                key={yr}
-                                type="button"
-                                onClick={() =>
-                                  onUpdateCall({
-                                    memberSinceYear: active ? '' : yr,
-                                  })
-                                }
-                                className={`min-h-[40px] whitespace-nowrap rounded-lg border px-2 font-mono text-xs font-semibold tabular-nums transition-colors lg:min-h-[36px] lg:px-3 ${
-                                  active
-                                    ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
-                                    : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
-                                }`}
-                              >
-                                {yr}
-                              </button>
-                            );
-                          })}
-
-                          <input
-                            id="step5-join-year"
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            maxLength={4}
-                            value={isCustomMemberYear ? call.memberSinceYear : ''}
-                            onChange={(e) =>
-                              onUpdateCall({
-                                memberSinceYear: e.target.value
-                                  .replace(/\D/g, '')
-                                  .slice(0, 4),
-                              })
-                            }
-                            onKeyDown={(e) => {
-                              if (e.key === 'Escape') e.currentTarget.blur();
-                            }}
-                            placeholder={lang === 'es' ? 'Otro' : 'Other'}
-                            aria-label={
-                              lang === 'es'
-                                ? 'Otro año de ingreso'
-                                : 'Custom join year'
-                            }
-                            className={`min-h-[40px] w-full rounded-lg border px-2 text-center font-mono text-xs tabular-nums focus:border-[#10B981] focus:outline-none lg:min-h-[36px] lg:w-[74px] ${
-                              isCustomMemberYear
-                                ? 'border-[#10B981] bg-[#132921] font-semibold text-[#34D399]'
-                                : 'border-[#24332D] bg-[#0B0F0E] text-[#F3F7F5] placeholder:text-[#5B7068]'
-                            }`}
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Row 2: Prior CCV Toggle + Fast Month/Year Trigger */}
-                    <div
-                      className={`space-y-1.5 ${
-                        isOutboundCall ? 'border-t border-[#1F2D27] pt-2.5' : ''
+                {/* STEP 6 INBOUND: DISCREET 1-LINE LVH APP ($150) CHECK BEFORE BOOKING NEW VISIT */}
+                {node.id === 'n6-select' && !isOutboundCall && (
+                  <button
+                    type="button"
+                    data-step-check-missing={
+                      missingCheckIds.has('lvh-start') ? 'true' : undefined
+                    }
+                    onClick={() =>
+                      onUpdateCall({
+                        lvhRewardCheckedStart: !call.lvhRewardCheckedStart,
+                      })
+                    }
+                    className={`flex min-h-[40px] w-full shrink-0 items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left text-[11px] font-semibold transition-colors lg:px-4 lg:py-2 lg:text-xs ${
+                      call.lvhRewardCheckedStart
+                        ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+                        : missingCheckIds.has('lvh-start')
+                          ? 'border-amber-400 bg-[#2A1F0B] text-[#FEF3C7] ring-2 ring-amber-400/80'
+                          : 'border-amber-500/45 bg-[#1B160B] text-[#FEF3C7] hover:border-amber-400'
+                    }`}
+                  >
+                    <span className="inline-flex min-w-0 flex-1 items-center gap-2">
+                      <span
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                          call.lvhRewardCheckedStart
+                            ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                            : 'border-amber-500/60 bg-[#111816] text-transparent'
+                        }`}
+                      >
+                        <Check className="h-3 w-3" />
+                      </span>
+                      <span className="min-w-0 leading-snug">
+                        {lang === 'es'
+                          ? 'Revisar LVH App: ¿ya recibió los $150 antes? (para agendar nueva CCV)'
+                          : 'Check LVH App: already received $150 reward before? (for new CCV)'}
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 font-mono text-[10px] ${
+                        call.lvhRewardCheckedStart
+                          ? 'text-[#34D399]'
+                          : 'text-[#FBBF24]'
                       }`}
                     >
-                      <span className="block text-[11px] font-semibold text-[#8FA49C]">
-                        {lang === 'es'
-                          ? 'Última visita (CCV previa)'
-                          : 'Last visit (Prior CCV)'}
-                      </span>
+                      {call.lvhRewardCheckedStart
+                        ? lang === 'es'
+                          ? 'REVISADO'
+                          : 'CHECKED'
+                        : 'LVH'}
+                    </span>
+                  </button>
+                )}
 
-                      <div className="flex flex-col gap-1.5 lg:flex-row lg:items-center">
-                        <div className="grid grid-cols-2 gap-1.5 lg:flex lg:shrink-0">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onUpdateCall({
-                                hasPriorCcv: false,
-                                priorCcvDate: '',
-                              })
-                            }
-                            className={`min-h-[40px] whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors lg:min-h-[36px] ${
-                              !hasPriorCcvActive
-                                ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
-                                : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
-                            }`}
-                          >
-                            {lang === 'es' ? 'Sin CCV previa' : 'No prior CCV'}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onUpdateCall({ hasPriorCcv: true });
-                              if (!call.priorCcvDate.trim()) {
-                                setPriorCcvPickerOpen(true);
-                              }
-                            }}
-                            className={`min-h-[40px] whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors lg:min-h-[36px] ${
-                              hasPriorCcvActive
-                                ? 'border-[#10B981] bg-[#132921] text-[#34D399]'
-                                : 'border-[#24332D] bg-[#0B0F0E] text-[#8FA49C] hover:text-[#F3F7F5]'
-                            }`}
-                          >
-                            {lang === 'es' ? 'Tuvo CCV' : 'Had prior CCV'}
-                          </button>
-                        </div>
-
-                        {hasPriorCcvActive && (
-                          <button
-                            type="button"
-                            onClick={() => setPriorCcvPickerOpen(true)}
-                            className={`flex min-h-[40px] w-full flex-1 items-center justify-between gap-2 rounded-lg border px-3 text-left text-xs transition-colors lg:min-h-[36px] ${
-                              call.priorCcvDate.trim()
-                                ? 'border-[#10B981]/60 bg-[#0B0F0E] text-[#34D399] hover:border-[#10B981]'
-                                : 'border-[#D97706]/60 bg-[#1B160C] text-[#FBBF24] hover:border-[#FBBF24]'
-                            }`}
-                          >
-                            <span className="truncate font-semibold">
-                              {call.priorCcvDate.trim() ||
-                                (lang === 'es'
-                                  ? 'Elegir Mes / Año de última visita...'
-                                  : 'Pick Month / Year of last visit...')}
-                            </span>
-                            <Calendar className="h-3.5 w-3.5 shrink-0" />
-                          </button>
-                        )}
+                {/* STEP 5 VERIFIED (INBOUND): CLEAN 6-FLOW MOCK CALLS MENU */}
+                {node.id === 'n5-verified' && (
+                  <div className="shrink-0 space-y-2.5 rounded-xl border border-[#212E29] bg-[#0F1513] px-3 py-2.5 text-xs lg:space-y-3 lg:p-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-[#34D399]">
+                          {lang === 'es'
+                            ? '¿Qué solicitó el miembro? — Elige el flujo directo (Verificado 3/3)'
+                            : 'What did the member request? — Pick direct flow (Verified 3/3)'}
+                        </span>
+                        <span className="hidden text-[10.5px] text-[#7F978E] sm:inline">
+                          {lang === 'es'
+                            ? '1 toque · o elige 1–2 abajo para nueva CCV'
+                            : '1 tap · or pick 1–2 below for new CCV'}
+                        </span>
+                      </div>
+                      <div className="grid w-full min-w-0 grid-cols-2 gap-1.5 lg:grid-cols-3">
+                        {INBOUND_MOCK_INTENTS.map((item) => {
+                          const isCaution = item.tone === 'caution';
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => onSelectInboundIntent(item.id, true)}
+                              className={`group flex min-h-[42px] w-full min-w-0 items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                                isCaution
+                                  ? 'border-amber-500/45 bg-[#1F1A10] text-[#FEF3C7] hover:border-amber-400 hover:bg-[#2A2213]'
+                                  : 'border-[#24332D] bg-[#131C19] text-[#E2ECE7] hover:border-[#10B981]/60 hover:bg-[#172721]'
+                              }`}
+                            >
+                              <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                                <span
+                                  className={
+                                    isCaution ? 'text-[#FBBF24]' : 'text-[#34D399]'
+                                  }
+                                >
+                                  {renderInboundIntentIcon(item.id)}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-[11.5px] font-semibold leading-tight lg:text-xs">
+                                    {lang === 'es' ? item.labelEs : item.labelEn}
+                                  </p>
+                                  {!laptopMode && (
+                                    <p className="hidden truncate text-[10px] opacity-70 lg:block">
+                                      {lang === 'es' ? item.hintEs : item.hintEn}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                              <ArrowRight className="h-3 w-3 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
-                    {/* Row 3 (Inbound only): LVH App $150 Check + Prominent 6-Flow Mock Calls Hub (Post-HIPAA 3/3) */}
-                    {!isOutboundCall && (
-                      <>
-                        <div className="border-t border-[#1F2D27] pt-2.5">
-                          <button
-                            type="button"
-                            data-step-check-missing={
-                              missingCheckIds.has('lvh-start') ? 'true' : undefined
-                            }
-                            onClick={() =>
-                              onUpdateCall({
-                                lvhRewardCheckedStart: !call.lvhRewardCheckedStart,
-                              })
-                            }
-                            className={`flex min-h-[40px] w-full shrink-0 items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left text-[11px] font-semibold transition-colors lg:px-3.5 lg:py-2 lg:text-xs ${
-                              call.lvhRewardCheckedStart
-                                ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
-                                : missingCheckIds.has('lvh-start')
-                                  ? 'border-amber-400 bg-[#2A1F0B] text-[#FEF3C7] ring-2 ring-amber-400/80'
-                                  : 'border-amber-500/45 bg-[#1B160B] text-[#FEF3C7] hover:border-amber-400'
-                            }`}
-                          >
-                            <span className="inline-flex min-w-0 flex-1 items-center gap-2">
-                              <span
-                                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                                  call.lvhRewardCheckedStart
-                                    ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
-                                    : 'border-amber-500/60 bg-[#111816] text-transparent'
-                                }`}
-                              >
-                                <Check className="h-3 w-3" />
-                              </span>
-                              <span className="min-w-0 leading-snug">
-                                {lang === 'es'
-                                  ? 'Revisar LVH App: ¿ya recibió los $150 antes? (para agendar nueva CCV)'
-                                  : 'Check LVH App: already received $150 reward before? (for new CCV)'}
-                              </span>
-                            </span>
-                            <span
-                              className={`shrink-0 font-mono text-[10px] ${
-                                call.lvhRewardCheckedStart
-                                  ? 'text-[#34D399]'
-                                  : 'text-[#FBBF24]'
-                              }`}
-                            >
-                              {call.lvhRewardCheckedStart
-                                ? lang === 'es'
-                                  ? 'REVISADO'
-                                  : 'CHECKED'
-                                : 'LVH'}
-                            </span>
-                          </button>
-                        </div>
-
-                        <div className="space-y-1.5 border-t border-[#1F2D27] pt-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-semibold text-[#34D399]">
-                              {lang === 'es'
-                                ? '¿Qué solicitó el miembro? — Flujos Inbound (Verificado 3/3)'
-                                : 'What did the member request? — Inbound Flows (Verified 3/3)'}
-                            </span>
-                            <span className="hidden text-[10.5px] text-[#7F978E] sm:inline">
-                              {lang === 'es'
-                                ? '1 toque · o elige 1–3 abajo para agendar nueva CCV'
-                                : '1 tap · or pick 1–3 below to book a new CCV'}
-                            </span>
-                          </div>
-                          <div className="grid w-full min-w-0 grid-cols-2 gap-1.5 lg:grid-cols-3">
-                            {INBOUND_MOCK_INTENTS.map((item) => {
-                              const isCaution = item.tone === 'caution';
-                              return (
-                                <button
-                                  key={item.id}
-                                  type="button"
-                                  onClick={() => onSelectInboundIntent(item.id, true)}
-                                  className={`group flex min-h-[40px] w-full min-w-0 items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
-                                    isCaution
-                                      ? 'border-amber-500/45 bg-[#1F1A10] text-[#FEF3C7] hover:border-amber-400 hover:bg-[#2A2213]'
-                                      : 'border-[#24332D] bg-[#131C19] text-[#E2ECE7] hover:border-[#10B981]/60 hover:bg-[#172721]'
-                                  }`}
-                                >
-                                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                                    <span
-                                      className={
-                                        isCaution ? 'text-[#FBBF24]' : 'text-[#34D399]'
-                                      }
-                                    >
-                                      {renderInboundIntentIcon(item.id)}
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="truncate text-[11.5px] font-semibold leading-tight lg:text-xs">
-                                        {lang === 'es' ? item.labelEs : item.labelEn}
-                                      </p>
-                                      {!laptopMode && (
-                                        <p className="hidden truncate text-[10px] opacity-70 lg:block">
-                                          {lang === 'es' ? item.hintEs : item.hintEn}
-                                        </p>
-                                      )}
-                                    </div>
-                                  </div>
-                                  <ArrowRight className="h-3 w-3 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateCall({
+                          lvhRewardCheckedStart: !call.lvhRewardCheckedStart,
+                        })
+                      }
+                      className={`flex min-h-[38px] w-full shrink-0 items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left text-[11px] font-semibold transition-colors lg:px-3.5 lg:text-xs ${
+                        call.lvhRewardCheckedStart
+                          ? 'border-[#10B981]/60 bg-[#13241E] text-[#ECFDF5]'
+                          : 'border-[#24332D] bg-[#111816] text-[#B7C7C0] hover:border-amber-500/50 hover:text-[#FEF3C7]'
+                      }`}
+                    >
+                      <span className="inline-flex min-w-0 flex-1 items-center gap-2">
+                        <span
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                            call.lvhRewardCheckedStart
+                              ? 'border-[#10B981] bg-[#10B981] text-[#051B14]'
+                              : 'border-[#334840] bg-[#0B0F0E] text-transparent'
+                          }`}
+                        >
+                          <Check className="h-3 w-3" />
+                        </span>
+                        <span className="min-w-0 leading-snug">
+                          {lang === 'es'
+                            ? 'Revisar LVH App: ¿ya recibió los $150 antes? (opcional si agenda nueva CCV)'
+                            : 'Check LVH App: already received $150 reward before? (if booking new CCV)'}
+                        </span>
+                      </span>
+                      <span
+                        className={`shrink-0 font-mono text-[10px] ${
+                          call.lvhRewardCheckedStart
+                            ? 'text-[#34D399]'
+                            : 'text-[#8FA49C]'
+                        }`}
+                      >
+                        {call.lvhRewardCheckedStart
+                          ? lang === 'es'
+                            ? 'REVISADO'
+                            : 'CHECKED'
+                          : 'LVH'}
+                      </span>
+                    </button>
                   </div>
                 )}
 
@@ -2502,7 +2271,7 @@ export function LiveCallStage({
                       <PhoneForwarded className="h-3.5 w-3.5" />
                       <span>
                         {node.id === 'n8-recap-virtual'
-                          ? 'In-Home / VoW'
+                          ? 'In-Home'
                           : lang === 'es'
                             ? 'Guion Video'
                             : 'Video prep'}
@@ -2671,10 +2440,10 @@ export function LiveCallStage({
                         laptopMode ? 'text-[11px]' : 'text-xs'
                       }`}
                     >
-                      {node.id === 'n5-verified' && !isOutboundCall
+                      {node.id === 'n5-verified'
                         ? lang === 'es'
-                          ? 'O agendar nueva Clover Care Visit — Elige o presiona 1–3'
-                          : 'Or schedule a new Clover Care Visit — Click or press 1–3'
+                          ? 'O agendar / explicar una nueva Clover Care Visit — Elige o presiona 1–2'
+                          : 'Or schedule / explain a new Clover Care Visit — Click or press 1–2'
                         : lang === 'es'
                           ? '¿Qué ocurre ahora en la llamada? Elige o presiona 1–4'
                           : 'What happened on the call? Click or press 1–4'}

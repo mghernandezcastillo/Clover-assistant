@@ -137,8 +137,8 @@ export function StateVendorSelector({
               ? 'NJ Virtual (CareLink): NJ 1099 Provider (solo Virtual) · Usar HealthTap solo si Scheduling Priority lo indica.'
               : 'NJ Virtual (CareLink): NJ 1099 Provider (Virtual only) · Use HealthTap only if Scheduling Priority states it.'
             : lang === 'es'
-              ? 'NJ (CareLink): Seguir General Scheduling Priority · Providers: Search in MODE (In-Person / VoW 2.0 · Lun–Vie).'
-              : 'NJ (CareLink): Follow General Scheduling Priority · Providers: Search in MODE (In-Person / VoW 2.0 · Mon–Fri).'}
+              ? 'NJ (CareLink): Seguir General Scheduling Priority · Providers: Search in MODE (In-Person · Lun–Vie).'
+              : 'NJ (CareLink): Follow General Scheduling Priority · Providers: Search in MODE (In-Person · Mon–Fri).'}
         </p>
       )}
 
